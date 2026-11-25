@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Core tests on save",
+      "description": "DRAFT by Claude. Runs the core test suite (validation, netlist, solver, property tests) whenever core source or tests are saved.",
+      "trigger": "PostFileSave",
+      "matcher": "core/(src|test)/.*\\.ts$",
+      "action": { "type": "command", "command": "npm --prefix core test --silent" },
+      "timeout": 120,
+      "enabled": true
+    }
+  ]
+}

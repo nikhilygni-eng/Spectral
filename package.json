@@ -1,0 +1,20 @@
+{
+  "name": "spectral",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "description": "Spectral (Kiroween 2026): hand-drawn circuit photo -> recognised, corrected, SPICE-simulated circuit with honest answer checking.",
+  "scripts": {
+    "test": "npm run test:core && npm run test:recognition && npm run test:mcp",
+    "test:core": "cd core && tsx --test test/*.test.ts",
+    "test:recognition": "cd recognition && tsx --test --test-concurrency=1 test/*.test.ts",
+    "test:mcp": "node --test tools/spectral-bench-mcp/server.test.mjs",
+    "typecheck": "cd core && tsc -p tsconfig.json && cd ../recognition && tsc -p tsconfig.json",
+    "build:ui": "cd prototype && bun build.mjs",
+    "test:e2e": "cd prototype && node e2e-v2.mjs && node e2e-v3.mjs && tsx e2e-v4.mts && node audit-a11y.mjs",
+    "server": "tsx recognition/server/server.ts",
+    "bench": "tsx recognition/bench/run.ts"
+  },
+  "dependencies": { "sharp": "^0.35.4", "react": "^19.0.0", "react-dom": "^19.0.0" },
+  "devDependencies": { "tsx": "^4.19.0", "typescript": "^5.6.0", "@types/node": "^22.0.0", "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0", "playwright": "^1.48.0" }
+}

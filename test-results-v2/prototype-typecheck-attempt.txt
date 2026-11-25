@@ -1,0 +1,11 @@
+UI strict type-check ATTEMPTED; NOT achievable offline: @types/react / @types/react-dom are not installed and cannot be downloaded.
+Breakdown:
+    446 error TS7026
+     61 error TS7006
+      9 error TS7016
+      6 error TS7031
+      2 error TS18046
+      1 error TS2345
+      1 error TS2322
+TS7016/7026/7006/7031 = missing React declarations. The 4 others (TS2345, TS18046 x2, TS2322) are downstream: props typed via React.forwardRef become any/unknown, and the JSX 'key' prop is unknown without React types.
+This does NOT show the UI code is type-correct. Re-run 'tsc -p prototype/tsconfig.json' on the laptop with @types/react installed.

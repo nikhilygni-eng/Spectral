@@ -1,0 +1,17 @@
+{
+  "benchmark": "spectral-recognition-30",
+  "version": "1.0.0",
+  "tolerance": 0.05,
+  "entries": [
+    {
+      "id": "photo-01",
+      "photo": "photos/photo-01.jpg",
+      "photoSha256": "<sha256 of the photo file>",
+      "reference": "references/photo-01.cir",
+      "referenceSha256": "<sha256 of the reference netlist>",
+      "source": "real-photo",
+      "synthetic": false,
+      "capture": { "device": "<phone model>", "date": "2026-11-26", "conditions": "desk lamp, pencil on ruled paper" }
+    }
+  ]
+}

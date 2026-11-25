@@ -1,0 +1,38 @@
+PASS  loading panel appears with stages  — Reading the drawing Mock: fixed result for the RC sketch Checking the image Waiting for the recognizer Checking the result Building the circuit 0.0 s Cancel
+PASS  loading panel names the mock provider
+PASS  after recognition: title block says mock data  — Source mock provider Recognition mock data Engine preview MNA
+PASS  after recognition: 2 readings to confirm
+PASS  cancel closes the panel with no error
+PASS  timeout: error panel "Recognition timed out"  — Recognition timed out Recognition took longer than 4 s. Try again, or enter the circuit by hand. Nothing was changed. Code TIMEOUT · mock-hang · 4.0 s Try anoth
+PASS  timeout: circuit unchanged
+PASS  malformed: error panel "Recognition result was malformed"  — Recognition result was malformed The recognition result is malformed (2 problems). 2 schema problems Nothing was changed. Code SCHEMA_INVALID · mock-raw · 0.9 s
+PASS  malformed: lists schema problems with JSON paths
+PASS  malformed: circuit unchanged
+PASS  error: error panel "Recognition service failed"  — Recognition service failed The recognition service failed: 503 upstream unavailable Nothing was changed. Code PROVIDER_ERROR · mock-fail · 1.2 s Try another pho
+PASS  error: circuit unchanged
+PASS  empty: error panel "No circuit found"  — No circuit found No circuit parts were found. Retake the photo (dark pen, plain paper, fill the frame) or enter the circuit by hand. Nothing was changed. Code E
+PASS  empty: circuit unchanged
+PASS  crossing: question card shown
+PASS  crossing: verdict withheld while unresolved  — Check an answer Voltage across R2 at t = 3 ms Your answer in V V Check Not judging yet. Check this warning first: Node "out2" connects to only one terminal. Rec
+PASS  crossing: card resolves
+PASS  crossing: graded after the user resolves everything  — Check an answer Voltage across R2 at t = 3 ms Your answer in V V Check Matches the preview simulation (3.92 V), within 2.0%. Graded by the shared core rule: any
+PASS  editor: value edit confirms the part  — RC low-pass with load Homework 3, problem 2 · 4 parts · 1 to confirm
+PASS  editor: SPICE M warning shown
+PASS  editor: invalid value rejected inline
+PASS  editor: rewiring shows the stale-drawing banner
+PASS  editor: rewiring creates a dangling-node warning
+PASS  editor: template explanation withdrawn after rewiring
+PASS  editor flow: all readings now confirmed  — RC low-pass with load Homework 3, problem 2 · 4 parts · all confirmed
+PASS  gate: unacknowledged warning withholds the verdict  — Check an answer Voltage across R2 at t = 3 ms Your answer in V V Check Not judging yet. Check this warning first: Node "n1" connects to only one terminal. Recog
+PASS  gate: after acknowledging, a verdict is given  — Check an answer Voltage across R2 at t = 3 ms Your answer in V V Check Close: 9.0% off the preview simulation (4.59 V). Graded by the shared core rule: any doub
+PASS  editor: add part
+PASS  editor: changing ground keeps exactly one ground
+PASS  undo works after editor changes
+PASS  offline: app loads and grades (fonts fall back)
+PASS  offline: recognition flow (mock) completes; no network requests at runtime
+PASS  phone: two taps resolve both readings  — Circuit confirmed Resolved in 2 taps. Answer checking is unlocked. Check an answer Correction taps: 2 Undo
+PASS  phone: no horizontal scroll
+PASS  phone: no horizontal scroll with parts editor open
+PASS  no page errors
+
+36/36 checks passed

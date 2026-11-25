@@ -1,0 +1,10 @@
+UI strict type-check attempted; @types/react unavailable offline.
+    671 error TS7026
+     95 error TS7006
+     11 error TS7016
+      6 error TS7031
+      3 error TS18046
+      2 error TS7053
+      2 error TS2322
+      1 error TS2345
+Not evidence of type-correctness.

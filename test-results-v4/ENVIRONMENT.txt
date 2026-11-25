@@ -1,0 +1,4 @@
+Run at 2026-11-25T12:55:18Z on Linux x86_64; node v22.23.5; tsx v4.23.12; tsc Version 7.0.2; bun 1.4.4; sharp 0.35.4
+Vision API key: NOT available in this environment -> live recognition NOT tested; all vision calls go to a local fake.
+ngspice: not installed
+@types/react: not available -> UI strict type-check not possible

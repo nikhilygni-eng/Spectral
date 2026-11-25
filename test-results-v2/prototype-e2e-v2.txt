@@ -1,0 +1,27 @@
+PASS  desktop: no horizontal scroll
+PASS  desktop: sample-data label visible
+PASS  queue shows position  — Reading 1 of 2 Skip
+PASS  alternatives show the answer they would produce  — 4.7 kΩ answer 3.92 V | 47 kΩ answer 4.51 V | 4.7 Ω answer 23.4 mV
+PASS  highest-impact doubt selected first  — R2 Resistor
+PASS  verdict withheld while doubts remain
+PASS  completion state after 2 taps  — Resolved in 2 taps. Answer checking is unlocked. Check an answer
+PASS  answer matches after correction  — Matches the simulation (3.92 V), within 2%.
+PASS  zoom button zooms in  — 1 -> 1.5
+PASS  ctrl+wheel zooms in gradually (not straight to max)  — 1.5 -> 2.24
+PASS  drag pans the sheet  — 222.9510559226765 97.29873348093292 303.8784208694898 125.12640859331933 -> 256.2208980871204 113.93365456315487 303.8784208694898 125.12640859331933
+PASS  fit resets zoom
+PASS  hover shows readout  — t = 1.78 ms in 5.00 V out 3.24 V
+PASS  measure shows Δt and ΔV  — Δt 1.20 ms 1/Δt 833 Hz Δin -5.00 V Δout -2.21 V Shift-drag moves B · key B puts B at A
+PASS  time zoom changes time/div  — 600 µs/div -> 300 µs/div
+PASS  keyboard selects part
+PASS  bridge without R5 still valid (no false errors)  — 0 issues
+PASS  phone: no horizontal scroll
+PASS  phone: part labels ≥ 11 px on screen at fit  — 15.0 px
+PASS  phone: value labels ≥ 10.5 px on screen at fit  — 14.0 px
+PASS  phone: pinch zooms by the finger-spread ratio (80→240 px = 3×)  — 1 -> 3.00
+PASS  phone: labels grow when zoomed  — 15.0 -> 25.0 px
+PASS  phone: tap selects a part after pinch  — R1 Resistor
+PASS  reduced motion disables probe animation  — none
+PASS  no page errors
+
+25/25 checks passed

@@ -1,0 +1,182 @@
+[
+  {
+    "name": "loading panel appears with stages",
+    "ok": true,
+    "detail": "Reading the drawing Mock: fixed result for the RC sketch Checking the image Waiting for the recognizer Checking the result Building the circuit 0.0 s Cancel"
+  },
+  {
+    "name": "loading panel names the mock provider",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "after recognition: title block says mock data",
+    "ok": true,
+    "detail": "Source mock provider Recognition mock data Engine preview MNA"
+  },
+  {
+    "name": "after recognition: 2 readings to confirm",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "cancel closes the panel with no error",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "timeout: error panel \"Recognition timed out\"",
+    "ok": true,
+    "detail": "Recognition timed out Recognition took longer than 4 s. Try again, or enter the circuit by hand. Nothing was changed. Code TIMEOUT · mock-hang · 4.0 s Try another photo Enter parts by hand Keep current circuit"
+  },
+  {
+    "name": "timeout: circuit unchanged",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "malformed: error panel \"Recognition result was malformed\"",
+    "ok": true,
+    "detail": "Recognition result was malformed The recognition result is malformed (2 problems). 2 schema problems Nothing was changed. Code SCHEMA_INVALID · mock-raw · 0.9 s Enter parts by hand Keep current circuit"
+  },
+  {
+    "name": "malformed: lists schema problems with JSON paths",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "malformed: circuit unchanged",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "error: error panel \"Recognition service failed\"",
+    "ok": true,
+    "detail": "Recognition service failed The recognition service failed: 503 upstream unavailable Nothing was changed. Code PROVIDER_ERROR · mock-fail · 1.2 s Try another photo Enter parts by hand Keep current circuit"
+  },
+  {
+    "name": "error: circuit unchanged",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "empty: error panel \"No circuit found\"",
+    "ok": true,
+    "detail": "No circuit found No circuit parts were found. Retake the photo (dark pen, plain paper, fill the frame) or enter the circuit by hand. Nothing was changed. Code EMPTY_RESULT · mock-raw · 0.9 s Try another photo Enter parts by hand Keep current circuit"
+  },
+  {
+    "name": "empty: circuit unchanged",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "crossing: question card shown",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "crossing: verdict withheld while unresolved",
+    "ok": true,
+    "detail": "Check an answer Voltage across R2 at t = 3 ms Your answer in V V Check Not judging yet. Check this warning first: Node \"out2\" connects to only one terminal. Recognition may have missed a wire. Confirm C1, R2 first; the answer may depend on them. Say whether out–out2 is connected. Graded by the shared core rule: any doubt means no verdict. Reference from the in-browser preview solver (ngspice not connected here)."
+  },
+  {
+    "name": "crossing: card resolves",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "crossing: graded after the user resolves everything",
+    "ok": true,
+    "detail": "Check an answer Voltage across R2 at t = 3 ms Your answer in V V Check Matches the preview simulation (3.92 V), within 2.0%. Graded by the shared core rule: any doubt means no verdict. Reference from the in-browser preview solver (ngspice not connected here)."
+  },
+  {
+    "name": "editor: value edit confirms the part",
+    "ok": true,
+    "detail": "RC low-pass with load Homework 3, problem 2 · 4 parts · 1 to confirm"
+  },
+  {
+    "name": "editor: SPICE M warning shown",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "editor: invalid value rejected inline",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "editor: rewiring shows the stale-drawing banner",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "editor: rewiring creates a dangling-node warning",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "editor: template explanation withdrawn after rewiring",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "editor flow: all readings now confirmed",
+    "ok": true,
+    "detail": "RC low-pass with load Homework 3, problem 2 · 4 parts · all confirmed"
+  },
+  {
+    "name": "gate: unacknowledged warning withholds the verdict",
+    "ok": true,
+    "detail": "Check an answer Voltage across R2 at t = 3 ms Your answer in V V Check Not judging yet. Check this warning first: Node \"n1\" connects to only one terminal. Recognition may have missed a wire. Graded by the shared core rule: any doubt means no verdict. Reference from the in-browser preview solver (ngspice not connected here)."
+  },
+  {
+    "name": "gate: after acknowledging, a verdict is given",
+    "ok": true,
+    "detail": "Check an answer Voltage across R2 at t = 3 ms Your answer in V V Check Close: 9.0% off the preview simulation (4.59 V). Graded by the shared core rule: any doubt means no verdict. Reference from the in-browser preview solver (ngspice not connected here)."
+  },
+  {
+    "name": "editor: add part",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "editor: changing ground keeps exactly one ground",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "undo works after editor changes",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "offline: app loads and grades (fonts fall back)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "offline: recognition flow (mock) completes; no network requests at runtime",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "phone: two taps resolve both readings",
+    "ok": true,
+    "detail": "Circuit confirmed Resolved in 2 taps. Answer checking is unlocked. Check an answer Correction taps: 2 Undo"
+  },
+  {
+    "name": "phone: no horizontal scroll",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "phone: no horizontal scroll with parts editor open",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no page errors",
+    "ok": true,
+    "detail": ""
+  }
+]

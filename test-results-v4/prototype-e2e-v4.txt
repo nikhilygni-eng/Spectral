@@ -1,0 +1,27 @@
+PASS  privacy notice shown for live provider
+PASS  live status: server health check says ready  — Live: your photo is sent to the Spectral server and to the vision provider (Anthropic) to be read. Location data is removed first; Spectral doesn't store the photo. Serve
+PASS  live: title block says live reading of your photo  — Source your photo Recognition live (check it) Engine preview MNA
+PASS  live: 3 detection boxes drawn on the photo
+PASS  live: header and notice describe the live reading (not the sample)
+PASS  live: default question node is not pinned by the source
+PASS  live: flagged R2 box marked
+PASS  live: verdict withheld until R2 is confirmed  — Check an answer DC voltage at node a b (a photo has no question; pick the node you solved for) Your answer in V V Check Not judging yet. Confirm R2 first; the answer may 
+PASS  live: graded after one tap (4.7k): 5·4.7/5.7 = 4.12 V  — Check an answer DC voltage at node a b (a photo has no question; pick the node you solved for) Your answer in V V Check Matches the preview simulation (4.12 V), within 2.
+PASS  live: page never contains the API key
+PASS  consensus: wiring disagreement shown as a doubt  — Check the drawing The two independent reads disagree about how the wires connect (mismatch). Check every connection before trusting a result. I've checked these against m
+PASS  consensus: verdict withheld until doubts acknowledged  — Check an answer DC voltage at node a b (a photo has no question; pick the node you solved for) Your answer in V V Check Not judging yet. Check this warning first: Node "b
+PASS  consensus: acknowledging doubts alone is not enough while a separate wiring warning stands  — Check an answer DC voltage at node a b (a photo has no question; pick the node you solved for) Your answer in V V Check Not judging yet. Check this warning first: Node "b
+PASS  consensus: after acknowledging both, grading proceeds  — Check an answer DC voltage at node a b (a photo has no question; pick the node you solved for) Your answer in V V Check Doesn't match. The preview simulation gives 5 V. G
+PASS  blurry photo: quality warning shown  — Check the drawing The photo looks blurry. Hold the phone steady and tap to focus.
+PASS  stale live response did not overwrite the newer mock result  — Source mock provider Recognition mock data Engine preview MNA
+PASS  live status: unconfigured server is announced before upload
+PASS  not configured: clear error, circuit unchanged
+PASS  upstream 401: generic message, no key, no upstream text  — Recognition service failed The recognition service failed: The recognition server is not configured correctly (vision credentials rejected). Nothing was changed. Code PRO
+PASS  rate limited: tells the user to wait  — Recognition service failed The recognition service failed: Too many photos in a short time. Try again in 60 s. (wait 60 s) Nothing was changed. Code PROVIDER_ERROR · spec
+PASS  preview: says there is no server before upload
+PASS  preview without server: live fails with a clear message  — Recognition service failed The recognition service failed: The recognition server can't be reached from this preview (no server). Use a sample or enter the circuit by han
+PASS  preview without server: sample flow still works
+PASS  phone live: no horizontal scroll
+PASS  no page errors
+
+25/25 checks passed

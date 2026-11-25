@@ -1,0 +1,24 @@
+✔ fixture: validates, converts, flags low-confidence readings, reports stages in order (10.886077ms)
+✔ fixture converts to the same circuit as the hand-built sample (proven by the matcher) (2.86183ms)
+✔ input checks: empty, too large, wrong type, pre-cancelled (0.348978ms)
+✔ timeout: a hanging provider is stopped and reported as retryable TIMEOUT (81.078963ms)
+✔ timeout also works when the provider ignores the abort signal (61.507332ms)
+✔ user cancellation mid-flight returns CANCELLED and the late result is discarded (21.108764ms)
+✔ provider exceptions become PROVIDER_ERROR with sanitised text (0.733493ms)
+✔ malformed outputs are SCHEMA_INVALID with JSON paths, never a circuit (3.182107ms)
+✔ empty result is EMPTY_RESULT (retryable), not an empty circuit (0.251982ms)
+✔ unsupported parts are excluded from the circuit and listed (so grading is withheld) (2.415885ms)
+✔ uncertain crossings become ambiguous junctions; confident junctions merge nets (0.454412ms)
+✔ unconnected terminal becomes its own node and the validator reports it (0.346096ms)
+✔ missing ground is a note, and the circuit then fails validation (no silent guess) (0.285258ms)
+✔ hostile ids are sanitised and de-duplicated (no netlist injection via recognition) (0.290027ms)
+✔ SPICE 'M' trap in a recognised value is flagged (0.186301ms)
+✔ simulation of the converted fixture works end-to-end (after the user fixes R2) (0.528935ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 433.259783

@@ -1,0 +1,4 @@
+Run at 2026-11-25T09:48:23Z on Linux x86_64; node v22.23.5; tsx tsx v4.23.12; Version 7.0.2; bun 1.4.4
+ngspice: not installed; apt has no package entry; network blocks pip/apt
+@types/react: not available offline -> UI strict type-check not possible
+benchmark archive (expected sha256 9f07abda4e74a704d0d59aac40157a17bdecc194c8ab7e07224865c43e091909): NOT RECEIVED - uploads contains only c28621ec-attachment.txt

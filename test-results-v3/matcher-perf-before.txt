@@ -1,0 +1,23 @@
+case 0: TIMEOUT >15 s
+case 1: TIMEOUT >15 s
+case 2: TIMEOUT >15 s
+grid5 scrambled | 41 | match | match |  | 47 ms
+grid5 one value x2 | 41 | mismatch | mismatch | VALUE_MISMATCH | 38 ms
+grid5 split node | 41 | mismatch | mismatch | MISSING_WIRE | 66 ms
+case 6: TIMEOUT >15 s
+case 7: TIMEOUT >15 s
+case 8: TIMEOUT >15 s
+K6 scrambled | 16 | match | match |  | 8 ms
+K6 one value x2 | 16 | mismatch | mismatch | VALUE_MISMATCH | 10 ms
+K6 split node | 16 | mismatch | mismatch | MISSING_WIRE | 14 ms
+K8 scrambled | 29 | match | match |  | 12 ms
+K8 one value x2 | 29 | mismatch | mismatch | VALUE_MISMATCH | 80 ms
+K8 split node | 29 | mismatch | mismatch | MISSING_WIRE | 9 ms
+cube scrambled | 13 | match | match |  | 14 ms
+cube one value x2 | 13 | mismatch | mismatch | VALUE_MISMATCH | 9 ms
+cube split node | 13 | mismatch | mismatch | MISSING_WIRE | 12 ms
+parallel30 scrambled | 31 | match | match |  | 2 ms
+parallel30 one value x2 | 31 | mismatch | mismatch | VALUE_MISMATCH | 2 ms
+parallel30 split node | 31 | mismatch | mismatch | MISSING_WIRE | 4 ms
+K3,3 vs prism | 9 | mismatch | mismatch | TOPOLOGY_MISMATCH | 13 ms
+prism vs K3,3 | 9 | mismatch | mismatch | TOPOLOGY_MISMATCH | 14 ms

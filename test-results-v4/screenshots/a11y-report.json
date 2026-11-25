@@ -1,0 +1,447 @@
+{
+  "names": [],
+  "unreachable": [],
+  "noFocusRing": [],
+  "targetsUnder24": [],
+  "touchUnder44": [],
+  "targetsUnder44": [
+    {
+      "view": "desktop/Waveforms",
+      "id": 1,
+      "tag": "button",
+      "cls": "",
+      "name": "Sketch",
+      "w": 73,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Waveforms",
+      "id": 2,
+      "tag": "button",
+      "cls": "on",
+      "name": "Overlay",
+      "w": 80,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Waveforms",
+      "id": 3,
+      "tag": "button",
+      "cls": "",
+      "name": "Schematic",
+      "w": 98,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Waveforms",
+      "id": 8,
+      "tag": "button",
+      "cls": "",
+      "name": "Zoom in",
+      "w": 44,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Waveforms",
+      "id": 9,
+      "tag": "button",
+      "cls": "",
+      "name": "Zoom out",
+      "w": 44,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Waveforms",
+      "id": 10,
+      "tag": "button",
+      "cls": "",
+      "name": "Fit to screen",
+      "w": 44,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Waveforms",
+      "id": 13,
+      "tag": "button",
+      "cls": "ghostbtn",
+      "name": "Close inspector",
+      "w": 70,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Waveforms",
+      "id": 14,
+      "tag": "button",
+      "cls": "ghostbtn sm",
+      "name": "Skip",
+      "w": 49,
+      "h": 34,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Waveforms",
+      "id": 18,
+      "tag": "button",
+      "cls": "on",
+      "name": "Resistor",
+      "w": 83,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Waveforms",
+      "id": 19,
+      "tag": "button",
+      "cls": "",
+      "name": "Capacitor",
+      "w": 92,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Waveforms",
+      "id": 20,
+      "tag": "button",
+      "cls": "",
+      "name": "Inductor",
+      "w": 83,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Waveforms",
+      "id": 30,
+      "tag": "button",
+      "cls": "chip",
+      "name": "Remove probe in",
+      "w": 65,
+      "h": 34,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Waveforms",
+      "id": 31,
+      "tag": "button",
+      "cls": "chip",
+      "name": "Remove probe out",
+      "w": 73,
+      "h": 34,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Waveforms",
+      "id": 32,
+      "tag": "select",
+      "cls": "",
+      "name": "Add a probe+ probegnd",
+      "w": 97,
+      "h": 34,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Waveforms",
+      "id": 33,
+      "tag": "button",
+      "cls": "kbtn",
+      "name": "Zoom in on time",
+      "w": 40,
+      "h": 36,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Waveforms",
+      "id": 34,
+      "tag": "button",
+      "cls": "kbtn wide",
+      "name": "Measure",
+      "w": 75,
+      "h": 36,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 33,
+      "tag": "select",
+      "cls": "",
+      "name": "Ground node0 (ground)inout",
+      "w": 113,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 34,
+      "tag": "button",
+      "cls": "ghostbtn",
+      "name": "Add part",
+      "w": 96,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 35,
+      "tag": "select",
+      "cls": "",
+      "name": "V1 type",
+      "w": 145,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 36,
+      "tag": "input",
+      "cls": "",
+      "name": "V1 value in V",
+      "w": 113,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 37,
+      "tag": "select",
+      "cls": "",
+      "name": "V1 first terminal (+)",
+      "w": 122,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 38,
+      "tag": "select",
+      "cls": "",
+      "name": "V1 second terminal (−)",
+      "w": 122,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 39,
+      "tag": "button",
+      "cls": "ghostbtn sm",
+      "name": "Remove V1",
+      "w": 71,
+      "h": 34,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 40,
+      "tag": "select",
+      "cls": "",
+      "name": "R1 type",
+      "w": 145,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 41,
+      "tag": "input",
+      "cls": "",
+      "name": "R1 value in Ω",
+      "w": 113,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 42,
+      "tag": "select",
+      "cls": "",
+      "name": "R1 first terminal",
+      "w": 122,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 43,
+      "tag": "select",
+      "cls": "",
+      "name": "R1 second terminal",
+      "w": 122,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 44,
+      "tag": "button",
+      "cls": "ghostbtn sm",
+      "name": "Remove R1",
+      "w": 71,
+      "h": 34,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 45,
+      "tag": "select",
+      "cls": "",
+      "name": "C1 type",
+      "w": 145,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 46,
+      "tag": "input",
+      "cls": "",
+      "name": "C1 value in F",
+      "w": 113,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 47,
+      "tag": "select",
+      "cls": "",
+      "name": "C1 first terminal",
+      "w": 122,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 48,
+      "tag": "select",
+      "cls": "",
+      "name": "C1 second terminal",
+      "w": 122,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 49,
+      "tag": "button",
+      "cls": "ghostbtn sm",
+      "name": "Remove C1",
+      "w": 71,
+      "h": 34,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 50,
+      "tag": "select",
+      "cls": "",
+      "name": "R2 type",
+      "w": 145,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 51,
+      "tag": "input",
+      "cls": "",
+      "name": "R2 value in Ω",
+      "w": 113,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 52,
+      "tag": "select",
+      "cls": "",
+      "name": "R2 first terminal",
+      "w": 122,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 53,
+      "tag": "select",
+      "cls": "",
+      "name": "R2 second terminal",
+      "w": 122,
+      "h": 40,
+      "inText": false,
+      "file": false
+    },
+    {
+      "view": "desktop/Parts list",
+      "id": 54,
+      "tag": "button",
+      "cls": "ghostbtn sm",
+      "name": "Remove R2",
+      "w": 71,
+      "h": 34,
+      "inText": false,
+      "file": false
+    }
+  ],
+  "contrast": [],
+  "reflow": {
+    "scrollWidthAt320": 320
+  },
+  "structure": {
+    "desktop": {
+      "h1": 1,
+      "main": true,
+      "header": true,
+      "lang": "en",
+      "liveRegions": 1
+    },
+    "phone": {
+      "h1": 1,
+      "main": true,
+      "header": true,
+      "lang": "en",
+      "liveRegions": 1
+    }
+  }
+}

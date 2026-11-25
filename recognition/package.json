@@ -1,0 +1,17 @@
+{
+ "name": "@spectral/recognition-adapter-proto",
+ "version": "0.1.0",
+ "private": true,
+ "type": "module",
+ "license": "MIT",
+ "description": "Claude-authored recognition: adapter, Claude-vision server (key server-side), preprocessing, consensus, benchmark harness. Live API untested.",
+ "scripts": {
+  "test": "tsx --test --test-concurrency=1 test/*.test.ts",
+  "typecheck": "tsc -p tsconfig.json",
+  "server": "tsx server/server.ts",
+  "bench": "tsx bench/run.ts"
+ },
+ "dependencies": {
+  "sharp": "^0.35.4"
+ }
+}

@@ -1,0 +1,4 @@
+Run at 2026-11-25T10:44:52Z on Linux x86_64; node v22.23.5; tsx v4.23.12; tsc Version 7.0.2; bun 1.4.4
+ngspice: not installed (no binary, no package entry, network blocked)
+@types/react: not available offline -> UI strict type-check not possible
+axe-core: not available -> scripted a11y checks instead

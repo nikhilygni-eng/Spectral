@@ -1,0 +1,12 @@
+{
+  "name": "@spectral/core-proto",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Claude-authored prototype: circuit validation, SPICE netlist emitter and linear MNA preview solver for Spectral",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

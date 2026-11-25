@@ -1,0 +1,11 @@
+✔ parseManifest accepts sha256sum and JSON formats (1.524468ms)
+✔ MCP handshake, list, verify, read, tamper detection, traversal refusal, missing ngspice (60.17969ms)
+✔ missing SPECTRAL_BENCH_ROOT gives a clear tool error, not a crash (47.139004ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 172.066579

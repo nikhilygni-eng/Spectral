@@ -1,0 +1,1 @@
+tsc strict: 0 errors

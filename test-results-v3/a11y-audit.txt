@@ -1,0 +1,11 @@
+names: 0
+unreachable: 0
+noFocusRing: 0
+targetsUnder24: 0
+touchUnder44: 0
+targetsUnder44: 38 (mouse view, 24–43 px: AA-compliant, informational)
+contrast: 0
+reflow@320: 320 structure: {"desktop":{"h1":1,"main":true,"header":true,"lang":"en","liveRegions":1},"phone":{"h1":1,"main":true,"header":true,"lang":"en","liveRegions":1}}
+targetsUnder44 (24-43px): button:Sketch:73x40 | on:Overlay:80x40 | button:Schematic:98x40 | button:Zoom in:44x40 | button:Zoom out:44x40 | button:Fit to screen:44x40 | ghostbtn:Close inspector:70x40 | ghostbtn sm:Skip:49x34 | on:Resistor:83x40 | button:Capacitor:92x40 | button:Inductor:83x40 | chip:Remove probe in:65x34 | chip:Remove probe out:73x34 | select:Add a probe+ probegnd:97x34 | kbtn:Zoom in on time:40x36 | kbtn wide:Measure:75x36 | select:Ground node0 (ground)inout:113x40 | ghostbtn:Add part:96x40 | select:V1 type:145x40 | input:V1 value in V:113x40 | select:V1 first terminal (+):122x40 | select:V1 second terminal (−):122x40 | ghostbtn sm:Remove V1:71x34 | select:R1 type:145x40 | input:R1 value in Ω:113x40 | select:R1 first terminal:122x40 | select:R1 second terminal:122x40 | ghostbtn sm:Remove R1:71x34 | select:C1 type:145x40 | input:C1 value in F:113x40
+
+blocking findings: 0

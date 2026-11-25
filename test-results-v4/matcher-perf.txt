@@ -1,0 +1,23 @@
+ladder40 scrambled | 81 | match | match |  | steps 43 | 9 ms
+ladder40 one value x2 | 81 | mismatch | mismatch | VALUE_MISMATCH | steps 43 | 9 ms
+ladder40 split node | 81 | mismatch | mismatch | MISSING_WIRE | steps 43 | 29 ms
+grid5 scrambled | 41 | match | match |  | steps 26 | 5 ms
+grid5 one value x2 | 41 | mismatch | mismatch | VALUE_MISMATCH | steps 53 | 8 ms
+grid5 split node | 41 | mismatch | mismatch | MISSING_WIRE | steps 26 | 38 ms
+grid7 scrambled | 85 | match | match |  | steps 51 | 9 ms
+grid7 one value x2 | 85 | mismatch | mismatch | VALUE_MISMATCH | steps 157 | 11 ms
+grid7 split node | 85 | mismatch | mismatch | MISSING_WIRE | steps 56 | 236 ms
+K6 scrambled | 16 | match | match |  | steps 7 | 5 ms
+K6 one value x2 | 16 | mismatch | mismatch | VALUE_MISMATCH | steps 67 | 8 ms
+K6 split node | 16 | mismatch | mismatch | MISSING_WIRE | steps 7 | 6 ms
+K8 scrambled | 29 | match | match |  | steps 9 | 3 ms
+K8 one value x2 | 29 | mismatch | mismatch | VALUE_MISMATCH | steps 1959 | 82 ms
+K8 split node | 29 | mismatch | mismatch | MISSING_WIRE | steps 9 | 6 ms
+cube scrambled | 13 | match | match |  | steps 9 | 3 ms
+cube one value x2 | 13 | mismatch | mismatch | VALUE_MISMATCH | steps 36 | 7 ms
+cube split node | 13 | mismatch | mismatch | MISSING_WIRE | steps 9 | 6 ms
+parallel30 scrambled | 31 | match | match |  | steps 3 | 3 ms
+parallel30 one value x2 | 31 | mismatch | mismatch | VALUE_MISMATCH | steps 3 | 4 ms
+parallel30 split node | 31 | mismatch | mismatch | MISSING_WIRE | steps 3 | 8 ms
+K3,3 vs prism | 9 | mismatch | mismatch | TOPOLOGY_MISMATCH | steps 85 | 2 ms
+prism vs K3,3 | 9 | mismatch | mismatch | TOPOLOGY_MISMATCH | steps 25 | 2 ms

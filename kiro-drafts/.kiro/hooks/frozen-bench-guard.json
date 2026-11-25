@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Frozen benchmark guard",
+      "description": "DRAFT by Claude. If anything under bench/ is saved, re-verify every checksum and fail loudly. Uses sha256sum -c; adjust to the real manifest name.",
+      "trigger": "PostFileSave",
+      "matcher": "^bench/",
+      "action": { "type": "command", "command": "cd bench && sha256sum -c --quiet SHA256SUMS && echo 'bench checksums OK' || (echo 'FROZEN BENCHMARK MODIFIED - revert with git checkout -- bench/' && exit 1)" },
+      "timeout": 60,
+      "enabled": true
+    }
+  ]
+}

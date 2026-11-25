@@ -1,0 +1,737 @@
+// Spectral UI prototype — authored by Claude.
+// Real: validation, netlist generation, MNA simulation, answer comparison arithmetic.
+// Mock: recognition output (samples.ts), recognizer confidences, explanation text is templated.
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  formatSI, parseValueDetailed, solve, toNetlist, validate, hasErrors, NetlistError,
+  type Circuit, type Component, type SolveResult,
+} from "../../core/src/index.ts";
+import { LOW_CONFIDENCE, SAMPLES, type PlacedComponent, type Sample } from "./samples.ts";
+import { gradeAnswer, type Verdict, GROUND } from "../../core/src/index.ts";
+import { recognizeCircuit, type RecognitionOutcome, type RecognitionProvider, type Stage } from "../../recognition/src/adapter.ts";
+import { RC_FIXTURE, failingProvider, fixtureProvider, hangingProvider, rawProvider } from "../../recognition/src/mock.ts";
+import { httpProvider } from "../../recognition/src/http-provider.ts";
+import { PartsEditor } from "./PartsEditor.tsx";
+import { Schematic, valueText, type Probe, type SchematicHandle } from "./Schematic.tsx";
+import { WaveformPlot } from "./Waveform.tsx";
+
+const PROBE_COLORS = ["#ffd84a", "#ff7a63", "#7fe3c4", "#c8b2ff"];
+const KIND_NAME: Record<Component["kind"], string> = { R: "Resistor", C: "Capacitor", L: "Inductor", V: "Voltage source", I: "Current source" };
+const DEFAULT_VALUE: Record<"R" | "C" | "L", number> = { R: 1e3, C: 1e-6, L: 1e-3 };
+const DEFAULT_PROBES: Record<string, string[]> = { rc: ["in", "out"], bridge: ["a", "b"] };
+
+type Tab = "wave" | "values" | "parts" | "netlist";
+
+/** Test providers. None of these is recognition: they return fixed data or fail on purpose. */
+const PROVIDERS: Record<string, { label: string; make: () => RecognitionProvider; timeoutMs: number; live?: boolean }> = {
+  live: { label: "Live: Spectral recognition server", make: () => httpProvider("/api/recognize", "spectral-server"), timeoutMs: 90000, live: true },
+  fixture: { label: "Mock: fixed result for the RC sketch", make: () => fixtureProvider(RC_FIXTURE, 2200, "mock-fixture"), timeoutMs: 15000 },
+  crossing: { label: "Mock: result with an uncertain wire crossing", make: () => fixtureProvider(crossingFixture(), 1800, "mock-crossing"), timeoutMs: 15000 },
+  timeout: { label: "Mock: provider never answers (4 s limit)", make: () => hangingProvider(true), timeoutMs: 4000 },
+  malformed: { label: "Mock: malformed output", make: () => rawProvider({ schema: "spectral.recognition/0.1", parts: [{ id: "R1" }] }, 900), timeoutMs: 15000 },
+  error: { label: "Mock: service error", make: () => failingProvider("503 upstream unavailable", 1200), timeoutMs: 15000 },
+  empty: { label: "Mock: no parts found", make: () => rawProvider({ schema: "spectral.recognition/0.1", image: { width: 10, height: 10 }, parts: [], nets: [] }, 900), timeoutMs: 15000 },
+};
+function crossingFixture() {
+  const r = structuredClone(RC_FIXTURE);
+  r.nets[1].terminals = r.nets[1].terminals.filter((t) => t !== "R2.1");
+  r.nets.push({ id: "out2", terminals: ["R2.1"], confidence: 0.9 });
+  r.junctions = [{ nets: ["out", "out2"], kind: "crossing", confidence: 0.55 }];
+  return r;
+}
+const STAGES: Array<[Stage, string]> = [["checking-image", "Checking the image"], ["waiting-for-provider", "Waiting for the recognizer"], ["checking-result", "Checking the result"], ["building-circuit", "Building the circuit"]];
+type RecRun = { phase: "idle" } | { phase: "running"; stage: Stage; started: number; provider: string } | { phase: "error"; outcome: Extract<RecognitionOutcome, { ok: false }> };
+
+const clone = (s: Sample) => s.components.map((c) => ({ ...c, nodes: [...c.nodes] as [string, string] }));
+const flaggedOf = (cs: PlacedComponent[]) => cs.filter((c) => !c.confirmed && c.recog.confidence < LOW_CONFIDENCE);
+
+/** Simulate and read the value the question asks for (real solve; null if it fails). */
+function answerOf(sample: Sample, comps: PlacedComponent[]): number | null {
+  const r = solve({ title: sample.title, components: comps }, sample.analysis, { timeoutMs: 800 });
+  if (!r.ok) return null;
+  const m = sample.question.measure;
+  if (r.type === "op") return m.kind === "op-voltage" ? r.voltages[m.node] ?? null : null;
+  if (m.kind !== "tran-voltage-at") return null;
+  const k = r.time.findIndex((t) => t >= m.t - 1e-12);
+  return k < 0 ? null : r.voltages[m.node]?.[k] ?? null;
+}
+
+export interface Doubt { id: string; impact: number; alts: Array<{ label: string; answer: number | null }> }
+
+/** For each flagged part: what the asked answer would be under each alternative reading. */
+function doubtsOf(sample: Sample, comps: PlacedComponent[]): Doubt[] {
+  return flaggedOf(comps).map((f) => {
+    const alts = (f.recog.alternatives ?? []).map((a) => ({
+      label: a.label,
+      answer: answerOf(sample, comps.map((c) => (c.id === f.id ? { ...c, ...a.patch } : c))),
+    }));
+    const vals = alts.map((a) => a.answer).filter((v): v is number => v !== null);
+    const hi = Math.max(...vals), lo = Math.min(...vals);
+    const impact = vals.length > 1 ? (hi - lo) / Math.max(Math.abs(hi), Math.abs(lo), 1e-12) : 0;
+    return { id: f.id, impact, alts };
+  }).sort((a, b) => b.impact - a.impact);
+}
+
+export function App() {
+  const [sampleKey, setSampleKey] = useState(SAMPLES[0].key);
+  const sample = SAMPLES.find((s) => s.key === sampleKey)!;
+  const [comps, setComps] = useState<PlacedComponent[]>(() => clone(SAMPLES[0]));
+  const [history, setHistory] = useState<PlacedComponent[][]>([]);
+  const [selected, setSelected] = useState<string | null>("R2");
+  const [probes, setProbes] = useState<Probe[]>(DEFAULT_PROBES.rc.map((n, i) => ({ node: n, color: PROBE_COLORS[i] })));
+  const [layer, setLayer] = useState<"sketch" | "schematic" | "both">("both");
+  const [taps, setTaps] = useState(0);
+  const [cursor, setCursor] = useState(0);
+  const [tab, setTab] = useState<Tab>("wave");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [bornKey, setBornKey] = useState(0);
+  const [answer, setAnswer] = useState("4.1");
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
+  const [providerKey, setProviderKey] = useState("fixture");
+  const [rec, setRec] = useState<RecRun>({ phase: "idle" });
+  const [elapsed, setElapsed] = useState(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const [ambiguous, setAmbiguous] = useState<Array<[string, string]>>([]);
+  const [unsupported, setUnsupported] = useState<Array<{ id: string; kind: string }>>([]);
+  const [ackKey, setAckKey] = useState("");
+  const [source, setSource] = useState<"sample" | "mock" | "live">("sample");
+  const [detections, setDetections] = useState<{ w: number; h: number; boxes: Record<string, [number, number, number, number]> } | null>(null);
+  const [recDoubts, setRecDoubts] = useState<string[]>([]);
+  const [qualityWarnings, setQualityWarnings] = useState<string[]>([]);
+  const [doubtsAck, setDoubtsAck] = useState(false);
+  const [liveNode, setLiveNode] = useState("");
+  const [liveStatus, setLiveStatus] = useState<"checking" | "ready" | "not-configured" | "no-server">("checking");
+  useEffect(() => {
+    if (!PROVIDERS[providerKey].live) return;
+    if (location.protocol === "file:") { setLiveStatus("no-server"); return; }
+    setLiveStatus("checking");
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), 4000);
+    fetch("/api/health", { signal: ac.signal })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((h) => setLiveStatus(h?.configured ? "ready" : "not-configured"))
+      .catch(() => setLiveStatus("no-server"))
+      .finally(() => clearTimeout(t));
+    return () => { clearTimeout(t); ac.abort(); };
+  }, [providerKey]);
+  // the analysis + question in force: the sample's, or a DC node question for a live reading
+  const task: Sample = useMemo(() => (source === "live"
+    ? { ...sample, analysis: { type: "op" }, question: { prompt: `DC voltage at node ${liveNode || "?"}`, unit: "V", measure: { kind: "op-voltage", node: liveNode } } }
+    : sample), [source, sample, liveNode]);
+  const [copied, setCopied] = useState(false);
+  const schem = useRef<SchematicHandle>(null);
+  const ansInput = useRef<HTMLInputElement>(null);
+
+  const loadSample = (key: string) => {
+    const s = SAMPLES.find((x) => x.key === key)!;
+    setSampleKey(key); setComps(clone(s)); setHistory([]); setTaps(0); setVerdict(null); setPhoto(null);
+    setAmbiguous([]); setUnsupported([]); setAckKey(""); setSource("sample"); setRec({ phase: "idle" });
+    setDetections(null); setRecDoubts([]); setQualityWarnings([]); setDoubtsAck(false); abortRef.current?.abort();
+    setSelected(doubtsOf(s, clone(s))[0]?.id ?? null);
+    setProbes(DEFAULT_PROBES[key].map((n, i) => ({ node: n, color: PROBE_COLORS[i] })));
+    setAnswer(""); setBornKey((k) => k + 1); setCursor(0);
+  };
+
+  const edit = useCallback((id: string, patch: Partial<PlacedComponent>, countsAsTap = true) => {
+    setHistory((h) => [...h.slice(-30), comps]);
+    const next = comps.map((c) => (c.id === id ? { ...c, ...patch } : c));
+    setComps(next);
+    if (countsAsTap) setTaps((t) => t + 1);
+    setVerdict(null);
+    // resolving a flagged part jumps to the next one, so a full review is one tap per doubt
+    const wasFlagged = flaggedOf(comps).some((c) => c.id === id);
+    if (wasFlagged && patch.confirmed) setSelected(doubtsOf(task, next)[0]?.id ?? null);
+  }, [comps, task]);
+
+  const remove = (id: string) => {
+    setHistory((h) => [...h.slice(-30), comps]);
+    setComps((cs) => cs.filter((c) => c.id !== id));
+    setSelected(null); setTaps((t) => t + 1); setVerdict(null);
+  };
+
+  const undo = useCallback(() => {
+    setHistory((h) => {
+      if (!h.length) return h;
+      setComps(h[h.length - 1]);
+      setTaps((t) => Math.max(0, t - 1));
+      return h.slice(0, -1);
+    });
+  }, []);
+
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "z") { e.preventDefault(); undo(); }
+      if (e.key === "Escape") setSelected(null);
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [undo]);
+
+  // ---- real computation ----
+  const circuit: Circuit = useMemo(() => ({ title: sample.title, components: comps }), [comps, sample.title]);
+  const issues = useMemo(() => validate(circuit), [circuit]);
+  const { result, ms } = useMemo(() => {
+    const t0 = performance.now();
+    const r: SolveResult = solve(circuit, task.analysis, { timeoutMs: 1500 });
+    return { result: r, ms: performance.now() - t0 };
+  }, [circuit, task.analysis]);
+  const netlist = useMemo(() => {
+    try { return { ok: true as const, text: toNetlist(circuit, task.analysis) }; }
+    catch (e) { return { ok: false as const, text: e instanceof NetlistError ? e.message : String(e) }; }
+  }, [circuit, task.analysis]);
+
+  useEffect(() => {
+    if (result.ok && result.type === "tran") setCursor((c) => (c === 0 || c >= result.time.length ? Math.round(result.time.length * 0.5) : c));
+  }, [result]);
+
+  const tNow = result.ok && result.type === "tran" ? result.time[Math.min(cursor, result.time.length - 1)] : null;
+  const vAt = (node: string): number | null => {
+    if (!result.ok) return null;
+    if (result.type === "op") return result.voltages[node] ?? null;
+    return result.voltages[node]?.[Math.min(cursor, result.time.length - 1)] ?? null;
+  };
+  const iAt = (id: string): number | null => {
+    if (!result.ok) return null;
+    if (result.type === "op") return result.currents[id] ?? null;
+    return result.currents[id]?.[Math.min(cursor, result.time.length - 1)] ?? null;
+  };
+
+  const flagged = flaggedOf(comps);
+  const doubts = useMemo(() => doubtsOf(task, comps), [task, comps]);
+  const problemIds = new Set(issues.filter((i) => i.severity === "error").flatMap((i) => i.componentIds));
+  const problemNodes = new Set(issues.filter((i) => i.severity === "error").flatMap((i) => i.nodes));
+  const sel = comps.find((c) => c.id === selected) ?? null;
+
+  const toggleProbe = (node: string) => {
+    setProbes((ps) => {
+      if (ps.some((p) => p.node === node)) return ps.filter((p) => p.node !== node);
+      const used = new Set(ps.map((p) => p.color));
+      const color = PROBE_COLORS.find((c) => !used.has(c));
+      if (!color) return [...ps.slice(1), { node, color: ps[0].color }];
+      return [...ps, { node, color }];
+    });
+  };
+
+  const warningKey = issues.filter((i) => i.severity === "warning").map((i) => i.message).join("|");
+  const warningsAcknowledged = !!warningKey && ackKey === warningKey;
+  const check = () => {
+    const m = task.question.measure;
+    setVerdict(gradeAnswer({
+      circuit, analysis: task.analysis, unit: task.question.unit as "V",
+      recognitionDoubts: [...recDoubts], recognitionDoubtsAcknowledged: doubtsAck,
+      measure: m.kind === "op-voltage" ? { kind: "op-voltage", node: m.node } : { kind: "tran-voltage-at", node: m.node, t: m.t },
+      answer, engine: "preview", unconfirmed: flagged.map((f) => f.label), ambiguousJunctions: ambiguous, unsupported, warningsAcknowledged,
+    }));
+  };
+
+  const resolveJunction = (pair: [string, string], connected: boolean) => {
+    setHistory((h) => [...h.slice(-30), comps]);
+    if (connected) {
+      const [a, b] = pair[1] === GROUND ? [pair[1], pair[0]] : pair; // keep ground's name
+      setComps((cs) => cs.map((c) => ({ ...c, nodes: c.nodes.map((n) => (n === b ? a : n)) as [string, string] })));
+    }
+    setAmbiguous((xs) => xs.filter((x) => x !== pair));
+    setTaps((t) => t + 1); setVerdict(null);
+  };
+
+  const runRecognition = async (file: File) => {
+    abortRef.current?.abort();
+    const ctl = new AbortController(); abortRef.current = ctl;
+    const prov = PROVIDERS[providerKey];
+    const started = performance.now();
+    setRec({ phase: "running", stage: "checking-image", started, provider: prov.label });
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const out = await recognizeCircuit(prov.make(), { bytes, mime: file.type || "application/octet-stream" }, {
+      timeoutMs: prov.timeoutMs, signal: ctl.signal,
+      onStage: (stage) => setRec((r) => (r.phase === "running" ? { ...r, stage } : r)),
+    });
+    if (abortRef.current !== ctl) return; // superseded by a newer upload: never let a stale response overwrite it
+    if (!out.ok) { setRec(out.error.code === "CANCELLED" ? { phase: "idle" } : { phase: "error", outcome: out }); return; }
+    setRecDoubts(out.candidate.doubts); setQualityWarnings(out.candidate.qualityWarnings); setDoubtsAck(false);
+    if (prov.live) {
+      const placedLive: PlacedComponent[] = out.candidate.circuit.components.map((c) => {
+        const rd = out.candidate.readings.find((r) => r.id === c.id)!;
+        return { ...c, label: c.id, at: [[0, 0], [0, 0]], confirmed: !rd.flagged,
+          recog: { confidence: rd.flagged ? Math.min(rd.confidence, LOW_CONFIDENCE - 0.01) : rd.confidence, readAs: rd.readAs, alternatives: rd.alternatives.map((a) => ({ label: a.label, patch: a.patch })) } };
+      });
+      setComps(placedLive); setHistory([]); setTaps(0); setVerdict(null);
+      setAmbiguous(out.candidate.ambiguousJunctions); setUnsupported(out.candidate.unsupported); setAckKey("");
+      setDetections({ w: out.candidate.image.width, h: out.candidate.image.height, boxes: out.candidate.boxes });
+      const nodes = [...new Set(out.candidate.circuit.components.flatMap((c) => c.nodes))].filter((n) => n !== GROUND);
+      // prefer a node that isn't pinned directly by a voltage source (those answers are trivial)
+      const pinned = new Set(out.candidate.circuit.components.filter((c) => c.kind === "V").flatMap((c) => c.nodes));
+      setLiveNode(nodes.find((n) => !pinned.has(n)) ?? nodes[0] ?? "");
+      setSource("live"); setRec({ phase: "idle" }); setLayer("both"); setProbes([]);
+      setSelected(out.candidate.readings.find((r) => r.flagged)?.id ?? null);
+      return;
+    }
+    setDetections(null);
+    // place the candidate onto the RC sample's drawing (the only layout this prototype has)
+    const s = SAMPLES.find((x) => x.key === "rc")!;
+    const placed: PlacedComponent[] = out.candidate.circuit.components.map((c) => {
+      const layout = s.components.find((x) => x.id === c.id);
+      const rd = out.candidate.readings.find((r) => r.id === c.id)!;
+      return {
+        ...c, label: c.id, at: layout?.at ?? [[0, 0], [0, 0]],
+        recog: { confidence: rd.flagged ? Math.min(rd.confidence, LOW_CONFIDENCE - 0.01) : rd.confidence, readAs: rd.readAs, alternatives: rd.alternatives.map((a) => ({ label: a.label, patch: a.patch })) },
+        confirmed: !rd.flagged,
+      };
+    });
+    setSampleKey("rc"); setComps(placed); setHistory([]); setTaps(0); setVerdict(null);
+    setAmbiguous(out.candidate.ambiguousJunctions); setUnsupported(out.candidate.unsupported); setAckKey("");
+    setSource("mock"); setRec({ phase: "idle" }); setBornKey((k) => k + 1); setLayer("both");
+    setSelected(doubtsOf(s, placed)[0]?.id ?? null);
+  };
+
+  useEffect(() => {
+    if (rec.phase !== "running") return;
+    const id = setInterval(() => setElapsed(performance.now() - rec.started), 100);
+    return () => clearInterval(id);
+  }, [rec]);
+
+  const onFile = (f: File | undefined) => {
+    if (!f) return;
+    if (f.type.startsWith("image/")) {
+      // decode with EXIF orientation applied (as the server does), so overlay boxes line up
+      createImageBitmap(f, { imageOrientation: "from-image" }).then((bmp) => {
+        const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+        const cv = document.createElement("canvas");
+        cv.width = Math.round(bmp.width * scale); cv.height = Math.round(bmp.height * scale);
+        cv.getContext("2d")!.drawImage(bmp, 0, 0, cv.width, cv.height);
+        setPhoto(cv.toDataURL("image/jpeg", 0.85));
+      }).catch(() => {
+        const r = new FileReader();
+        r.onload = () => setPhoto(String(r.result));
+        r.readAsDataURL(f);
+      });
+    }
+    void runRecognition(f);
+  };
+
+  const layoutStale = comps.some((c) => { const o = sample.components.find((x) => x.id === c.id); return !o || o.nodes[0] !== c.nodes[0] || o.nodes[1] !== c.nodes[1]; });
+  const allNodes = [...new Set(comps.flatMap((c) => c.nodes))].sort((a, b) => (a === GROUND ? -1 : b === GROUND ? 1 : a.localeCompare(b, "en", { numeric: true })));
+  const stage = rec.phase === "running" ? 2 : hasErrors(issues) || flagged.length || ambiguous.length ? 3 : verdict?.kind === "correct" ? 5 : 4;
+  const steps = ["Upload", "Recognize", "Correct", "Simulate", "Check"];
+
+  return (
+    <div className="app">
+      <header className="top">
+        <div className="brand">
+          <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M6 26V13a10 10 0 0 1 20 0v13l-3.3-2.4-3.4 2.4-3.3-2.4-3.3 2.4-3.4-2.4Z" className="logo" /><circle cx="12.5" cy="13" r="1.8" className="logoeye" /><circle cx="19.5" cy="13" r="1.8" className="logoeye" /></svg>
+          <span className="word">Spectral</span>
+        </div>
+        <ol className="steps" aria-label="Progress">
+          {steps.map((s, i) => (
+            <li key={s} className={i + 1 < stage ? "done" : i + 1 === stage ? "now" : ""} aria-current={i + 1 === stage ? "step" : undefined}>
+              <span className="n">{i + 1 < stage ? "✓" : i + 1}</span>{s}
+            </li>
+          ))}
+        </ol>
+        <label className="samplepick">
+          <span className="sr">Sample circuit</span>
+          <select id="sample" value={sampleKey} onChange={(e) => loadSample(e.target.value)}>
+            {SAMPLES.map((s) => <option key={s.key} value={s.key}>{s.title}</option>)}
+          </select>
+        </label>
+      </header>
+
+      <p className="notice">{source === "live"
+        ? <>Prototype. This circuit was read from your photo by the <b>live vision provider</b>. It can be wrong: check every part and wire before trusting a result. Simulation, checks and netlist are computed here.</>
+        : <>Prototype. Test providers are <b>mocks</b> that return fixed data; <b>Live</b> needs the Spectral server. Simulation, checks and netlist are computed live.</>}</p>
+
+      <main className="grid">
+        <section className="canvas" aria-label="Circuit canvas">
+          <div className="canvasbar">
+            <div className="titleblock">
+              <h1>{source === "live" ? "Your circuit" : sample.title}</h1>
+              <p className="muted">{source === "live" ? "Live reading of your photo" : sample.course} · {comps.length} parts · {flagged.length ? `${flagged.length} to confirm` : "all confirmed"}</p>
+            </div>
+            <div className="seg" role="radiogroup" aria-label="Layer">
+              {(["sketch", "both", "schematic"] as const).map((l) => (
+                <button key={l} role="radio" aria-checked={layer === l} className={layer === l ? "on" : ""} onClick={() => setLayer(l)}>
+                  {l === "both" ? "Overlay" : l[0].toUpperCase() + l.slice(1)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="board"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files[0]); }}>
+            <Schematic ref={schem} sample={sample} comps={comps} layer={layer} selected={selected}
+              problemIds={problemIds} problemNodes={problemNodes} probes={probes}
+              probeValue={vAt} currentOf={iAt} onSelect={setSelected} onProbe={toggleProbe}
+              photo={photo} bornKey={bornKey}
+              detections={source === "live" && detections ? { ...detections, flagged: new Set(flagged.map((f) => f.id)) } : null} />
+            <div className="zoomctl" role="group" aria-label="Zoom">
+              <button onClick={() => schem.current?.zoomBy(1.5)} aria-label="Zoom in">+</button>
+              <button onClick={() => schem.current?.zoomBy(1 / 1.5)} aria-label="Zoom out">−</button>
+              <button onClick={() => schem.current?.fit()} aria-label="Fit to screen">Fit</button>
+            </div>
+            {layoutStale && source !== "live" && (
+              <div className="stale" role="note">Connections were edited. The drawing shows the original layout; simulation and checks use the parts list.
+                <button className="link" onClick={() => setTab("parts")}>Open parts list</button></div>
+            )}
+            {rec.phase === "running" && (
+              <div className="recpanel" role="status" aria-live="polite" aria-busy="true">
+                <h2>Reading the drawing</h2>
+                <p className="muted small">{rec.provider}</p>
+                <ol className="recstages">
+                  {STAGES.map(([k, label]) => {
+                    const idx = STAGES.findIndex(([x]) => x === rec.stage), me = STAGES.findIndex(([x]) => x === k);
+                    return <li key={k} className={me < idx ? "done" : me === idx ? "now" : ""}><i aria-hidden="true" />{label}</li>;
+                  })}
+                </ol>
+                <div className="recfoot">
+                  <span className="mono">{(elapsed / 1000).toFixed(1)} s</span>
+                  <button className="ghostbtn" onClick={() => abortRef.current?.abort()}>Cancel</button>
+                </div>
+              </div>
+            )}
+            {rec.phase === "error" && (
+              <div className="recpanel err" role="alert">
+                <h2>{({ TIMEOUT: "Recognition timed out", CANCELLED: "Cancelled", PROVIDER_ERROR: "Recognition service failed", SCHEMA_INVALID: "Recognition result was malformed", EMPTY_RESULT: "No circuit found", INPUT_INVALID: "Can't use this file", CONVERSION_FAILED: "Couldn't build the circuit" } as Record<string, string>)[rec.outcome.error.code]}</h2>
+                <p>{rec.outcome.error.message}</p>
+                {rec.outcome.error.issues && <details><summary>{rec.outcome.error.issues.length} schema problem{rec.outcome.error.issues.length > 1 ? "s" : ""}</summary><ul className="mono small">{rec.outcome.error.issues.slice(0, 8).map((i, k) => <li key={k}>{i.path}: {i.message}</li>)}</ul></details>}
+                <p className="muted small">Nothing was changed. Code {rec.outcome.error.code} · {rec.outcome.provider} · {(rec.outcome.durationMs / 1000).toFixed(1)} s</p>
+                <div className="recactions">
+                  {rec.outcome.error.retryable && <label className="upload"><input type="file" accept="image/*" onChange={(e) => onFile(e.target.files?.[0])} /><span>Try another photo</span></label>}
+                  <button className="ghostbtn" onClick={() => { setRec({ phase: "idle" }); setTab("parts"); }}>Enter parts by hand</button>
+                  <button className="ghostbtn" onClick={() => setRec({ phase: "idle" })}>Keep current circuit</button>
+                </div>
+              </div>
+            )}
+            <div className="titleblk" aria-label="Sheet information">
+              <div><span>Source</span><b>{source === "live" ? "your photo" : source === "mock" ? "mock provider" : photo ? "your photo (not read)" : "sample sketch"}</b></div>
+              <div><span>Recognition</span><b>{source === "live" ? "live (check it)" : source === "mock" ? "mock data" : "sample data"}</b></div>
+              <div><span>Engine</span><b>preview MNA</b></div>
+            </div>
+          </div>
+          <div className="canvasfoot">
+            <label className="upload">
+              <input type="file" accept="image/*" id="photo" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} disabled={rec.phase === "running"} />
+              <span>Upload a photo</span>
+            </label>
+            <label className="provpick">
+              <span className="small muted">Test provider</span>
+              <select id="provider" value={providerKey} onChange={(e) => setProviderKey(e.target.value)}>
+                {Object.entries(PROVIDERS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+              </select>
+            </label>
+            {PROVIDERS[providerKey].live && (
+              <p className="privacy small" role="note">Live: your photo is sent to the Spectral server and to the vision provider (Anthropic) to be read. Location data is removed first; Spectral doesn't store the photo.{" "}
+                <b className={`lstat ${liveStatus}`}>{({ checking: "Checking the server…", ready: "Server ready.", "not-configured": "The server is running but has no vision key configured.", "no-server": "No recognition server here (this preview has none)." } as const)[liveStatus]}</b></p>
+            )}
+            {photo
+              ? <span className="muted small">{source === "live" ? "Boxes show where each part was read. Tap one to check it." : "Your photo is shown for reference only; mock providers don't read it."} {source !== "live" && <button className="link" onClick={() => setPhoto(null)}>Remove photo</button>}</span>
+              : <span className="muted small">Tap a part to inspect it, tap a wire to probe it. Pinch or Ctrl+scroll to zoom, drag to pan.</span>}
+            <span className="status" data-ok={result.ok}>
+              {result.ok ? `Simulated in ${ms.toFixed(1)} ms` : `Not simulated: ${result.error.code.replace("_", " ").toLowerCase()}`}
+            </span>
+          </div>
+        </section>
+
+        <aside className="side">
+          {(ambiguous.length > 0 || unsupported.length > 0 || recDoubts.length > 0 || qualityWarnings.length > 0) && (
+            <section className="card ask" aria-label="Questions about the drawing">
+              <h2>Check the drawing</h2>
+              {ambiguous.map((pair) => (
+                <div key={pair.join("-")} className="askrow">
+                  <p>Do the wires at <b className="mono">{pair[0]}</b> and <b className="mono">{pair[1]}</b> connect, or just cross?</p>
+                  <div className="chips">
+                    <button className="fixchip" onClick={() => resolveJunction(pair, true)}><b>Connected</b><small>dot / junction</small></button>
+                    <button className="fixchip" onClick={() => resolveJunction(pair, false)}><b>Just crossing</b><small>no connection</small></button>
+                  </div>
+                </div>
+              ))}
+              {unsupported.length > 0 && <p className="warn small">Can't simulate yet: {unsupported.map((u) => `${u.id} (${u.kind})`).join(", ")}. Answers won't be graded for this circuit.</p>}
+              {qualityWarnings.length > 0 && <ul className="small qual">{qualityWarnings.map((w) => <li key={w}>{w}</li>)}</ul>}
+              {recDoubts.length > 0 && (
+                <div className="doubts">
+                  <ul className="small">{recDoubts.map((d) => <li key={d}>{d}</li>)}</ul>
+                  {doubtsAck ? <p className="muted small">Checked by you.</p> : <button className="ghostbtn ack" onClick={() => setDoubtsAck(true)}>I've checked these against my drawing</button>}
+                </div>
+              )}
+            </section>
+          )}
+
+          <section className="card inspector" aria-label="Inspector">
+            {sel ? <Inspector c={sel} flagged={flagged.includes(sel)} doubt={doubts.find((d) => d.id === sel.id)}
+              queue={doubts.map((d) => d.id)} onGo={setSelected} unit={task.question.unit} v={(vAt(sel.nodes[0]) ?? NaN) - (vAt(sel.nodes[1]) ?? NaN)} i={iAt(sel.id)}
+              onPatch={(p, tap) => edit(sel.id, p, tap)} onRemove={() => remove(sel.id)} onClose={() => setSelected(null)} />
+              : (
+                <div>
+                  <h2>{flagged.length ? `${flagged.length} reading${flagged.length > 1 ? "s" : ""} to confirm` : "Circuit confirmed"}</h2>
+                  {flagged.length ? (
+                    <ol className="flaglist">
+                      {doubts.map((d) => {
+                        const f = comps.find((c) => c.id === d.id)!;
+                        return (
+                          <li key={f.id}><button onClick={() => setSelected(f.id)}>
+                            <b>{f.label}</b><span>read as “{f.recog.readAs}”</span>
+                            <span className="impact">{impactText(d.impact)}</span>
+                          </button></li>
+                        );
+                      })}
+                    </ol>
+                  ) : (
+                    <div className="done">
+                      <p>{taps ? `Resolved in ${taps} tap${taps > 1 ? "s" : ""}.` : "Nothing needed confirming."} Answer checking is unlocked.</p>
+                      <button className="primary" onClick={() => ansInput.current?.focus()}>Check an answer</button>
+                    </div>
+                  )}
+                </div>
+              )}
+            <div className="tapline">
+              <span>Correction taps: <b>{taps}</b></span>
+              <button className="ghostbtn" onClick={undo} disabled={!history.length}>Undo</button>
+            </div>
+          </section>
+
+          {issues.length > 0 && (
+            <section className="card" aria-label="Circuit checks" aria-live="polite">
+              <h2>Circuit checks</h2>
+              {!hasErrors(issues) && warningKey && (
+                warningsAcknowledged
+                  ? <p className="muted small">Warnings checked by you.</p>
+                  : <button className="ghostbtn ack" onClick={() => setAckKey(warningKey)}>I've checked {issues.length > 1 ? "these" : "this"}: it's how the circuit is drawn</button>
+              )}
+              <ul className="issues">
+                {issues.map((i, k) => (
+                  <li key={k} className={i.severity}>
+                    <button onClick={() => { if (i.componentIds[0]) { setSelected(i.componentIds[0]); schem.current?.focusPart(i.componentIds[0]); } }}>
+                      {i.message}{i.componentIds[0] && <span className="show">Show</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section className="card check" aria-label="Answer check">
+            <h2>Check an answer</h2>
+            {source === "live" ? (
+              <label className="livenode">DC voltage at node{" "}
+                <select id="livenode" value={liveNode} onChange={(e) => { setLiveNode(e.target.value); setVerdict(null); }}>
+                  {allNodes.filter((n) => n !== GROUND).map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+                <span className="muted small"> (a photo has no question; pick the node you solved for)</span>
+              </label>
+            ) : <p>{task.question.prompt}</p>}
+            <form className="answer" onSubmit={(e) => { e.preventDefault(); check(); }}>
+              <label htmlFor="ans" className="sr">Your answer in {task.question.unit}</label>
+              <input id="ans" ref={ansInput} inputMode="decimal" value={answer} onChange={(e) => { setAnswer(e.target.value); setVerdict(null); }} placeholder="e.g. 3.9" />
+              <span className="unit">{task.question.unit}</span>
+              <button type="submit" className="primary">Check</button>
+            </form>
+            <div aria-live="polite">
+              {verdict && verdict.kind === "withheld" && (
+                <div className="verdict hold" role="status">
+                  <b>Not judging yet.</b>
+                  <ul>{verdict.reasons.map((r) => <li key={r.code}>{r.message}</li>)}</ul>
+                </div>
+              )}
+              {verdict && verdict.kind === "invalid_input" && <p className="verdict bad" role="status">{verdict.message}</p>}
+              {verdict && (verdict.kind === "correct" || verdict.kind === "close" || verdict.kind === "incorrect") && (
+                <p className={`verdict ${({ correct: "good", close: "near", incorrect: "bad" } as const)[verdict.kind]}`} role="status">{verdict.message}</p>
+              )}
+            </div>
+            <p className="muted small">Graded by the shared core rule: any doubt means no verdict. Reference from the in-browser preview solver (ngspice not connected here).</p>
+          </section>
+
+          <section className="card" aria-label="Why">
+            <h2>Why it behaves this way</h2>
+            <p>{layoutStale ? "The connections were edited, so this explanation (written for the drawn circuit) no longer applies. Use the probes and the Values tab instead." : explain(sample.key, comps)}</p>
+            <p className="muted small">Template text filled with live values; no AI model is connected.</p>
+          </section>
+        </aside>
+
+        <section className="results" aria-label="Results">
+          <div className="tabs" role="tablist">
+            {([["wave", task.analysis.type === "tran" ? "Waveforms" : "Node voltages"], ["values", "Values"], ["parts", "Parts list"], ["netlist", "Netlist"]] as const).map(([k, label]) => (
+              <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{label}</button>
+            ))}
+            <div className="legend">
+              {probes.map((p) => (
+                <button key={p.node} className="chip" style={{ color: p.color }} onClick={() => toggleProbe(p.node)} aria-label={`Remove probe ${p.node}`}>
+                  <i />{p.node === "0" ? "gnd" : p.node}<span aria-hidden="true">×</span>
+                </button>
+              ))}
+              <label className="addprobe"><span className="sr">Add a probe</span>
+                <select value="" onChange={(e) => e.target.value && toggleProbe(e.target.value)}>
+                  <option value="">+ probe</option>
+                  {allNodes.filter((n) => !probes.some((p) => p.node === n)).map((n) => <option key={n} value={n}>{n === GROUND ? "gnd" : n}</option>)}
+                </select>
+              </label>
+              {tNow !== null && <span className="tnow">t = {formatSI(tNow, "s")}</span>}
+            </div>
+          </div>
+          <div className="panel">
+            {tab === "parts" ? (
+              <PartsEditor comps={comps} nodes={allNodes}
+                onChange={(next) => { setHistory((h) => [...h.slice(-30), comps]); setComps(next); setTaps((t) => t + 1); setVerdict(null); }} />
+            ) : !result.ok && tab !== "netlist" ? (
+              <div className="failbox"><b>Simulation stopped.</b> {result.error.message} Fix the items under Circuit checks, or press Undo.</div>
+            ) : tab === "wave" ? (
+              result.ok && result.type === "tran" ? (
+                <WaveformPlot time={result.time} cursor={Math.min(cursor, result.time.length - 1)} onCursor={setCursor}
+                  series={probes.filter((p) => result.voltages[p.node]).map((p) => ({ probe: p, values: result.voltages[p.node] }))} />
+              ) : result.ok && result.type === "op" ? (
+                <Bars values={result.voltages} probes={probes} onProbe={toggleProbe} />
+              ) : null
+            ) : tab === "values" ? (
+              <ValuesTable comps={comps} vAt={vAt} iAt={iAt} />
+            ) : (
+              <div className="netlist">
+                <div className="nlbar">
+                  <span className="muted small">{netlist.ok ? "Generated SPICE netlist (ngspice syntax)" : "No netlist: the circuit has errors"}</span>
+                  {netlist.ok && <button className="ghostbtn" onClick={() => navigator.clipboard?.writeText(netlist.text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }, () => {})}>{copied ? "Copied" : "Copy"}</button>}
+                </div>
+                <pre><code>{netlist.text}</code></pre>
+              </div>
+            )}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function impactText(x: number): string {
+  if (x < 0.005) return "doesn't change the answer";
+  return `changes the answer by up to ${x >= 0.995 ? ">99" : Math.round(x * 100)}%`;
+}
+
+function Inspector({ c, flagged, doubt, queue, onGo, unit, v, i, onPatch, onRemove, onClose }: {
+  c: PlacedComponent; flagged: boolean; doubt?: Doubt; queue: string[]; onGo: (id: string) => void; unit: string; v: number; i: number | null;
+  onPatch: (p: Partial<PlacedComponent>, tap?: boolean) => void; onRemove: () => void; onClose: () => void;
+}) {
+  const passive = c.kind === "R" || c.kind === "C" || c.kind === "L";
+  const level = c.wave?.type === "dc" ? c.wave.value : c.wave?.type === "pulse" ? c.wave.v2 : c.wave?.type === "sin" ? c.wave.va : 0;
+  const [text, setText] = useState("");
+  useEffect(() => setText(passive ? valueText(c).replace(/\s/g, "").replace("Ω", "").replace("µ", "u") : String(level)), [c.id, c.value, c.kind, level]);
+  const parsed = parseValueDetailed(text.replace(/(Ω|ohm|F|H|V)$/i, ""));
+  const commit = () => {
+    if (!parsed || (passive && parsed.value <= 0)) return;
+    if (passive) { if (parsed.value !== c.value) onPatch({ value: parsed.value, confirmed: true }); return; }
+    const w = c.wave!;
+    const nw = w.type === "dc" ? { ...w, value: parsed.value } : w.type === "pulse" ? { ...w, v2: parsed.value } : { ...w, va: parsed.value };
+    if (parsed.value !== level) onPatch({ wave: nw, confirmed: true });
+  };
+  const pct = Math.round(c.recog.confidence * 100);
+  return (
+    <div>
+      <div className="insphead">
+        <h2>{c.label} <span className="kind">{KIND_NAME[c.kind]}</span></h2>
+        <button className="ghostbtn" onClick={onClose} aria-label="Close inspector">Done</button>
+      </div>
+      <div className="conf-row">
+        <div className="meter" aria-label={`Recognizer confidence ${pct} percent, sample data`}><i style={{ width: `${pct}%` }} className={pct < 80 ? "low" : ""} /></div>
+        <span className="small">{pct}% sure · read as “{c.recog.readAs}”{c.confirmed && pct < 80 ? <b className="okmark"> · confirmed by you</b> : null}</span>
+      </div>
+      {flagged && queue.length > 0 && (
+        <div className="queue">
+          <span>Reading {queue.indexOf(c.id) + 1} of {queue.length}</span>
+          <span className="qdots" aria-hidden="true">{queue.map((id) => <i key={id} className={id === c.id ? "on" : ""} />)}</span>
+          {queue.length > 1 && <button className="ghostbtn sm" onClick={() => onGo(queue[(queue.indexOf(c.id) + 1) % queue.length])}>Skip</button>}
+        </div>
+      )}
+      {flagged && c.recog.alternatives && (
+        <div className="fix">
+          <p className="small">Which did the student draw? {doubt && <span className="impact">This {impactText(doubt.impact)}.</span>}</p>
+          <div className="chips">
+            {c.recog.alternatives.map((a) => {
+              const ans = doubt?.alts.find((x) => x.label === a.label)?.answer;
+              return (
+                <button key={a.label} className="fixchip" onClick={() => onPatch({ ...a.patch, confirmed: true })}>
+                  <b>{a.label}</b>
+                  {ans !== undefined && <small>answer {ans === null ? "—" : formatSI(ans, unit)}</small>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {passive && (
+        <div className="seg kindseg" role="radiogroup" aria-label="Component type">
+          {(["R", "C", "L"] as const).map((k) => (
+            <button key={k} role="radio" aria-checked={c.kind === k} className={c.kind === k ? "on" : ""}
+              onClick={() => c.kind !== k && onPatch({ kind: k, value: DEFAULT_VALUE[k], confirmed: true })}>{KIND_NAME[k]}</button>
+          ))}
+        </div>
+      )}
+      <label className="field" htmlFor="val">{passive ? "Value" : c.wave?.type === "pulse" ? "High level (V)" : c.wave?.type === "sin" ? "Amplitude (V)" : "Voltage (V)"}</label>
+      <div className="valrow">
+        <input id="val" value={text} onChange={(e) => setText(e.target.value)} onBlur={commit}
+          onKeyDown={(e) => e.key === "Enter" && commit()} aria-invalid={!parsed} spellCheck={false} />
+        {flagged && <button className="ghostbtn" onClick={() => onPatch({ confirmed: true })}>Looks right</button>}
+      </div>
+      {!parsed && <p className="err small">Not a SPICE number. Try 4.7k, 10u or 1meg.</p>}
+      {parsed?.ambiguousMega && <p className="warn small">SPICE reads “M” as milli. For mega, write “meg”.</p>}
+      <dl className="readout">
+        <div><dt>Across</dt><dd>{Number.isFinite(v) ? formatSI(v, "V") : "—"}</dd></div>
+        <div><dt>Through</dt><dd>{i !== null && Number.isFinite(i) ? formatSI(i, "A") : "—"}</dd></div>
+        <div><dt>Power</dt><dd>{i !== null && Number.isFinite(v * i) ? formatSI(v * i, "W") : "—"}</dd></div>
+      </dl>
+      <button className="danger" onClick={onRemove}>Remove {c.label} (it isn’t in the drawing)</button>
+    </div>
+  );
+}
+
+function Bars({ values, probes, onProbe }: { values: Record<string, number>; probes: Probe[]; onProbe: (n: string) => void }) {
+  const entries = Object.entries(values).filter(([n]) => n !== "0");
+  const max = Math.max(...entries.map(([, v]) => Math.abs(v)), 1e-12);
+  return (
+    <div className="bars">
+      {entries.map(([n, v]) => {
+        const p = probes.find((x) => x.node === n);
+        return (
+          <button key={n} className="bar" onClick={() => onProbe(n)} aria-label={`Node ${n}: ${formatSI(v, "V")}${p ? ", probed" : ""}`}>
+            <span className="bn">{n}</span>
+            <span className="bt"><i style={{ width: `${(Math.abs(v) / max) * 100}%`, background: p?.color }} /></span>
+            <span className="bv">{formatSI(v, "V")}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ValuesTable({ comps, vAt, iAt }: { comps: PlacedComponent[]; vAt: (n: string) => number | null; iAt: (id: string) => number | null }) {
+  return (
+    <div className="scroll">
+      <table className="vt">
+        <thead><tr><th>Part</th><th>Value</th><th className="num">Across</th><th className="num">Through</th><th className="num">Power</th></tr></thead>
+        <tbody>
+          {comps.map((c) => {
+            const v = (vAt(c.nodes[0]) ?? NaN) - (vAt(c.nodes[1]) ?? NaN);
+            const i = iAt(c.id) ?? NaN;
+            return (
+              <tr key={c.id}>
+                <td>{c.label}</td><td>{valueText(c)}</td>
+                <td className="num">{Number.isFinite(v) ? formatSI(v, "V") : "—"}</td>
+                <td className="num">{Number.isFinite(i) ? formatSI(i, "A") : "—"}</td>
+                <td className="num">{Number.isFinite(v * i) ? formatSI(v * i, "W") : "—"}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function explain(key: string, comps: PlacedComponent[]): string {
+  const g = (id: string) => comps.find((c) => c.id === id);
+  if (key === "rc") {
+    const r1 = g("R1"), c1 = g("C1"), r2 = g("R2");
+    if (!r1 || !c1 || !r2 || r1.kind !== "R" || c1.kind !== "C" || r2.kind !== "R") return "Change the parts back to R1, C1 and R2 to see the RC explanation.";
+    const ratio = r2.value! / (r1.value! + r2.value!);
+    const rth = (r1.value! * r2.value!) / (r1.value! + r2.value!);
+    return `When the input steps to 5 V, the capacitor charges toward R2/(R1+R2) × 5 V = ${formatSI(5 * ratio, "V")}. The time constant is (R1‖R2)·C1 = ${formatSI(rth * c1.value!, "s")}, so it is about 95% settled after 3 time constants.`;
+  }
+  const [r1, r2, r3, r4] = ["R1", "R2", "R3", "R4"].map((id) => g(id)?.value ?? NaN);
+  const left = r1 / r2, right = r3 / r4;
+  return Math.abs(left - right) / right < 1e-6
+    ? `R1/R2 = R3/R4 = ${left.toPrecision(3)}, so the bridge is balanced: nodes a and b sit at the same voltage and no current flows through R5.`
+    : `R1/R2 = ${left.toPrecision(3)} but R3/R4 = ${right.toPrecision(3)}, so the bridge is unbalanced and current flows through R5 from the higher node to the lower one.`;
+}

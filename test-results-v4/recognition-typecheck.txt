@@ -1,0 +1,1 @@
+tsc strict (recognition src+server+bench+tests, core): 0 errors

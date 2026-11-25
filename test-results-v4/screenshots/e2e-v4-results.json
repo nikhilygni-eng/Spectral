@@ -1,0 +1,127 @@
+[
+  {
+    "name": "privacy notice shown for live provider",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "live status: server health check says ready",
+    "ok": true,
+    "detail": "Live: your photo is sent to the Spectral server and to the vision provider (Anthropic) to be read. Location data is removed first; Spectral doesn't store the photo. Server ready."
+  },
+  {
+    "name": "live: title block says live reading of your photo",
+    "ok": true,
+    "detail": "Source your photo Recognition live (check it) Engine preview MNA"
+  },
+  {
+    "name": "live: 3 detection boxes drawn on the photo",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "live: header and notice describe the live reading (not the sample)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "live: default question node is not pinned by the source",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "live: flagged R2 box marked",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "live: verdict withheld until R2 is confirmed",
+    "ok": true,
+    "detail": "Check an answer DC voltage at node a b (a photo has no question; pick the node you solved for) Your answer in V V Check Not judging yet. Confirm R2 first; the answer may depend on it. Graded by the shared core rule: any doubt means no verdict. Reference from the in-browser preview solver (ngspice not connected here)."
+  },
+  {
+    "name": "live: graded after one tap (4.7k): 5·4.7/5.7 = 4.12 V",
+    "ok": true,
+    "detail": "Check an answer DC voltage at node a b (a photo has no question; pick the node you solved for) Your answer in V V Check Matches the preview simulation (4.12 V), within 2.0%. Graded by the shared core rule: any doubt means no verdict. Reference from the in-browser preview solver (ngspice not connected here)."
+  },
+  {
+    "name": "live: page never contains the API key",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "consensus: wiring disagreement shown as a doubt",
+    "ok": true,
+    "detail": "Check the drawing The two independent reads disagree about how the wires connect (mismatch). Check every connection before trusting a result. I've checked these against my drawing"
+  },
+  {
+    "name": "consensus: verdict withheld until doubts acknowledged",
+    "ok": true,
+    "detail": "Check an answer DC voltage at node a b (a photo has no question; pick the node you solved for) Your answer in V V Check Not judging yet. Check this warning first: Node \"b\" connects to only one terminal. Recognition may have missed a wire. Recognition wasn't sure about: The two independent reads disagree about how the wires connect (mismatch). Check every connection before trusting a result. Review and confirm first. Graded by the shared core rule: any doubt means no verdict. Reference from the in-browser preview solver (ngspice not connected here)."
+  },
+  {
+    "name": "consensus: acknowledging doubts alone is not enough while a separate wiring warning stands",
+    "ok": true,
+    "detail": "Check an answer DC voltage at node a b (a photo has no question; pick the node you solved for) Your answer in V V Check Not judging yet. Check this warning first: Node \"b\" connects to only one terminal. Recognition may have missed a wire. Graded by the shared core rule: any doubt means no verdict. Reference from the in-browser preview solver (ngspice not connected here)."
+  },
+  {
+    "name": "consensus: after acknowledging both, grading proceeds",
+    "ok": true,
+    "detail": "Check an answer DC voltage at node a b (a photo has no question; pick the node you solved for) Your answer in V V Check Doesn't match. The preview simulation gives 5 V. Graded by the shared core rule: any doubt means no verdict. Reference from the in-browser preview solver (ngspice not connected here)."
+  },
+  {
+    "name": "blurry photo: quality warning shown",
+    "ok": true,
+    "detail": "Check the drawing The photo looks blurry. Hold the phone steady and tap to focus."
+  },
+  {
+    "name": "stale live response did not overwrite the newer mock result",
+    "ok": true,
+    "detail": "Source mock provider Recognition mock data Engine preview MNA"
+  },
+  {
+    "name": "live status: unconfigured server is announced before upload",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "not configured: clear error, circuit unchanged",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "upstream 401: generic message, no key, no upstream text",
+    "ok": true,
+    "detail": "Recognition service failed The recognition service failed: The recognition server is not configured correctly (vision credentials rejected). Nothing was changed. Code PROVIDER_ERROR · spectral-server · 0.5 s Try another photo Enter parts by hand Keep current circuit"
+  },
+  {
+    "name": "rate limited: tells the user to wait",
+    "ok": true,
+    "detail": "Recognition service failed The recognition service failed: Too many photos in a short time. Try again in 60 s. (wait 60 s) Nothing was changed. Code PROVIDER_ERROR · spectral-server · 0.0 s Try another photo Enter parts by hand Keep current circuit"
+  },
+  {
+    "name": "preview: says there is no server before upload",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "preview without server: live fails with a clear message",
+    "ok": true,
+    "detail": "Recognition service failed The recognition service failed: The recognition server can't be reached from this preview (no server). Use a sample or enter the circuit by hand. Nothing was changed. Code PROVIDER_ERROR · spectral-server · 0.0 s Try another photo Enter parts by hand Keep current circuit"
+  },
+  {
+    "name": "preview without server: sample flow still works",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "phone live: no horizontal scroll",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no page errors",
+    "ok": true,
+    "detail": ""
+  }
+]

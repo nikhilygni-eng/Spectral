@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "spectral-bench": {
+      "command": "node",
+      "args": ["tools/spectral-bench-mcp/server.mjs"],
+      "env": {
+        "SPECTRAL_BENCH_ROOT": "/ABSOLUTE/PATH/TO/spectral-staging/bench",
+        "SPECTRAL_BENCH_MANIFEST": "SHA256SUMS",
+        "NGSPICE_BIN": "ngspice",
+        "NGSPICE_TIMEOUT_MS": "20000"
+      },
+      "disabled": false,
+      "autoApprove": ["bench_list", "bench_verify", "bench_read"]
+    }
+  }
+}

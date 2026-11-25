@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Evidence log on stop",
+      "description": "DRAFT by Claude. At the end of an agent run, ask Kiro to append an honest KIRO_LOG.md entry.",
+      "trigger": "Stop",
+      "action": {
+        "type": "agent",
+        "prompt": "Append one dated entry to KIRO_LOG.md for the work just finished. List: files you (Kiro) created or changed; any content imported from human- or Claude-authored drafts (say so explicitly); the exact test commands you ran and their pass/fail counts copied from output; anything not verified. Do not summarise tests you did not run. Do not edit any file under bench/."
+      },
+      "enabled": true
+    }
+  ]
+}
