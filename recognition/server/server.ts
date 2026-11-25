@@ -121,6 +121,8 @@ export function makeServer(cfg: ServerConfig): Server {
     }
     if (url === "/api/simulate") {
       if (req.method !== "POST") { res.setHeader("allow", "POST"); fail(res, 405, { code: "METHOD_NOT_ALLOWED", message: "Use POST.", retryable: false }); return done(405); }
+      // V6: native simulation costs CPU; when the server has a passcode, it needs a session too.
+      if (!authed()) { req.resume(); fail(res, 401, { code: "AUTH_REQUIRED", message: "Enter the access passcode to use the native simulator.", retryable: false }); return done(401); }
       const version = await ngspice();
       if (!version) { fail(res, 503, { code: "NGSPICE_UNAVAILABLE", message: "Native ngspice isn't installed on this server; results come from the preview solver only.", retryable: false }); return done(503); }
       const wait = takeFrom(simBuckets, cfg.simulateRate ?? { capacity: 30, refillPerSec: 1 }, client);
@@ -137,7 +139,7 @@ export function makeServer(cfg: ServerConfig): Server {
         logLine.engine = "ngspice"; logLine.agrees = cmp.agrees;
         json(res, 200, {
           engine: "ngspice", version, agrees: cmp.agrees, maxRelDiff: Number.isFinite(cmp.maxRelDiff) ? cmp.maxRelDiff : null, tolerance: cmp.tolerance, note: cmp.note,
-          native: n.ok ? { ok: true, durationMs: n.durationMs, warnings: n.warnings, ...(n.type === "op" ? { voltages: n.voltages, branchCurrents: n.branchCurrents } : { points: n.time!.length }) } : { ok: false, error: { code: n.error.code, message: n.error.message } },
+          native: n.ok ? { ok: true, durationMs: n.durationMs, warnings: n.warnings.slice(0, 20).map((w) => w.slice(0, 300)), ...(n.type === "op" ? { voltages: n.voltages, branchCurrents: n.branchCurrents } : { points: n.time!.length }) } : { ok: false, error: { code: n.error.code, message: n.error.message.slice(0, 300) } },
         });
         return done(200);
       } finally { simInFlight--; }
@@ -251,8 +253,10 @@ export function checkSimRequest(b: { circuit?: Circuit; analysis?: Analysis } | 
   for (const k of c.components) {
     if (!k || typeof k.id !== "string" || !["R", "C", "L", "V", "I"].includes(k.kind) || !Array.isArray(k.nodes) || k.nodes.length !== 2 || !k.nodes.every((n) => typeof n === "string")) return "Each component needs id, kind (R/C/L/V/I) and two node names.";
   }
+  if (c.title !== undefined && (typeof c.title !== "string" || c.title.length > 200)) return "circuit.title must be a string of at most 200 characters.";
   if (!a || (a.type !== "op" && a.type !== "tran")) return "analysis.type must be op or tran.";
   if (a.type === "tran") {
+    if (typeof a.step !== "number" || typeof a.stop !== "number") return "Transient step and stop must be numbers.";
     if (!(a.step > 0 && a.stop > 0 && a.step <= a.stop) || !Number.isFinite(a.stop)) return "Invalid transient settings.";
     if (a.stop / a.step > 200_000) return "Transient would need more than 200 000 points.";
   }
