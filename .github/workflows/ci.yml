@@ -1,0 +1,91 @@
+# Spectral CI (authored by Claude, V5). First real run happens on GitHub; nothing here was
+# executed in the authoring sandbox except the commands themselves (locally, with ngspice 26).
+name: ci
+on:
+  push: { branches: [main, v5-dev] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  test:
+    name: unit + integration + native SPICE
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install ngspice (native engine)
+        run: sudo apt-get update && sudo apt-get install -y ngspice && ngspice --version | head -3
+      - run: npm install --no-audit --no-fund
+      - name: Tests (REQUIRE_NGSPICE=1 turns skipped engine tests into failures)
+        env: { REQUIRE_NGSPICE: "1", NGSPICE_BIN: /usr/bin/ngspice }
+        run: npm test
+      - name: Type check (core, sim, recognition, bench-integration)
+        run: npm run typecheck
+      - name: Type check (UI) — not yet verified green; promote to blocking after the first pass
+        continue-on-error: true
+        run: npx tsc -p prototype --noEmit
+
+  browser:
+    name: build + browser e2e + accessibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: oven-sh/setup-bun@v2
+      - run: sudo apt-get update && sudo apt-get install -y ngspice
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Build single-file UI
+        run: cd prototype && bun build.mjs
+      - name: e2e v2/v3/v4/v5 + a11y audit (vision API is a local fake; no key used)
+        env: { NGSPICE_BIN: /usr/bin/ngspice }
+        run: npm run test:e2e
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: ui-screenshots, path: "prototype/shots*/", if-no-files-found: ignore, retention-days: 14 }
+
+  security:
+    name: dependency audit + secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund --package-lock-only
+      - name: npm audit (high and above fail)
+        run: npm audit --audit-level=high
+      - name: gitleaks (full history)
+        uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: No .env or key files tracked
+        run: |
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then echo "tracked env file"; exit 1; fi
+          if git grep -nE 'sk-ant-[A-Za-z0-9_-]{20,}' -- ':!*.md'; then echo "possible Anthropic key"; exit 1; fi
+
+  docker:
+    name: container build + smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f deploy/Dockerfile -t spectral:ci .
+      - name: Smoke test (no key → offline + /api/simulate only)
+        run: |
+          docker run -d --name s -p 127.0.0.1:8787:8787 spectral:ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8787/api/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8787/api/health | tee /tmp/h.json | grep -q '"ngspice":"ngspice'
+          curl -fsS -X POST http://127.0.0.1:8787/api/simulate -H 'content-type: application/json' \
+            -d '{"circuit":{"title":"div","components":[{"id":"V1","kind":"V","nodes":["a","0"],"wave":{"type":"dc","value":5}},{"id":"R1","kind":"R","nodes":["a","b"],"value":1000},{"id":"R2","kind":"R","nodes":["b","0"],"value":1000}]},"analysis":{"type":"op"}}' \
+            | tee /tmp/s.json | grep -q '"agrees":true'
+          curl -fsS http://127.0.0.1:8787/ | grep -q 'Spectral'
+      - name: Refuses public bind with a key but no passcode
+        run: |
+          set +e; docker run --rm -e SPECTRAL_VISION_API_KEY=fake spectral:ci; code=$?; set -e
+          test "$code" = "2"

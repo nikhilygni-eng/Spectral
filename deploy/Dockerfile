@@ -1,0 +1,36 @@
+# Spectral server image (authored by Claude, V5). NOT built in the authoring sandbox (no Docker daemon);
+# CI job "docker" is the first real build. See docs/DEPLOYMENT.md.
+# Contents: Node 22 + native ngspice (Debian) + the recognition/simulation server + the built single-file UI.
+
+# ---- build the UI ----
+FROM node:22-bookworm-slim AS ui
+WORKDIR /src
+RUN npm init -y >/dev/null && npm install --no-audit --no-fund react@19 react-dom@19 && npm install -g bun@1
+COPY core ./core
+COPY recognition/src ./recognition/src
+COPY prototype ./prototype
+RUN cd prototype && bun build.mjs
+
+# ---- runtime ----
+FROM node:22-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ngspice ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY package.json ./
+# runtime deps only: sharp (image preprocessing) + tsx (runs the TypeScript server)
+RUN npm install --no-audit --no-fund --omit=dev sharp tsx && npm cache clean --force
+COPY core ./core
+COPY sim ./sim
+COPY recognition ./recognition
+COPY --from=ui /src/prototype/dist/index.html ./prototype/dist/index.html
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=8787 \
+    NGSPICE_BIN=/usr/bin/ngspice \
+    SPECTRAL_STATIC_FILE=/app/prototype/dist/index.html
+# The server refuses to start if a vision key is set on 0.0.0.0 without SPECTRAL_ACCESS_PASSCODE.
+USER node
+EXPOSE 8787
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:8787/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["npx", "--no-install", "tsx", "recognition/server/server.ts"]

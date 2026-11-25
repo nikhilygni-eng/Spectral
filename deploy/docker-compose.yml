@@ -1,0 +1,17 @@
+# Local / single-host deployment (authored by Claude, V5; not run in the authoring sandbox).
+# Binds to 127.0.0.1 only. Put a TLS proxy (deploy/Caddyfile.example) in front before exposing it.
+services:
+  spectral:
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    image: spectral:local
+    ports: ["127.0.0.1:8787:8787"]
+    env_file: [../.env]          # never committed; copy from .env.example
+    environment:
+      SPECTRAL_TRUST_PROXY: "${SPECTRAL_TRUST_PROXY:-0}"
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]     # ngspice works in a temp dir per run
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    pids_limit: 128
+    restart: unless-stopped
