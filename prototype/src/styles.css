@@ -303,3 +303,21 @@ input[aria-invalid=true]{border-color:var(--doubt)}
 @media (pointer:coarse){.livenode select{min-height:44px}}
 .lstat.ready{color:var(--ok)}
 .lstat.not-configured,.lstat.no-server{color:var(--doubt)}
+
+/* V5: native engine cross-check + passcode unlock */
+.engine{display:flex;flex-direction:column;gap:8px;margin:12px 0 4px;padding:10px 12px;border:1px solid var(--edge);border-radius:10px;background:rgba(255,255,255,.02)}
+.engine.off{flex-direction:row;align-items:center;gap:8px;color:var(--soft)}
+.eng-dot{width:8px;height:8px;border-radius:50%;border:1.5px dashed var(--soft);flex:none}
+.engine .ghostbtn{align-self:flex-start;min-height:44px}
+.stamp{display:flex;flex-direction:column;gap:2px;margin:0;padding:8px 10px;border-radius:8px;font-family:"IBM Plex Mono",ui-monospace,monospace}
+.stamp b{font-family:Archivo,system-ui,sans-serif;letter-spacing:.02em}
+.stamp.agree{border:1.5px solid #7fe3c4;color:#7fe3c4}
+.stamp.disagree{border:1.5px dashed #ff7a63;color:#ff9b88}
+.stamp span{color:var(--ink,#e9eef7);opacity:.85}
+@media (prefers-reduced-motion:no-preference){.stamp{animation:stamp .38s cubic-bezier(.2,1.4,.4,1) both}}
+@keyframes stamp{from{transform:scale(1.15) rotate(-2deg);opacity:0}to{transform:none;opacity:1}}
+.unlock{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%}
+.unlock input{min-height:44px;flex:1 1 160px;padding:0 12px;border-radius:10px;border:1px solid var(--soft);background:transparent;color:inherit;font:inherit}
+.unlock input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.unlock .err{width:100%;margin:0}
+.lstat.locked{color:#ffd84a}

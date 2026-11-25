@@ -10,3 +10,5 @@ These files are input for you to review in Kiro, not finished Kiro artifacts. To
 4. **MCP** (`.kiro/settings/mcp.json`): points at `tools/spectral-bench-mcp/server.mjs`. Before enabling it, set `SPECTRAL_BENCH_ROOT` to the benchmark kit's path on your laptop and confirm the name of the manifest file.
 
 The graph-matcher spec is intentionally **not** included. It depends on the benchmark reference data and the Task 3 schema, and neither has been verified in this session.
+
+> Superseded by the root `.kiro/` (V5). This folder keeps the earlier V1 drafts for history.

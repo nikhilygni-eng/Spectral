@@ -1,0 +1,26 @@
+# KIRO_LOG
+
+A dated record of Kiro activity on Spectral. **Authorship must be exact.**
+
+## Status (2026-11-25)
+**No Kiro session has been run on this repository.** Claude (Anthropic) wrote every file so far in a cloud session, and the files were imported. Everything in the `.kiro/` directory is a Claude-authored draft, and each file says so.
+
+## Imported Claude-authored work (not Kiro)
+| Date | Commit | What |
+|---|---|---|
+| 2026-11-25 | d05c0d9 | V1–V4 package: core engine, recognition adapter/server/harness, UI prototype, MCP server, docs, drafts |
+| 2026-11-25 | 1c98e3a | V5 native ngspice backend (`sim/`) |
+| 2026-11-25 | 2c8dafc | V5 passcode auth, `/api/simulate`, frozen-kit interface |
+| 2026-11-25 | V5 Kiro milestone | `.kiro/` steering, specs, hooks, MCP config, and this log |
+
+## Kiro sessions
+_None yet._ Use this template for each entry:
+
+```
+### YYYY-MM-DD HH:MM — <what Kiro was asked to do>
+- Kiro generated: <files / spec sections>
+- User edited: <...>
+- Imported from Claude draft: <...>
+- Commands run and results (copied from output): <npm run test:core → 102 pass, 0 fail ...>
+- Unverified / follow-ups: <...>
+```

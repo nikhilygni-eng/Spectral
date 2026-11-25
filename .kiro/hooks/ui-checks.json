@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "UI build + e2e + a11y on save",
+      "description": "CLAUDE-AUTHORED DRAFT. Rebuilds the prototype and runs browser and accessibility checks.",
+      "trigger": "PostFileSave",
+      "matcher": "^prototype/src/.*\\.(tsx|ts|css)$",
+      "action": {
+        "type": "command",
+        "command": "cd prototype && bun build.mjs && node e2e-v3.mjs && node audit-a11y.mjs"
+      },
+      "timeout": 600,
+      "enabled": true
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+# Example TLS front for a public demo (authored by Claude; NOT deployed).
+# Only use with SPECTRAL_ACCESS_PASSCODE set, SPECTRAL_COOKIE_SECURE=1 and SPECTRAL_TRUST_PROXY=1.
+spectral.example.com {
+	encode gzip
+	request_body {
+		max_size 13MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(self), geolocation=()"
+	}
+	reverse_proxy 127.0.0.1:8787
+}

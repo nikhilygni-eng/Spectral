@@ -2,22 +2,24 @@
 
 Hand-drawn circuit photo → recognised, user-corrected, SPICE-simulated circuit, with answer checking that refuses to judge when anything is uncertain. Kiroween 2026 entry (Frankenstein category).
 
-> **Status (2026-11-25):** V4. Every recognition test runs against a local fake of the vision API. **Live recognition has not been tested and no accuracy figure exists yet.** Accuracy will only be quoted from the 30-photo benchmark (`docs/BENCHMARK_HARNESS.md`).
+> **Status (2026-11-26):** V5. Native ngspice backend with engine cross-checks, passcode-protected recognition server, Docker image and CI (4 jobs green). All recognition tests use a local fake of the vision API. **Live recognition has not been tested and no accuracy figure exists yet.** Accuracy will only be quoted from the 30-photo benchmark (`docs/BENCHMARK_HARNESS.md`).
 >
-> **Authorship:** the code in this repository so far was written by Claude (Anthropic) as a contribution package and imported here. Kiro-generated work will be recorded separately in `KIRO_LOG.md`. The earlier Task 0–3 work on the laptop is not yet merged.
+> **Authorship:** Claude (Anthropic) wrote all code in this repository. **No Kiro session has run yet** (see `KIRO_LOG.md`). `.kiro/` contains Claude-authored drafts. Read **HANDOFF_REPORT_V5.md** first.
 
 ## Quick start
 ```bash
 npm install                      # sharp, react, tsx, typescript, playwright
-npm test                         # core 102 + recognition 93 + MCP 3
-npm run build:ui && npm run test:e2e
+npm test                         # core 102 + recognition 114 + MCP 3 + sim 18 + kit 7
+REQUIRE_NGSPICE=1 npm test       # same, but fail instead of skipping when ngspice is missing
+npm run build:ui && npm run test:e2e   # browser e2e v2–v5 + a11y audit
 cp .env.example .env             # add your key, then:
-npm run server                   # http://localhost:8787 (serves the app if SPECTRAL_STATIC_FILE is set)
+npm run server                   # http://127.0.0.1:8787 (serves the app if SPECTRAL_STATIC_FILE is set)
 ```
+Deployment, Docker and limits: `docs/DEPLOYMENT.md`. CI: `.github/workflows/ci.yml`.
 
 ## Package history
 
-This is independent engineering work for Spectral (Kiroween 2026), written by **Claude (Anthropic)**, not by Kiro. It is meant to be integrated into the laptop repo `~/Projects/spectral-staging/` through Kiro. Read **HANDOFF_REPORT_V4.md** first (V1–V3 kept for history), then **docs/RECOGNITION_INTEGRATION.md** and **docs/KIRO_PLAN_V4.md**.
+This is independent engineering work for Spectral (Kiroween 2026), written by **Claude (Anthropic)**, not by Kiro. It is meant to be integrated into the laptop repo `~/Projects/spectral-staging/` through Kiro. Read **HANDOFF_REPORT_V5.md** first (V1–V4 kept for history), then **docs/RECOGNITION_INTEGRATION.md** and **docs/KIRO_PLAN_V4.md**.
 
 **Live recognition has not been tested** (no API key in the build environment). Everything recognition-related is tested against a local fake of the vision API.
 
@@ -28,15 +30,21 @@ core/                    circuit model, validator, SPICE netlist emitter, previe
 recognition/src          adapter, schema, browser HTTP provider, mock providers
 recognition/server       recognition server: Claude vision provider, sharp preprocessing, consensus, limits
 recognition/bench        30-photo benchmark harness (runner, metrics, taps oracle, manifest template)
-recognition/test         93 tests (all against fakes; no live API)
+recognition/test         114 tests (all against fakes; no live API)
+sim/                     native ngspice runner + engine comparison + 18 tests
+bench-integration/       frozen 15-netlist kit verify/evaluate interface + 7 tests (synthetic kit only)
+deploy/                  Dockerfile, docker-compose (localhost, hardened), Caddyfile example
+.github/workflows/       CI: tests + native SPICE, browser e2e + a11y, audit + gitleaks, docker smoke
+.kiro/                   steering, 7 specs, 6 hooks, MCP config (Claude drafts; KIRO_LOG.md)
 tools/spectral-bench-mcp read-only MCP server for the frozen benchmark + 3 tests
 prototype/               React/TS UI prototype v3 (src/, build.mjs, dist/index.html, e2e-v2.mjs, e2e-v3.mjs, audit-a11y.mjs)
-kiro-drafts/.kiro/       steering, spec drafts, hooks, MCP config — DRAFTS for review in Kiro
+kiro-drafts/.kiro/       older V1 drafts (superseded by .kiro/)
 docs/                    TECH_REVIEW, INTEGRATION, PROPERTY_TESTING, DEMO_STORYBOARD, DEVPOST_DRAFT, JUDGE_QA
 test-results/            v1 raw outputs (morning)
 test-results-v2/         v2 raw outputs + screenshots
 test-results-v3/         v3 raw outputs + screenshots
-test-results-v4/         v4 raw outputs + screenshots (current)
+test-results-v4/         v4 raw outputs + screenshots
+test-results-v5/         v5 raw outputs + screenshots (current)
 ```
 
 ## Reproduce

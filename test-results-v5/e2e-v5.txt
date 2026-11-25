@@ -1,0 +1,25 @@
+PASS  engine card offers a native cross-check, naming the version  — Cross-check with ngspice 26
+PASS  RC transient: preview and ngspice agree  — ✓ Engines agree ngspice 26 · max difference 4.4e-4 · 25 ms
+PASS  title block shows ngspice ✓ after agreement
+PASS  grading note says the reference was cross-checked
+PASS  an edit clears the earlier cross-check  — 1
+PASS  bridge DC op: preview and ngspice agree  — ✓ Engines agree ngspice 26 · max difference 2.9e-8 · 14 ms
+PASS  no native engine: says so, offers no button  — The server has no native ngspice installed.
+PASS  locked server: status asks for passcode  — Live: your photo is sent to the Spectral server and to the vision provider (Anthropic) to be read. Location data is removed first; Spectral doesn't store the photo. This 
+PASS  unlock form shown with a labelled password field
+PASS  upload while locked fails with the passcode message and costs nothing  — Recognition service failed The recognition service failed: Enter the access passcode to use live recognition. Nothing was changed. Code PROVIDER_ERROR · spectral-server ·
+PASS  wrong passcode rejected with a message
+PASS  correct passcode unlocks (server ready, form gone)  — Live: your photo is sent to the Spectral server and to the vision provider (Anthropic) to be read. Location data is removed first; Spectral doesn't store the photo. Serve
+PASS  session cookie is HttpOnly + SameSite=Strict, path /api  — {"httpOnly":true,"sameSite":"Strict","path":"/api"}
+PASS  page JS cannot read the session token
+PASS  after unlocking, live recognition runs (fake vision API)  — h1=Your circuit upstream=1
+PASS  live reading cross-checks with ngspice too  — ✓ Engines agree ngspice 26 · max difference 6.7e-8 · 12 ms
+PASS  file:// preview: explains the cross-check needs the server  — Native ngspice cross-check needs the Spectral server (this preview has none).
+PASS  mobile 320px: no horizontal scroll after cross-check  — scrollWidth=320
+PASS  mobile 320px: cross-check button ≥ 44px tall  — 44px
+PASS  mobile 390px: no horizontal scroll after cross-check  — scrollWidth=390
+PASS  mobile 390px: cross-check button ≥ 44px tall  — 44px
+PASS  reduced motion: verdict stamp does not animate  — none
+PASS  no page errors
+
+23/23 passed

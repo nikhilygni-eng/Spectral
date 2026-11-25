@@ -1,4 +1,5 @@
 // Spectral UI prototype — authored by Claude.
+// V5: native ngspice cross-check (EngineCheck) and passcode unlock (Unlock) talk to the Spectral server.
 // Real: validation, netlist generation, MNA simulation, answer comparison arithmetic.
 // Mock: recognition output (samples.ts), recognizer confidences, explanation text is templated.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -100,25 +101,30 @@ export function App() {
   const [qualityWarnings, setQualityWarnings] = useState<string[]>([]);
   const [doubtsAck, setDoubtsAck] = useState(false);
   const [liveNode, setLiveNode] = useState("");
-  const [liveStatus, setLiveStatus] = useState<"checking" | "ready" | "not-configured" | "no-server">("checking");
+  // Server capabilities (null = no Spectral server here, e.g. a file:// or static preview)
+  const [health, setHealth] = useState<Health | "checking" | null>("checking");
+  const [healthTick, setHealthTick] = useState(0);
+  const refreshHealth = useCallback(() => setHealthTick((n) => n + 1), []);
   useEffect(() => {
-    if (!PROVIDERS[providerKey].live) return;
-    if (location.protocol === "file:") { setLiveStatus("no-server"); return; }
-    setLiveStatus("checking");
+    if (location.protocol === "file:") { setHealth(null); return; }
     const ac = new AbortController();
     const t = setTimeout(() => ac.abort(), 4000);
-    fetch("/api/health", { signal: ac.signal })
+    fetch("/api/health", { signal: ac.signal, credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((h) => setLiveStatus(h?.configured ? "ready" : "not-configured"))
-      .catch(() => setLiveStatus("no-server"))
+      .then((h) => setHealth(h && h.ok ? h : null))
+      .catch(() => setHealth(null))
       .finally(() => clearTimeout(t));
     return () => { clearTimeout(t); ac.abort(); };
-  }, [providerKey]);
+  }, [healthTick]);
+  const liveStatus: "checking" | "ready" | "locked" | "not-configured" | "no-server" =
+    health === "checking" ? "checking" : !health ? "no-server" : !health.configured ? "not-configured" : health.authRequired && !health.authenticated ? "locked" : "ready";
+  const ngspiceVersion = health && health !== "checking" ? health.ngspice ?? null : null;
   // the analysis + question in force: the sample's, or a DC node question for a live reading
   const task: Sample = useMemo(() => (source === "live"
     ? { ...sample, analysis: { type: "op" }, question: { prompt: `DC voltage at node ${liveNode || "?"}`, unit: "V", measure: { kind: "op-voltage", node: liveNode } } }
     : sample), [source, sample, liveNode]);
   const [copied, setCopied] = useState(false);
+  const [verify, setVerify] = useState<VerifyState>({ state: "idle" });
   const schem = useRef<SchematicHandle>(null);
   const ansInput = useRef<HTMLInputElement>(null);
 
@@ -179,6 +185,20 @@ export function App() {
     try { return { ok: true as const, text: toNetlist(circuit, task.analysis) }; }
     catch (e) { return { ok: false as const, text: e instanceof NetlistError ? e.message : String(e) }; }
   }, [circuit, task.analysis]);
+
+  // any change to the circuit or analysis invalidates an earlier ngspice cross-check
+  useEffect(() => setVerify({ state: "idle" }), [circuit, task.analysis]);
+  const runVerify = async () => {
+    setVerify({ state: "running" });
+    const body = { circuit: { title: circuit.title, components: circuit.components.map(({ id, kind, nodes, value, wave }) => ({ id, kind, nodes, value, wave })) }, analysis: task.analysis };
+    try {
+      const r = await fetch("/api/simulate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin" });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j) { setVerify({ state: "error", message: j?.error?.message ?? `HTTP ${r.status}` }); return; }
+      if (!j.native?.ok) { setVerify({ state: "error", message: `ngspice: ${j.native?.error?.message ?? "failed"} (${j.native?.error?.code ?? "?"})` }); return; }
+      setVerify({ state: "done", agrees: !!j.agrees, version: String(j.version), maxRelDiff: j.maxRelDiff, ms: j.native.durationMs, note: j.note ?? "" });
+    } catch { setVerify({ state: "error", message: "The Spectral server can't be reached." }); }
+  };
 
   useEffect(() => {
     if (result.ok && result.type === "tran") setCursor((c) => (c === 0 || c >= result.time.length ? Math.round(result.time.length * 0.5) : c));
@@ -246,7 +266,10 @@ export function App() {
       onStage: (stage) => setRec((r) => (r.phase === "running" ? { ...r, stage } : r)),
     });
     if (abortRef.current !== ctl) return; // superseded by a newer upload: never let a stale response overwrite it
-    if (!out.ok) { setRec(out.error.code === "CANCELLED" ? { phase: "idle" } : { phase: "error", outcome: out }); return; }
+    if (!out.ok) {
+      if (/passcode/i.test(out.error.message)) refreshHealth(); // session expired or missing: show the unlock form
+      setRec(out.error.code === "CANCELLED" ? { phase: "idle" } : { phase: "error", outcome: out }); return;
+    }
     setRecDoubts(out.candidate.doubts); setQualityWarnings(out.candidate.qualityWarnings); setDoubtsAck(false);
     if (prov.live) {
       const placedLive: PlacedComponent[] = out.candidate.circuit.components.map((c) => {
@@ -403,7 +426,7 @@ export function App() {
             <div className="titleblk" aria-label="Sheet information">
               <div><span>Source</span><b>{source === "live" ? "your photo" : source === "mock" ? "mock provider" : photo ? "your photo (not read)" : "sample sketch"}</b></div>
               <div><span>Recognition</span><b>{source === "live" ? "live (check it)" : source === "mock" ? "mock data" : "sample data"}</b></div>
-              <div><span>Engine</span><b>preview MNA</b></div>
+              <div><span>Engine</span><b>preview MNA{verify.state === "done" ? (verify.agrees ? " · ngspice ✓" : " · ngspice ✗") : ""}</b></div>
             </div>
           </div>
           <div className="canvasfoot">
@@ -419,8 +442,9 @@ export function App() {
             </label>
             {PROVIDERS[providerKey].live && (
               <p className="privacy small" role="note">Live: your photo is sent to the Spectral server and to the vision provider (Anthropic) to be read. Location data is removed first; Spectral doesn't store the photo.{" "}
-                <b className={`lstat ${liveStatus}`}>{({ checking: "Checking the server…", ready: "Server ready.", "not-configured": "The server is running but has no vision key configured.", "no-server": "No recognition server here (this preview has none)." } as const)[liveStatus]}</b></p>
+                <b className={`lstat ${liveStatus}`}>{({ checking: "Checking the server…", ready: "Server ready.", locked: "This server needs the access passcode.", "not-configured": "The server is running but has no vision key configured.", "no-server": "No recognition server here (this preview has none)." } as const)[liveStatus]}</b></p>
             )}
+            {PROVIDERS[providerKey].live && liveStatus === "locked" && <Unlock onDone={refreshHealth} />}
             {photo
               ? <span className="muted small">{source === "live" ? "Boxes show where each part was read. Tap one to check it." : "Your photo is shown for reference only; mock providers don't read it."} {source !== "live" && <button className="link" onClick={() => setPhoto(null)}>Remove photo</button>}</span>
               : <span className="muted small">Tap a part to inspect it, tap a wire to probe it. Pinch or Ctrl+scroll to zoom, drag to pan.</span>}
@@ -535,7 +559,8 @@ export function App() {
                 <p className={`verdict ${({ correct: "good", close: "near", incorrect: "bad" } as const)[verdict.kind]}`} role="status">{verdict.message}</p>
               )}
             </div>
-            <p className="muted small">Graded by the shared core rule: any doubt means no verdict. Reference from the in-browser preview solver (ngspice not connected here).</p>
+            <EngineCheck version={ngspiceVersion} serverState={liveStatus} verify={verify} onRun={runVerify} disabled={!result.ok} />
+            <p className="muted small">Graded by the shared core rule: any doubt means no verdict. The reference value comes from the in-browser preview solver{verify.state === "done" && verify.agrees ? `, cross-checked against native ${verify.version}` : ""}.</p>
           </section>
 
           <section className="card" aria-label="Why">
@@ -593,6 +618,58 @@ export function App() {
         </section>
       </main>
     </div>
+  );
+}
+
+type Health = { ok: true; configured: boolean; authRequired?: boolean; authenticated?: boolean; ngspice?: string | null };
+type VerifyState = { state: "idle" } | { state: "running" } | { state: "error"; message: string }
+  | { state: "done"; agrees: boolean; version: string; maxRelDiff: number | null; ms: number; note: string };
+
+/** Native SPICE cross-check: runs the same circuit in real ngspice on the server and compares. */
+function EngineCheck({ version, serverState, verify, onRun, disabled }: { version: string | null; serverState: string; verify: VerifyState; onRun: () => void; disabled: boolean }) {
+  if (!version) {
+    return <p className="engine off small" role="note"><span className="eng-dot" aria-hidden="true" />
+      {serverState === "checking" ? "Looking for the native SPICE engine…" : serverState === "no-server" ? "Native ngspice cross-check needs the Spectral server (this preview has none)." : "The server has no native ngspice installed."}</p>;
+  }
+  return (
+    <div className="engine small" aria-live="polite">
+      {verify.state === "done" ? (
+        <p className={`stamp ${verify.agrees ? "agree" : "disagree"}`} role="status">
+          <b>{verify.agrees ? "✓ Engines agree" : "✗ Engines disagree"}</b>
+          <span>{verify.version} · max difference {verify.maxRelDiff === null ? "—" : verify.maxRelDiff.toExponential(1)} · {Math.round(verify.ms)} ms</span>
+          {!verify.agrees && <span>Don't trust either number yet. {verify.note}</span>}
+        </p>
+      ) : verify.state === "error" ? (
+        <p className="stamp disagree" role="alert"><b>Cross-check failed</b><span>{verify.message}</span></p>
+      ) : null}
+      <button className="ghostbtn" onClick={onRun} disabled={disabled || verify.state === "running"}>
+        {verify.state === "running" ? "Running ngspice…" : verify.state === "done" ? "Run again" : `Cross-check with ${version}`}
+      </button>
+    </div>
+  );
+}
+
+/** Passcode prompt for a server that protects the paid recognition endpoint. */
+function Unlock({ onDone }: { onDone: () => void }) {
+  const [pass, setPass] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true); setMsg("");
+    try {
+      const r = await fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passcode: pass }), credentials: "same-origin" });
+      const j = await r.json().catch(() => null);
+      if (r.ok) { setPass(""); onDone(); } else setMsg(j?.error?.message ?? `HTTP ${r.status}`);
+    } catch { setMsg("The Spectral server can't be reached."); }
+    setBusy(false);
+  };
+  return (
+    <form className="unlock" onSubmit={submit} aria-label="Unlock live recognition">
+      <label htmlFor="passcode" className="small">Access passcode</label>
+      <input id="passcode" type="password" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} minLength={8} required />
+      <button type="submit" className="primary" disabled={busy || pass.length < 8}>{busy ? "Checking…" : "Unlock"}</button>
+      {msg && <p className="err small" role="alert">{msg}</p>}
+    </form>
   );
 }
 
