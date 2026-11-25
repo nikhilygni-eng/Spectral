@@ -16,9 +16,10 @@ FROM node:22-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ngspice ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
+# runtime deps only: sharp (image preprocessing) + tsx (runs the TypeScript server).
+# Installed BEFORE copying package.json: there tsx is a devDependency, and --omit=dev would drop it.
+RUN npm init -y >/dev/null && npm install --no-audit --no-fund sharp@^0.35.4 tsx@^4.19.0 && npm cache clean --force
 COPY package.json ./
-# runtime deps only: sharp (image preprocessing) + tsx (runs the TypeScript server)
-RUN npm install --no-audit --no-fund --omit=dev sharp tsx && npm cache clean --force
 COPY core ./core
 COPY sim ./sim
 COPY recognition ./recognition
@@ -33,4 +34,4 @@ USER node
 EXPOSE 8787
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:8787/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-CMD ["npx", "--no-install", "tsx", "recognition/server/server.ts"]
+CMD ["/app/node_modules/.bin/tsx", "recognition/server/server.ts"]

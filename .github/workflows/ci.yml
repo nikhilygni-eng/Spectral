@@ -24,8 +24,7 @@ jobs:
         run: npm test
       - name: Type check (core, sim, recognition, bench-integration)
         run: npm run typecheck
-      - name: Type check (UI) — not yet verified green; promote to blocking after the first pass
-        continue-on-error: true
+      - name: Type check (UI; green in CI since run 45675472487)
         run: npx tsc -p prototype --noEmit
 
   browser:
