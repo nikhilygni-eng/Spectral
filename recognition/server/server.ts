@@ -8,7 +8,10 @@
 // Env:  PORT (8787), SPECTRAL_VISION_API_KEY (or ANTHROPIC_API_KEY), SPECTRAL_VISION_MODEL (claude-opus-5-5),
 //       SPECTRAL_VISION_BASE_URL, SPECTRAL_VISION_READS (1|2), SPECTRAL_VISION_LONG_EDGE (2576),
 //       SPECTRAL_DAILY_CAP (300), SPECTRAL_ALLOWED_ORIGINS (comma list), SPECTRAL_TRUST_PROXY (1 behind a proxy),
-//       SPECTRAL_STATIC_FILE (path to prototype/dist/index.html)
+//       SPECTRAL_STATIC_FILE (path to prototype/dist/index.html), HOST (127.0.0.1),
+//       SPECTRAL_ACCESS_PASSCODE (8+ chars; required when HOST is public and a key is set),
+//       SPECTRAL_SESSION_SECRET (HMAC key; random per start if unset), SPECTRAL_COOKIE_SECURE (1 behind HTTPS),
+//       NGSPICE_BIN (native ngspice for /api/simulate)
 //
 // Privacy: images live only in memory for the duration of one request. They are not written
 // to disk or logged. EXIF/GPS metadata is stripped before the image leaves this server.
@@ -21,6 +24,10 @@ import { prepareImage, PreprocessError } from "./preprocess.ts";
 import { callClaude, wireToSchema, UpstreamError, type ClaudeConfig } from "./vision-claude.ts";
 import { combineReads } from "./consensus.ts";
 import { validateRecognition, type RecognitionResult } from "../src/schema.ts";
+import { Sessions, tokenFrom, type AuthConfig } from "./auth.ts";
+import { compareEngines } from "../../sim/src/compare.ts";
+import { ngspiceVersion } from "../../sim/src/ngspice.ts";
+import type { Circuit, Analysis } from "../../core/src/model.ts";
 
 export interface ServerConfig {
   apiKey?: string;
@@ -38,6 +45,11 @@ export interface ServerConfig {
   allowedOrigins?: string[];
   staticFile?: string;
   trustProxy?: boolean; // use X-Forwarded-For for rate limiting (only behind a trusted proxy)
+  /** V5: passcode sessions protecting the PAID endpoint (/api/recognize). Unset = no auth (localhost dev only). */
+  auth?: AuthConfig;
+  /** V5: native ngspice for /api/simulate; null disables it */
+  ngspiceBin?: string | null;
+  simulateRate?: { capacity: number; refillPerSec: number }; // default 30 burst, 1/s
   log?: (line: Record<string, unknown>) => void;
   now?: () => number;
   fetchImpl?: typeof fetch;
@@ -54,16 +66,24 @@ export function makeServer(cfg: ServerConfig): Server {
   let inFlight = 0;
   const daily = { day: "", count: 0 };
   const staticHtml = cfg.staticFile ? readFileSync(cfg.staticFile) : null;
+  const sessions = cfg.auth ? new Sessions(cfg.auth, now) : null;
+  const loginRate = { capacity: 5, refillPerSec: 1 / 180 }; // 5 tries, then 1 per 3 min
+  const loginBuckets = new Map<string, { tokens: number; at: number }>();
+  const simBuckets = new Map<string, { tokens: number; at: number }>();
+  let simInFlight = 0;
+  let ngVersion: Promise<string | null> | null = null;
+  const ngspice = () => (cfg.ngspiceBin === null ? Promise.resolve(null) : (ngVersion ??= ngspiceVersion(cfg.ngspiceBin ?? undefined)));
 
-  const take = (client: string): number => {
+  const takeFrom = (map: Map<string, { tokens: number; at: number }>, r: { capacity: number; refillPerSec: number }, client: string): number => {
     const t = now() / 1000;
-    const b = buckets.get(client) ?? { tokens: rate.capacity, at: t };
-    b.tokens = Math.min(rate.capacity, b.tokens + (t - b.at) * rate.refillPerSec); b.at = t;
-    if (buckets.size > 10_000) buckets.clear(); // bounded memory
-    if (b.tokens >= 1) { b.tokens -= 1; buckets.set(client, b); return 0; }
-    buckets.set(client, b);
-    return Math.ceil((1 - b.tokens) / rate.refillPerSec);
+    const b = map.get(client) ?? { tokens: r.capacity, at: t };
+    b.tokens = Math.min(r.capacity, b.tokens + (t - b.at) * r.refillPerSec); b.at = t;
+    if (map.size > 10_000) map.clear(); // bounded memory
+    if (b.tokens >= 1) { b.tokens -= 1; map.set(client, b); return 0; }
+    map.set(client, b);
+    return Math.ceil((1 - b.tokens) / r.refillPerSec);
   };
+  const take = (client: string) => takeFrom(buckets, rate, client);
 
   return createServer(async (req, res) => {
     const id = randomUUID();
@@ -77,9 +97,50 @@ export function makeServer(cfg: ServerConfig): Server {
     if (req.method === "OPTIONS") { res.writeHead(204).end(); return done(204); }
     const url = (req.url ?? "/").split("?")[0];
 
+    const secureCookie = cfg.auth?.secureCookie ?? (String(req.headers["x-forwarded-proto"] ?? "") === "https");
+    const authed = () => !sessions || sessions.verify(tokenFrom(req.headers));
+
     if (url === "/api/health" && req.method === "GET") {
-      json(res, 200, { ok: true, configured: !!cfg.apiKey, provider: "claude-vision", model: cfg.model ?? "claude-opus-5-5", reads: cfg.reads ?? 1 });
+      json(res, 200, { ok: true, configured: !!cfg.apiKey, provider: "claude-vision", model: cfg.model ?? "claude-opus-5-5", reads: cfg.reads ?? 1, authRequired: !!sessions, authenticated: authed(), ngspice: await ngspice() });
       return done(200);
+    }
+    if (url === "/api/session") {
+      if (!sessions) { fail(res, 404, { code: "AUTH_DISABLED", message: "This server does not use passcodes.", retryable: false }); return done(404); }
+      if (req.method === "DELETE") { res.setHeader("set-cookie", Sessions.clearCookie(secureCookie)); json(res, 200, { ok: true }); return done(200); }
+      if (req.method !== "POST") { res.setHeader("allow", "POST, DELETE"); fail(res, 405, { code: "METHOD_NOT_ALLOWED", message: "Use POST.", retryable: false }); return done(405); }
+      const wait = takeFrom(loginBuckets, loginRate, client);
+      if (wait > 0) { res.setHeader("retry-after", String(wait)); fail(res, 429, { code: "TOO_MANY_ATTEMPTS", message: `Too many passcode attempts. Try again in ${Math.ceil(wait / 60)} min.`, retryable: true, retryAfterS: wait }); return done(429); }
+      let body: unknown;
+      try { body = JSON.parse((await readBody(req, 4096, 10_000)).toString("utf8")); } catch { fail(res, 400, { code: "BAD_REQUEST", message: "Send JSON {\"passcode\": \"…\"}.", retryable: false }); return done(400); }
+      if (!sessions.checkPasscode((body as { passcode?: unknown })?.passcode)) { logLine.code = "BAD_PASSCODE"; fail(res, 401, { code: "BAD_PASSCODE", message: "That passcode isn't right.", retryable: true }); return done(401); }
+      const s = sessions.issue();
+      res.setHeader("set-cookie", sessions.cookie(s.token, secureCookie));
+      // the token is only put in the body for CLI tools that ask; browsers get the HttpOnly cookie only
+      json(res, 200, { ok: true, expiresAt: s.expiresAt, ...((body as { wantToken?: unknown }).wantToken === true ? { token: s.token } : {}) });
+      return done(200);
+    }
+    if (url === "/api/simulate") {
+      if (req.method !== "POST") { res.setHeader("allow", "POST"); fail(res, 405, { code: "METHOD_NOT_ALLOWED", message: "Use POST.", retryable: false }); return done(405); }
+      const version = await ngspice();
+      if (!version) { fail(res, 503, { code: "NGSPICE_UNAVAILABLE", message: "Native ngspice isn't installed on this server; results come from the preview solver only.", retryable: false }); return done(503); }
+      const wait = takeFrom(simBuckets, cfg.simulateRate ?? { capacity: 30, refillPerSec: 1 }, client);
+      if (wait > 0) { res.setHeader("retry-after", String(wait)); fail(res, 429, { code: "RATE_LIMITED", message: "Too many simulations; slow down.", retryable: true, retryAfterS: wait }); return done(429); }
+      if (simInFlight >= 2) { res.setHeader("retry-after", "2"); fail(res, 503, { code: "BUSY", message: "The simulator is busy.", retryable: true, retryAfterS: 2 }); return done(503); }
+      simInFlight++;
+      try {
+        let body: { circuit?: Circuit; analysis?: Analysis };
+        try { body = JSON.parse((await readBody(req, 200_000, 10_000)).toString("utf8")); } catch { fail(res, 400, { code: "BAD_REQUEST", message: "Send JSON {circuit, analysis} (max 200 kB).", retryable: false }); return done(400); }
+        const problem = checkSimRequest(body);
+        if (problem) { fail(res, 400, { code: "BAD_REQUEST", message: problem, retryable: false }); return done(400); }
+        const cmp = await compareEngines(body.circuit!, body.analysis!, { bin: cfg.ngspiceBin ?? undefined, timeoutMs: 8000 });
+        const n = cmp.native;
+        logLine.engine = "ngspice"; logLine.agrees = cmp.agrees;
+        json(res, 200, {
+          engine: "ngspice", version, agrees: cmp.agrees, maxRelDiff: Number.isFinite(cmp.maxRelDiff) ? cmp.maxRelDiff : null, tolerance: cmp.tolerance, note: cmp.note,
+          native: n.ok ? { ok: true, durationMs: n.durationMs, warnings: n.warnings, ...(n.type === "op" ? { voltages: n.voltages, branchCurrents: n.branchCurrents } : { points: n.time!.length }) } : { ok: false, error: { code: n.error.code, message: n.error.message } },
+        });
+        return done(200);
+      } finally { simInFlight--; }
     }
     if ((url === "/" || url === "/index.html") && req.method === "GET" && staticHtml) {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" }).end(staticHtml);
@@ -88,6 +149,7 @@ export function makeServer(cfg: ServerConfig): Server {
     if (url !== "/api/recognize") { fail(res, 404, { code: "NOT_FOUND", message: "Not found.", retryable: false }); return done(404); }
     if (req.method !== "POST") { res.setHeader("allow", "POST, OPTIONS"); fail(res, 405, { code: "METHOD_NOT_ALLOWED", message: "Use POST.", retryable: false }); return done(405); }
     if (!cfg.apiKey) { fail(res, 503, { code: "NOT_CONFIGURED", message: "Live recognition isn't configured on this server (no vision API key). Use a sample or enter the circuit by hand.", retryable: false }); return done(503); }
+    if (!authed()) { req.resume(); fail(res, 401, { code: "AUTH_REQUIRED", message: "Enter the access passcode to use live recognition.", retryable: false }); return done(401); }
 
     const wait = take(client);
     if (wait > 0) { res.setHeader("retry-after", String(wait)); fail(res, 429, { code: "RATE_LIMITED", message: `Too many photos in a short time. Try again in ${wait} s.`, retryable: true, retryAfterS: wait }); return done(429); }
@@ -180,6 +242,23 @@ export function makeServer(cfg: ServerConfig): Server {
   });
 }
 
+/** Shape and size checks for /api/simulate before anything reaches ngspice (the validator runs after). */
+export function checkSimRequest(b: { circuit?: Circuit; analysis?: Analysis } | null): string | null {
+  if (!b || typeof b !== "object") return "Body must be an object.";
+  const c = b.circuit, a = b.analysis;
+  if (!c || !Array.isArray(c.components)) return "circuit.components must be an array.";
+  if (c.components.length === 0 || c.components.length > 200) return "A circuit needs 1–200 components.";
+  for (const k of c.components) {
+    if (!k || typeof k.id !== "string" || !["R", "C", "L", "V", "I"].includes(k.kind) || !Array.isArray(k.nodes) || k.nodes.length !== 2 || !k.nodes.every((n) => typeof n === "string")) return "Each component needs id, kind (R/C/L/V/I) and two node names.";
+  }
+  if (!a || (a.type !== "op" && a.type !== "tran")) return "analysis.type must be op or tran.";
+  if (a.type === "tran") {
+    if (!(a.step > 0 && a.stop > 0 && a.step <= a.stop) || !Number.isFinite(a.stop)) return "Invalid transient settings.";
+    if (a.stop / a.step > 200_000) return "Transient would need more than 200 000 points.";
+  }
+  return null;
+}
+
 function readBody(req: IncomingMessage, max: number, timeoutMs: number): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = []; let n = 0;
@@ -228,7 +307,15 @@ if (process.argv[1]?.endsWith("server.ts") || process.argv[1]?.endsWith("server.
     allowedOrigins: (e.SPECTRAL_ALLOWED_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
     staticFile: e.SPECTRAL_STATIC_FILE || undefined,
     trustProxy: e.SPECTRAL_TRUST_PROXY === "1",
+    auth: e.SPECTRAL_ACCESS_PASSCODE ? { passcode: e.SPECTRAL_ACCESS_PASSCODE, secret: e.SPECTRAL_SESSION_SECRET || undefined, secureCookie: e.SPECTRAL_COOKIE_SECURE === "1" ? true : undefined } : undefined,
+    ngspiceBin: e.NGSPICE_BIN || undefined,
   };
   const port = Number(e.PORT ?? 8787);
-  makeServer(cfg).listen(port, () => process.stderr.write(`spectral recognition server on :${port} (vision ${cfg.apiKey ? "configured" : "NOT configured"}, model ${cfg.model ?? "claude-opus-5-5"}, reads ${cfg.reads})\n`));
+  const host = e.HOST ?? "127.0.0.1"; // localhost unless deliberately exposed
+  const local = host === "127.0.0.1" || host === "localhost" || host === "::1";
+  if (cfg.apiKey && !cfg.auth && !local && e.SPECTRAL_ALLOW_UNAUTHENTICATED !== "1") {
+    process.stderr.write("Refusing to start: a vision key is set and HOST is not localhost, but SPECTRAL_ACCESS_PASSCODE is not set.\nAnyone reaching this server could spend your API credits. Set a passcode (8+ chars), or bind to 127.0.0.1.\n");
+    process.exit(2);
+  }
+  makeServer(cfg).listen(port, host, () => process.stderr.write(`spectral server on ${host}:${port} (vision ${cfg.apiKey ? "configured" : "NOT configured"}, model ${cfg.model ?? "claude-opus-5-5"}, reads ${cfg.reads}, auth ${cfg.auth ? "passcode" : "none"}, ngspice ${e.NGSPICE_BIN ?? "PATH"})\n`));
 }

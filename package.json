@@ -5,16 +5,17 @@
   "type": "module",
   "description": "Spectral (Kiroween 2026): hand-drawn circuit photo -> recognised, corrected, SPICE-simulated circuit with honest answer checking.",
   "scripts": {
-    "test": "npm run test:core && npm run test:recognition && npm run test:mcp && npm run test:sim",
+    "test": "npm run test:core && npm run test:recognition && npm run test:mcp && npm run test:sim && npm run test:kit",
     "test:core": "cd core && tsx --test test/*.test.ts",
     "test:recognition": "cd recognition && tsx --test --test-concurrency=1 test/*.test.ts",
     "test:mcp": "node --test tools/spectral-bench-mcp/server.test.mjs",
-    "typecheck": "cd core && tsc -p tsconfig.json && cd ../recognition && tsc -p tsconfig.json && cd ../sim && tsc -p tsconfig.json",
+    "typecheck": "cd core && tsc -p tsconfig.json && cd ../recognition && tsc -p tsconfig.json && cd ../sim && tsc -p tsconfig.json && cd ../bench-integration && tsc -p tsconfig.json",
     "build:ui": "cd prototype && bun build.mjs",
     "test:e2e": "cd prototype && node e2e-v2.mjs && node e2e-v3.mjs && tsx e2e-v4.mts && node audit-a11y.mjs",
     "server": "tsx recognition/server/server.ts",
     "bench": "tsx recognition/bench/run.ts",
-    "test:sim": "cd sim && tsx --test --test-concurrency=1 test/*.test.ts"
+    "test:sim": "cd sim && tsx --test --test-concurrency=1 test/*.test.ts",
+    "test:kit": "cd bench-integration && tsx --test --test-concurrency=1 test/*.test.ts"
   },
   "dependencies": {
     "sharp": "^0.35.4",
