@@ -6,5 +6,5 @@
 - [x] 3. wrdata parser for both formats (Claude, 1c98e3a)
 - [x] 4. Engine comparison + 150-network property test (Claude, 1c98e3a)
 - [x] 5. /api/simulate endpoint (Claude, 2c8dafc)
-- [ ] 6. Re-run the sim suite on a current ngspice (≥ 42) in CI and record the version in KIRO_LOG.md
+- [x] 6. Sim suite on ngspice 42 (Ubuntu CI) and 39 (Debian container) with REQUIRE_NGSPICE=1 (Claude, CI run 45676442804)
 - [ ] 7. Cross-check all 15 frozen reference netlists (blocked on the kit; see benchmark-evaluation)

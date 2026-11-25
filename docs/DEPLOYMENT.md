@@ -50,8 +50,13 @@ Use this only with the owner's explicit OK. It exposes a paid endpoint, even tho
 - With a key on 0.0.0.0 and no passcode, the server exits with code 2 and the refusal message. With a passcode, it starts.
 - Browser flow against the real server, with a fake vision API: passcode unlock, cookie flags, no spend while locked, and the ngspice cross-check (`prototype/e2e-v5.mts`, 23/23).
 
+## Verified in GitHub Actions (run 45676442804, commit ec6d957, all 4 jobs green)
+- **`docker build`** of `deploy/Dockerfile`, then a smoke test of the container: `/api/health` reports `ngspice 39` (Debian bookworm), `/api/simulate` agrees, `/` serves the UI, and the container refuses a key without a passcode (exit 2).
+- **Native SPICE on ngspice 42** (Ubuntu 24.04) with `REQUIRE_NGSPICE=1`: sim 18/18, no skips.
+- **`npm audit --audit-level=high`**: 0 vulnerabilities. **gitleaks** (full history): no leaks.
+
 ## Not verified
-- **`docker build`**: the sandbox has no Docker daemon. The CI job `docker` is the first real build.
-- **Ubuntu/Debian ngspice (v42+)**: the parser supports its wrdata format, but the tests ran on ngspice 26 only. CI runs them on the distro version with `REQUIRE_NGSPICE=1`.
-- **`npm audit`**: the npm registry was blocked here, so there's no lockfile yet. CI generates one.
+- The container was not built in the authoring sandbox, which has no Docker daemon. Only CI has built it.
+- `docker compose` with the hardening options (read-only filesystem, tmpfs, dropped capabilities) has not been run anywhere yet; CI uses plain `docker run`.
 - **Live recognition with a real key**: not run.
+- Any public deployment: none made, which is intended (owner approval required).
