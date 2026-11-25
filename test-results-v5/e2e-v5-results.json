@@ -1,0 +1,121 @@
+{
+  "pass": 23,
+  "total": 23,
+  "results": [
+    {
+      "name": "engine card offers a native cross-check, naming the version",
+      "ok": true,
+      "detail": "Cross-check with ngspice 26"
+    },
+    {
+      "name": "RC transient: preview and ngspice agree",
+      "ok": true,
+      "detail": "✓ Engines agree ngspice 26 · max difference 4.4e-4 · 25 ms"
+    },
+    {
+      "name": "title block shows ngspice ✓ after agreement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "grading note says the reference was cross-checked",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "an edit clears the earlier cross-check",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "bridge DC op: preview and ngspice agree",
+      "ok": true,
+      "detail": "✓ Engines agree ngspice 26 · max difference 2.9e-8 · 14 ms"
+    },
+    {
+      "name": "no native engine: says so, offers no button",
+      "ok": true,
+      "detail": "The server has no native ngspice installed."
+    },
+    {
+      "name": "locked server: status asks for passcode",
+      "ok": true,
+      "detail": "Live: your photo is sent to the Spectral server and to the vision provider (Anthropic) to be read. Location data is removed first; Spectral doesn't store the photo. This server needs the access passcode."
+    },
+    {
+      "name": "unlock form shown with a labelled password field",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "upload while locked fails with the passcode message and costs nothing",
+      "ok": true,
+      "detail": "Recognition service failed The recognition service failed: Enter the access passcode to use live recognition. Nothing was changed. Code PROVIDER_ERROR · spectral-server · 0.0 s Try another photo Enter parts by hand Keep current circuit upstream=0"
+    },
+    {
+      "name": "wrong passcode rejected with a message",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "correct passcode unlocks (server ready, form gone)",
+      "ok": true,
+      "detail": "Live: your photo is sent to the Spectral server and to the vision provider (Anthropic) to be read. Location data is removed first; Spectral doesn't store the photo. Server ready."
+    },
+    {
+      "name": "session cookie is HttpOnly + SameSite=Strict, path /api",
+      "ok": true,
+      "detail": "{\"httpOnly\":true,\"sameSite\":\"Strict\",\"path\":\"/api\"}"
+    },
+    {
+      "name": "page JS cannot read the session token",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "after unlocking, live recognition runs (fake vision API)",
+      "ok": true,
+      "detail": "h1=Your circuit upstream=1"
+    },
+    {
+      "name": "live reading cross-checks with ngspice too",
+      "ok": true,
+      "detail": "✓ Engines agree ngspice 26 · max difference 6.7e-8 · 12 ms"
+    },
+    {
+      "name": "file:// preview: explains the cross-check needs the server",
+      "ok": true,
+      "detail": "Native ngspice cross-check needs the Spectral server (this preview has none)."
+    },
+    {
+      "name": "mobile 320px: no horizontal scroll after cross-check",
+      "ok": true,
+      "detail": "scrollWidth=320"
+    },
+    {
+      "name": "mobile 320px: cross-check button ≥ 44px tall",
+      "ok": true,
+      "detail": "44px"
+    },
+    {
+      "name": "mobile 390px: no horizontal scroll after cross-check",
+      "ok": true,
+      "detail": "scrollWidth=390"
+    },
+    {
+      "name": "mobile 390px: cross-check button ≥ 44px tall",
+      "ok": true,
+      "detail": "44px"
+    },
+    {
+      "name": "reduced motion: verdict stamp does not animate",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}
