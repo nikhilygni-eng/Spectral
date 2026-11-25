@@ -78,13 +78,15 @@ jobs:
       - run: docker build -f deploy/Dockerfile -t spectral:ci .
       - name: Smoke test (no key → offline + /api/simulate only)
         run: |
-          docker run -d --name s -p 127.0.0.1:8787:8787 spectral:ci
+          docker run -d --name spectral-smoke -p 127.0.0.1:8787:8787 spectral:ci
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8787/api/health && break; sleep 1; done
           curl -fsS http://127.0.0.1:8787/api/health | tee /tmp/h.json | grep -q '"ngspice":"ngspice'
           curl -fsS -X POST http://127.0.0.1:8787/api/simulate -H 'content-type: application/json' \
             -d '{"circuit":{"title":"div","components":[{"id":"V1","kind":"V","nodes":["a","0"],"wave":{"type":"dc","value":5}},{"id":"R1","kind":"R","nodes":["a","b"],"value":1000},{"id":"R2","kind":"R","nodes":["b","0"],"value":1000}]},"analysis":{"type":"op"}}' \
             | tee /tmp/s.json | grep -q '"agrees":true'
           curl -fsS http://127.0.0.1:8787/ | grep -q 'Spectral'
+      - if: failure()
+        run: docker logs spectral-smoke || true
       - name: Refuses public bind with a key but no passcode
         run: |
           set +e; docker run --rm -e SPECTRAL_VISION_API_KEY=fake spectral:ci; code=$?; set -e
