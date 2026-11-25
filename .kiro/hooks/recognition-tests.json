@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Recognition tests on save",
+      "description": "CLAUDE-AUTHORED DRAFT. Runs the recognition suite (fake vision API; no key needed).",
+      "trigger": "PostFileSave",
+      "matcher": "^recognition/(src|server|bench|test)/.*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "npm run test:recognition"
+      },
+      "timeout": 300,
+      "enabled": true
+    }
+  ]
+}

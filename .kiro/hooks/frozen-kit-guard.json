@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Frozen benchmark guard",
+      "description": "CLAUDE-AUTHORED DRAFT. Any save under bench/ re-verifies the frozen kit checksums and fails loudly.",
+      "trigger": "PostFileSave",
+      "matcher": "^bench/",
+      "action": {
+        "type": "command",
+        "command": "npx tsx -e \"import('./bench-integration/src/frozen-kit.ts').then(m=>{console.log(m.verifyKit('bench/frozen'))})\""
+      },
+      "timeout": 120,
+      "enabled": true
+    }
+  ]
+}
