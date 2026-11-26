@@ -51,6 +51,8 @@ jobs:
   security:
     name: dependency audit + secret scan
     runs-on: ubuntu-24.04
+    # gitleaks-action lists a PR's commits via the API on pull_request events
+    permissions: { contents: read, pull-requests: read }
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
