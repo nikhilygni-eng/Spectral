@@ -321,3 +321,20 @@ input[aria-invalid=true]{border-color:var(--doubt)}
 .unlock input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .unlock .err{width:100%;margin:0}
 .lstat.locked{color:#ffd84a}
+
+/* V6: engine disagreement is loud, specific and actionable */
+.card.check.disputed{border-color:#ff7a63;box-shadow:0 0 0 1px #ff7a63 inset}
+.enginealert{margin:4px 0 14px;padding:12px 14px;border:2px dashed #ff7a63;border-radius:12px;background:color-mix(in srgb,#ff7a63 12%,transparent)}
+.enginealert p{margin:0 0 6px}
+.enginealert .dtitle{font:700 16px/1.3 Archivo,system-ui,sans-serif;color:#ffb3a5}
+.enginealert .dact{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.enginealert .dact .ghostbtn{min-height:44px;border-color:#ff7a63}
+@media (prefers-reduced-motion:no-preference){.enginealert{animation:shake .5s cubic-bezier(.36,.07,.19,.97) both}}
+@keyframes shake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(2px)}30%,50%,70%{transform:translateX(-3px)}40%,60%{transform:translateX(3px)}}
+/* V6: ghost probes carry engine trust; hover/focus previews a probe before pinning */
+.ghost.peek{color:var(--chalk,#e9eef7);opacity:.72}
+.ghost.peek .ghostpill{fill:color-mix(in srgb,currentColor 10%,#0a2442);stroke-dasharray:4 3}
+.ghost.peek .peekhint{fill:currentColor;font:500 10.5px "IBM Plex Sans",system-ui,sans-serif;opacity:.85}
+.ghost.disputed .ghostpill{stroke:#ff7a63;stroke-dasharray:4 3;stroke-width:1.6}
+.ghost.verified .ghostring{stroke-width:2.6}
+@media (prefers-reduced-motion:no-preference){.ghost.peek{animation:fadein .18s ease both}}

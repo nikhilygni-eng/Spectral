@@ -66,6 +66,7 @@ export function makeServer(cfg: ServerConfig): Server {
   let inFlight = 0;
   const daily = { day: "", count: 0 };
   const staticHtml = cfg.staticFile ? readFileSync(cfg.staticFile) : null;
+  const staticCsp = staticHtml ? contentSecurityPolicy(staticHtml.toString("utf8")) : "";
   const sessions = cfg.auth ? new Sessions(cfg.auth, now) : null;
   const loginRate = { capacity: 5, refillPerSec: 1 / 180 }; // 5 tries, then 1 per 3 min
   const loginBuckets = new Map<string, { tokens: number; at: number }>();
@@ -121,6 +122,8 @@ export function makeServer(cfg: ServerConfig): Server {
     }
     if (url === "/api/simulate") {
       if (req.method !== "POST") { res.setHeader("allow", "POST"); fail(res, 405, { code: "METHOD_NOT_ALLOWED", message: "Use POST.", retryable: false }); return done(405); }
+      // V6: native simulation costs CPU; when the server has a passcode, it needs a session too.
+      if (!authed()) { req.resume(); fail(res, 401, { code: "AUTH_REQUIRED", message: "Enter the access passcode to use the native simulator.", retryable: false }); return done(401); }
       const version = await ngspice();
       if (!version) { fail(res, 503, { code: "NGSPICE_UNAVAILABLE", message: "Native ngspice isn't installed on this server; results come from the preview solver only.", retryable: false }); return done(503); }
       const wait = takeFrom(simBuckets, cfg.simulateRate ?? { capacity: 30, refillPerSec: 1 }, client);
@@ -137,13 +140,13 @@ export function makeServer(cfg: ServerConfig): Server {
         logLine.engine = "ngspice"; logLine.agrees = cmp.agrees;
         json(res, 200, {
           engine: "ngspice", version, agrees: cmp.agrees, maxRelDiff: Number.isFinite(cmp.maxRelDiff) ? cmp.maxRelDiff : null, tolerance: cmp.tolerance, note: cmp.note,
-          native: n.ok ? { ok: true, durationMs: n.durationMs, warnings: n.warnings, ...(n.type === "op" ? { voltages: n.voltages, branchCurrents: n.branchCurrents } : { points: n.time!.length }) } : { ok: false, error: { code: n.error.code, message: n.error.message } },
+          native: n.ok ? { ok: true, durationMs: n.durationMs, warnings: n.warnings.slice(0, 20).map((w) => w.slice(0, 300)), ...(n.type === "op" ? { voltages: n.voltages, branchCurrents: n.branchCurrents } : { points: n.time!.length }) } : { ok: false, error: { code: n.error.code, message: n.error.message.slice(0, 300) } },
         });
         return done(200);
       } finally { simInFlight--; }
     }
     if ((url === "/" || url === "/index.html") && req.method === "GET" && staticHtml) {
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" }).end(staticHtml);
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", "content-security-policy": staticCsp }).end(staticHtml);
       return done(200);
     }
     if (url !== "/api/recognize") { fail(res, 404, { code: "NOT_FOUND", message: "Not found.", retryable: false }); return done(404); }
@@ -251,8 +254,10 @@ export function checkSimRequest(b: { circuit?: Circuit; analysis?: Analysis } | 
   for (const k of c.components) {
     if (!k || typeof k.id !== "string" || !["R", "C", "L", "V", "I"].includes(k.kind) || !Array.isArray(k.nodes) || k.nodes.length !== 2 || !k.nodes.every((n) => typeof n === "string")) return "Each component needs id, kind (R/C/L/V/I) and two node names.";
   }
+  if (c.title !== undefined && (typeof c.title !== "string" || c.title.length > 200)) return "circuit.title must be a string of at most 200 characters.";
   if (!a || (a.type !== "op" && a.type !== "tran")) return "analysis.type must be op or tran.";
   if (a.type === "tran") {
+    if (typeof a.step !== "number" || typeof a.stop !== "number") return "Transient step and stop must be numbers.";
     if (!(a.step > 0 && a.stop > 0 && a.step <= a.stop) || !Number.isFinite(a.stop)) return "Invalid transient settings.";
     if (a.stop / a.step > 200_000) return "Transient would need more than 200 000 points.";
   }
@@ -267,6 +272,25 @@ function readBody(req: IncomingMessage, max: number, timeoutMs: number): Promise
     req.on("end", () => { clearTimeout(timer); resolve(Buffer.concat(chunks)); });
     req.on("error", (e) => { clearTimeout(timer); reject(e); });
   });
+}
+
+/**
+ * V6: CSP for the single-file app. Inline scripts are allowed by hash only (computed from the
+ * file actually served), so injected script can't run; connections go to this server only.
+ * Styles stay 'unsafe-inline' (React style attributes); fonts come from Google Fonts.
+ */
+export function contentSecurityPolicy(html: string): string {
+  const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)]
+    .map((m) => `'sha256-${createHash("sha256").update(m[1], "utf8").digest("base64")}'`);
+  return [
+    "default-src 'none'",
+    `script-src ${hashes.length ? hashes.join(" ") : "'none'"}`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src https://fonts.gstatic.com",
+    "img-src 'self' data: blob:",
+    "connect-src 'self'",
+    "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'", "object-src 'none'",
+  ].join("; ");
 }
 
 function securityHeaders(res: ServerResponse, id: string) {

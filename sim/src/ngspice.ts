@@ -47,8 +47,12 @@ export async function ngspiceVersion(bin = defaultBin()): Promise<string | null>
   if (versionCache.has(bin)) return versionCache.get(bin)!;
   const out = await run(bin, ["-v"], process.cwd(), 5000, 64 * 1024).catch(() => null);
   if (!out) return null;
-  const m = /ngspice[^\n]*?(?:revision|-)\s*([0-9]+(?:\.[0-9]+)*)/i.exec(out.stdout + out.stderr);
-  const v = m ? `ngspice ${m[1]}` : (out.stdout + out.stderr).trim().split("\n")[0]?.slice(0, 60) || "ngspice (unknown version)";
+  const text = out.stdout + out.stderr;
+  // V6 fix: only something that identifies itself as ngspice counts (a wrapper whose exec failed
+  // used to have its error line reported as the "version", making a broken engine look installed)
+  if (!/\bngspice\b/i.test(text) || /not found|no such file|permission denied/i.test(text)) return null;
+  const m = /ngspice[^\n]*?(?:revision|-)\s*([0-9]+(?:\.[0-9]+)*)/i.exec(text);
+  const v = m ? `ngspice ${m[1]}` : "ngspice (unknown version)";
   versionCache.set(bin, v);
   return v;
 }

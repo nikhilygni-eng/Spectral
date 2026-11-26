@@ -1,11 +1,15 @@
 // E2E v4 (authored by Claude): the LIVE recognition path in a real browser against the real
 // Spectral recognition server and a LOCAL FAKE of the vision API. Images are synthetic renders.
 // This proves the plumbing, not recognition accuracy. Usage: bun build.mjs && npx tsx e2e-v4.mts [outdir]
-import { chromium } from "playwright";
+import { chromium, type Page } from "playwright";
 import { createServer, type Server } from "node:http";
 import { fileURLToPath } from "node:url"; import { dirname, join } from "node:path"; import { mkdirSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
 import { makeServer, type ServerConfig } from "../recognition/server/server.ts";
+
+// V6: with ngspice on the server, Check cross-checks first; wait until grading has finished
+const graded = (p: Page) => p.waitForFunction(() => !!document.querySelector(".check .verdict") && !/Cross-checking/.test(document.querySelector(".check button.primary")?.textContent || ""), null, { timeout: 30000 }).catch(() => {});
+
 
 const here = dirname(fileURLToPath(import.meta.url));
 const out = process.argv[2] || join(here, "shots"); mkdirSync(out, { recursive: true });
@@ -67,10 +71,10 @@ const upload = async (p: any, prov: string, buf = JPEG) => { await p.selectOptio
   check("live: default question node is not pinned by the source", (await p.$eval("#livenode", (s: any) => s.value)) === "b");
   check("live: flagged R2 box marked", (await p.locator(".det.flag").count()) === 1);
   await p.screenshot({ path: join(out, "v4-live-result.png") });
-  await p.fill("#ans", "4.12"); await p.click(".check button.primary");
+  await p.fill("#ans", "4.12"); await p.click(".check button.primary"); await graded(p);
   check("live: verdict withheld until R2 is confirmed", /Not judging yet.*R2/.test(await txt(p, ".check")), await txt(p, ".check"));
   await p.click(".inspector .fixchip:has-text('4.7k')");
-  await p.click(".check button.primary");
+  await p.click(".check button.primary"); await graded(p);
   check("live: graded after one tap (4.7k): 5·4.7/5.7 = 4.12 V", /Matches the preview simulation \(4\.12 V\)/.test(await txt(p, ".check")), await txt(p, ".check"));
   check("live: page never contains the API key", !(await p.content()).includes("SECRET"));
   await p.close();
@@ -84,12 +88,12 @@ const upload = async (p: any, prov: string, buf = JPEG) => { await p.selectOptio
   await p.waitForSelector(".recpanel", { state: "detached", timeout: 15000 });
   check("consensus: wiring disagreement shown as a doubt", /disagree about how the wires connect/.test(await txt(p, ".card.ask")), await txt(p, ".card.ask"));
   await p.click(".inspector .fixchip:has-text('4.7k')").catch(() => {});
-  await p.selectOption("#livenode", "b"); await p.fill("#ans", "4.12"); await p.click(".check button.primary");
+  await p.selectOption("#livenode", "b"); await p.fill("#ans", "4.12"); await p.click(".check button.primary"); await graded(p);
   check("consensus: verdict withheld until doubts acknowledged", /Not judging yet.*Recognition wasn't sure/.test(await txt(p, ".check")), await txt(p, ".check"));
   await p.click(".doubts button.ack"); await p.click(".check button.primary");
   check("consensus: acknowledging doubts alone is not enough while a separate wiring warning stands", /Not judging yet.*warning/.test(await txt(p, ".check")), await txt(p, ".check"));
   if (await p.locator("button.ack:has-text(\"I've checked\")").count()) await p.locator("button.ack").last().click();
-  await p.click(".check button.primary");
+  await p.click(".check button.primary"); await graded(p);
   check("consensus: after acknowledging both, grading proceeds", /preview simulation/.test(await txt(p, ".check")), await txt(p, ".check"));
   await p.screenshot({ path: join(out, "v4-consensus-doubts.png") });
   await p.close(); behave = {};
@@ -147,7 +151,7 @@ const upload = async (p: any, prov: string, buf = JPEG) => { await p.selectOptio
   await p.waitForSelector(".recpanel.err", { timeout: 8000 });
   check("preview without server: live fails with a clear message", /can't be reached|Recognition service failed/.test(await txt(p, ".recpanel.err")), await txt(p, ".recpanel.err"));
   await p.click(".recpanel.err button:has-text('Keep current circuit')");
-  await p.click(".check button.primary");
+  await p.click(".check button.primary"); await graded(p);
   check("preview without server: sample flow still works", /Not judging yet|preview/.test(await txt(p, ".check")));
   await p.close();
 }

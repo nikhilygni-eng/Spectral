@@ -23,7 +23,15 @@ export class KitIntegrityError extends Error {}
 export function readChecksums(kitDir: string, name = "SHA256SUMS.json"): KitFile[] {
   const p = join(kitDir, name);
   if (!existsSync(p)) throw new KitIntegrityError(`${name} not found in ${kitDir}`);
-  const j = JSON.parse(readFileSync(p, "utf8"));
+  const raw = readFileSync(p, "utf8");
+  // V6: also accept sha256sum text ("<hex>  <path>" or "<hex> *<path>")
+  if (!raw.trimStart().startsWith("{") && !raw.trimStart().startsWith("[")) {
+    const list = raw.split(/\r?\n/).map((l) => /^([0-9a-fA-F]{64})\s+\*?(.+?)\s*$/.exec(l)).filter((m): m is RegExpExecArray => !!m)
+      .map((m) => ({ path: m[2].replace(/^\.\//, ""), sha256: m[1].toLowerCase() }));
+    if (!list.length) throw new KitIntegrityError(`${name} lists no files`);
+    return list;
+  }
+  const j = JSON.parse(raw);
   const list: KitFile[] = Array.isArray(j?.files) ? j.files.map((f: any) => ({ path: String(f.path ?? f.file), sha256: String(f.sha256 ?? f.hash).toLowerCase() }))
     : Object.entries(j).filter(([, v]) => typeof v === "string").map(([k, v]) => ({ path: k, sha256: String(v).toLowerCase() }));
   if (!list.length) throw new KitIntegrityError(`${name} lists no files`);

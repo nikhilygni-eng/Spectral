@@ -27,7 +27,7 @@ export interface Issue {
   nodes: string[];
 }
 
-export const NAME_RE = /^[A-Za-z0-9_]+$/;
+export const NAME_RE = /^[A-Za-z0-9_]{1,64}$/;
 
 export function validate(c: Circuit): Issue[] {
   const out: Issue[] = [];
@@ -45,9 +45,9 @@ export function validate(c: Circuit): Issue[] {
   for (const [id, n] of seen) if (n > 1) add("error", "DUPLICATE_ID", `Component id "${id}" is used ${n} times.`, [id]);
 
   for (const comp of c.components) {
-    if (!NAME_RE.test(comp.id)) add("error", "BAD_NAME", `Component id "${comp.id}" may only use letters, digits and _.`, [comp.id]);
+    if (!NAME_RE.test(comp.id)) add("error", "BAD_NAME", `Component id "${String(comp.id).slice(0, 40)}" may only use letters, digits and _ (max 64).`, [comp.id]);
     for (const n of comp.nodes) {
-      if (!NAME_RE.test(n)) add("error", "BAD_NAME", `Node name "${n}" may only use letters, digits and _.`, [comp.id], [n]);
+      if (!NAME_RE.test(n)) add("error", "BAD_NAME", `Node name "${String(n).slice(0, 40)}" may only use letters, digits and _ (max 64).`, [comp.id], [n]);
     }
   }
 
@@ -55,7 +55,7 @@ export function validate(c: Circuit): Issue[] {
   for (const comp of c.components) {
     if (comp.kind === "V" || comp.kind === "I") {
       if (!comp.wave) add("error", "BAD_VALUE", `${comp.id} has no source value.`, [comp.id]);
-      else if (!waveFinite(comp)) add("error", "BAD_VALUE", `${comp.id} has a non-finite source parameter.`, [comp.id]);
+      else if (!waveFinite(comp)) add("error", "BAD_VALUE", `${comp.id} has an unknown source type or a missing/non-numeric source parameter.`, [comp.id]);
     } else {
       const v = comp.value;
       if (v === undefined || !Number.isFinite(v) || v <= 0)
@@ -113,9 +113,19 @@ export function hasErrors(issues: Issue[]): boolean {
   return issues.some((i) => i.severity === "error");
 }
 
+/** Exact fields per waveform type. V6 fix: previously ANY string-valued field passed, so only the
+ *  netlist number formatter stood between a crafted waveform and the SPICE text. */
+const WAVE_FIELDS: Record<string, readonly string[]> = {
+  dc: ["value"],
+  pulse: ["v1", "v2", "td", "tr", "tf", "pw", "per"],
+  sin: ["vo", "va", "freq", "td"],
+};
 function waveFinite(comp: Component): boolean {
-  const w = comp.wave!;
-  return Object.values(w).every((v) => typeof v === "string" || Number.isFinite(v));
+  const w = comp.wave as unknown as Record<string, unknown>;
+  if (!w || typeof w !== "object" || typeof w.type !== "string" || !Object.hasOwn(WAVE_FIELDS, w.type)) return false;
+  const fields = WAVE_FIELDS[w.type];
+  return fields.every((k) => typeof w[k] === "number" && Number.isFinite(w[k]))
+    && Object.keys(w).every((k) => k === "type" || fields.includes(k));
 }
 
 function unitName(comp: Component): string {

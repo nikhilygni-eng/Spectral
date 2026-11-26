@@ -23,6 +23,8 @@ interface Props {
   bornKey: number;
   /** V4 live mode: detections drawn on the user's own photo instead of the sample layout */
   detections?: { w: number; h: number; boxes: Record<string, [number, number, number, number]>; flagged: Set<string> } | null;
+  /** V6: how far probe values can be trusted: cross-checked by ngspice, disputed, or preview only */
+  trust?: "verified" | "disputed" | null;
 }
 
 const P = (p: Pt) => [p[0] * U, p[1] * U] as const;
@@ -234,6 +236,13 @@ export const Schematic = React.forwardRef<SchematicHandle, Props>(function Schem
   };
   const onPointerUp = (e: React.PointerEvent) => { pointers.current.delete(e.pointerId); };
 
+  // V6: hovering or focusing a wire previews its ghost probe before it is pinned
+  const [peek, setPeek] = useState<string | null>(null);
+  useEffect(() => setPeek(null), [p.bornKey]);
+  const nodeLabel = (node: string) => (node === "0" ? "ground" : node);
+  const vText = (node: string) => { const v = p.probeValue(node); return v === null ? "no value" : formatSI(v, "V"); };
+  const trustMark = p.trust === "verified" ? " ✓" : p.trust === "disputed" ? " ?" : "";
+
   const tagAt = (node: string): [number, number] => {
     const seg = sample.wires[node]?.[0];
     if (!seg) return [0, 0];
@@ -335,7 +344,10 @@ export const Schematic = React.forwardRef<SchematicHandle, Props>(function Schem
             segs.map(([a, b], i) => (
               <line key={"h" + node + i} className="wirehit" x1={a[0] * U} y1={a[1] * U} x2={b[0] * U} y2={b[1] * U}
                 style={{ strokeWidth: 22 * k }}
-                role="button" tabIndex={0} aria-label={`Probe node ${node === "0" ? "ground" : node}`}
+                role="button" tabIndex={0}
+                aria-label={`${p.probes.some((q) => q.node === node) ? "Remove probe from" : "Probe"} node ${nodeLabel(node)}, ${vText(node)}${p.trust === "disputed" ? ", engines disagree" : p.trust === "verified" ? ", cross-checked" : ""}`}
+                onPointerEnter={(e) => { if (e.pointerType === "mouse") setPeek(node); }} onPointerLeave={() => setPeek((x) => (x === node ? null : x))}
+                onFocus={() => setPeek(node)} onBlur={() => setPeek((x) => (x === node ? null : x))}
                 onClick={(e) => { e.stopPropagation(); p.onProbe(node); }}
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); p.onProbe(node); } }} />
             )),
@@ -343,6 +355,21 @@ export const Schematic = React.forwardRef<SchematicHandle, Props>(function Schem
         </g>
       )}
 
+      {!p.detections && p.layer !== "sketch" && peek && !p.probes.some((q) => q.node === peek) && (() => {
+        const placed = sample.tags?.[peek];
+        const [x, y] = placed ? [placed[0][0] * U, placed[0][1] * U] : tagAt(peek);
+        const text = `${peek === "0" ? "gnd" : peek}  ${p.probeValue(peek) === null ? "—" : formatSI(p.probeValue(peek)!, "V")}`;
+        const w = (text.length * 7.8 + 20) * k, h = 22 * k, ty = y - 34 * k;
+        return (
+          <g className="ghost peek" aria-hidden="true" pointerEvents="none">
+            <circle cx={x} cy={y} r={5} className="ghostring" />
+            <line x1={x} y1={y} x2={x} y2={ty} className="ghoststem" />
+            <rect x={x - w / 2} y={ty - h / 2} width={w} height={h} rx={h / 2} className="ghostpill" />
+            <text x={x} y={ty + 4.5 * k} textAnchor="middle" className="ghosttext" style={{ fontSize: 13 * k }}>{text}</text>
+            <text x={x} y={ty + h * 1.15} textAnchor="middle" className="peekhint" style={{ fontSize: 10.5 * k }}>tap to pin</text>
+          </g>
+        );
+      })()}
       {!p.detections && p.layer !== "sketch" && p.probes.map((pr, i) => {
         const placed = sample.tags?.[pr.node];
         const [x, y] = placed ? [placed[0][0] * U, placed[0][1] * U] : tagAt(pr.node);
@@ -350,10 +377,10 @@ export const Schematic = React.forwardRef<SchematicHandle, Props>(function Schem
         // keep the pill the same distance from its wire point in screen terms
         const tx = x + (tx0 - x) * k, ty = y + (ty0 - y) * k;
         const v = p.probeValue(pr.node);
-        const text = `${pr.node === "0" ? "gnd" : pr.node}  ${v === null ? "—" : formatSI(v, "V")}`;
+        const text = `${pr.node === "0" ? "gnd" : pr.node}  ${v === null ? "—" : formatSI(v, "V")}${trustMark}`;
         const w = (text.length * 7.8 + 20) * k, h = 22 * k;
         return (
-          <g key={pr.node} className="ghost" style={{ color: pr.color }}>
+          <g key={pr.node} className={`ghost${p.trust === "disputed" ? " disputed" : p.trust === "verified" ? " verified" : ""}`} style={{ color: pr.color }}>
             <circle cx={x} cy={y} r={6} className="ghostpulse" />
             <line x1={x} y1={y} x2={tx} y2={ty} className="ghoststem" />
             <circle cx={x} cy={y} r={6} className="ghostring" />

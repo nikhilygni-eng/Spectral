@@ -30,7 +30,44 @@ export type WithheldCode =
   | "NUMERICAL_UNCERTAINTY"
   | "ENGINE_NOT_ALLOWED"
   | "MATCH_NOT_PROVEN"
-  | "RECOGNITION_UNCERTAIN";
+  | "RECOGNITION_UNCERTAIN"
+  | "ENGINE_DISAGREEMENT"
+  | "ENGINE_CHECK_STALE"
+  | "ENGINE_CHECK_MISSING";
+
+/**
+ * V6: result of cross-checking the preview solver against a second engine (native ngspice).
+ * `key` must be `simulationKey(circuit, analysis)` of the exact inputs that were cross-checked;
+ * a check for any other inputs is stale and can neither permit nor block a verdict on its own.
+ */
+export interface EngineCheck {
+  key: string;
+  status: "agree" | "disagree" | "failed";
+  engine?: string;          // e.g. "ngspice 42"
+  maxRelDiff?: number | null;
+  detail?: string;
+}
+
+/**
+ * Stable fingerprint of everything that determines a simulation result: parts (id, kind, nodes,
+ * value, waveform) in order, plus the analysis. Any edit changes the key. (FNV-1a, 2×32-bit.)
+ */
+export function simulationKey(c: Circuit, a: Analysis): string {
+  const canon = JSON.stringify([
+    c.components.map((x) => [x.id, x.kind, x.nodes, x.value ?? null, x.wave ? canonWave(x.wave) : null]),
+    a.type === "op" ? ["op"] : ["tran", a.step, a.stop],
+  ]);
+  let h1 = 0x811c9dc5, h2 = 0x01000193 ^ canon.length;
+  for (let i = 0; i < canon.length; i++) {
+    const ch = canon.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ ch, 0x5bd1e995) >>> 0;
+  }
+  return `sk1-${h1.toString(16).padStart(8, "0")}${h2.toString(16).padStart(8, "0")}`;
+}
+function canonWave(w: object): unknown {
+  return Object.keys(w).sort().map((k) => [k, (w as Record<string, unknown>)[k]]);
+}
 
 export interface WithheldReason { code: WithheldCode; message: string; ids?: string[] }
 
@@ -56,6 +93,10 @@ export interface GradeInput {
   recognitionDoubts?: string[];
   /** V4: the user has reviewed those doubts */
   recognitionDoubtsAcknowledged?: boolean;
+  /** V6: cross-check of the preview against native ngspice for THESE inputs (see simulationKey) */
+  engineCheck?: EngineCheck;
+  /** V6: withhold unless a current, agreeing engineCheck is present (set when a second engine is available) */
+  requireEngineAgreement?: boolean;
   /** when grading against a reference circuit: the matcher's status */
   matchStatus?: MatchStatus;
   /** relative bands; defaults are placeholders, use the course's or kit's values */
@@ -125,6 +166,20 @@ export function gradeAnswer(g: GradeInput): Verdict {
   const allowed = g.requireEngine ?? "any";
   if (allowed !== "any" && allowed !== engine) reasons.push({ code: "ENGINE_NOT_ALLOWED", message: `Final grading requires ${allowed}; only the ${engine} solver ran.` });
 
+  // V6: engine cross-check gate. A stale check (other inputs) is never used, in either direction.
+  const ec = g.engineCheck;
+  const currentCheck = ec && ec.key === simulationKey(g.circuit, g.analysis) ? ec : undefined;
+  if (currentCheck?.status === "disagree") {
+    const d = currentCheck.maxRelDiff;
+    reasons.push({ code: "ENGINE_DISAGREEMENT", message: `The two simulators disagree on this circuit (preview vs ${currentCheck.engine ?? "native SPICE"}${d != null && Number.isFinite(d) ? `, ${pct(d)} apart` : ""}), so neither number can be trusted yet.${currentCheck.detail ? " " + currentCheck.detail : ""}` });
+  } else if (currentCheck?.status === "failed") {
+    reasons.push({ code: "ENGINE_DISAGREEMENT", message: `${currentCheck.engine ?? "Native SPICE"} couldn't simulate this circuit${currentCheck.detail ? ` (${currentCheck.detail})` : ""}, so the preview result is unconfirmed.` });
+  } else if (g.requireEngineAgreement && !currentCheck) {
+    reasons.push(ec
+      ? { code: "ENGINE_CHECK_STALE", message: "The circuit or analysis changed after the last ngspice cross-check. Run the cross-check again." }
+      : { code: "ENGINE_CHECK_MISSING", message: "Cross-check this circuit with ngspice before grading." });
+  }
+
   // only simulate when the circuit itself is valid (otherwise there is no reference to report)
   if (!reasons.some((r) => r.code === "CIRCUIT_INVALID")) {
     const r = solve(g.circuit, g.analysis, { timeoutMs: 1500 });
@@ -141,7 +196,12 @@ export function gradeAnswer(g: GradeInput): Verdict {
         if (ref2 === null || Math.abs(ref2 - ref) > Math.max(absT, 0.25 * tolC * Math.abs(ref2)))
           reasons.push({ code: "NUMERICAL_UNCERTAINTY", message: "The simulation isn't converged enough at this time step to grade within tolerance (half-step result differs)." });
       }
-      if (!reasons.length) return judge(parsed.value, ref!, engine, g);
+      if (!reasons.length) {
+        const v = judge(parsed.value, ref!, engine, g);
+        if (currentCheck?.status === "agree" && v.kind !== "invalid_input" && v.kind !== "withheld")
+          v.message += ` Cross-checked: ${currentCheck.engine ?? "native SPICE"} agrees.`;
+        return v;
+      }
     }
   }
   return { kind: "withheld", reasons, engine };
