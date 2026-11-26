@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import { readInput } from "./v111-preflight.ts";
 import { loadV111TestInputs, readV111Timing, record } from "./v111-replay.ts";
 import { frozenV111Schema } from "./v111-schema.ts";
+import { readTestConfiguration } from "./v111-test-registry.ts";
 
 const sha256 = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 const json = (value: unknown) => Buffer.from(JSON.stringify(value, null, 2) + "\n");
@@ -30,6 +31,7 @@ export async function importV111Capture(inputs: string, captureDir: string, outp
   const schema = frozenV111Schema();
   if (capture.prompt_sha256 !== promptSha256 || capture.schema_sha256 !== schema.sha256)
     throw new Error("Capture prompt or schema SHA-256 differs from the frozen v1.1.1 protocol.");
+  const configuration = readTestConfiguration(capture);
 
   const rows = new Map<string, {
     photo_id: string;
@@ -72,6 +74,7 @@ export async function importV111Capture(inputs: string, captureDir: string, outp
   const predictions = json({
     split: "test", model: capture.model, prompt_sha256: promptSha256, schema_sha256: schema.sha256,
     capture_sha256: sha256(captureBytes),
+    ...(configuration && { parameters: configuration.parameters }),
     photos: ordered.map(({ photo_id, photo_sha256, response_sha256, output }) => ({ photo_id, photo_sha256, response_sha256, output })),
   });
   const predictionsSha256 = sha256(predictions);

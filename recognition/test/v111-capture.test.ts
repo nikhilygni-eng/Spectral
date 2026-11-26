@@ -115,7 +115,10 @@ test("input isolation: the capture runner's import graph never reaches truth loa
   };
   walk(CLI);
   const files = [...seen].map(f => f.slice(resolve(here, "..", "..").length + 1)).sort();
-  assert.deepEqual(files, ["recognition/bench/v111-capture.ts", "recognition/bench/v111-fixture-provider.ts", "recognition/bench/v111-model-inputs.ts"]);
+  assert.deepEqual(files, [
+    "recognition/bench/v111-capture.ts", "recognition/bench/v111-fixture-provider.ts",
+    "recognition/bench/v111-model-inputs.ts", "recognition/bench/v111-test-registry.ts",
+  ]);
   for (const f of seen) assert.doesNotMatch(readFileSync(f, "utf8").replace(/^\s*\/\/.*$/gm, ""), /ground_truth|answer_key|answer_boxes|netlists/, f);
 });
 
@@ -175,6 +178,71 @@ test("fixture capture feeds the importer and the answer, circuit and latency sco
   assert.deepEqual([latency.speed.successes, latency.speed.total], [19, 20]);
 
   await assert.rejects(runV111Capture(photosOnly, cap, fixtureProvider(fx)), /Capture directory already exists/);
+});
+
+test("scoring binds a configuration to one saved run and blocks another capture before any provider call", async t => {
+  const { dir, photosOnly } = await buildInputs();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const registryDir = join(dir, "registry");
+  const previous = process.env.SPECTRAL_V111_TEST_REGISTRY;
+  process.env.SPECTRAL_V111_TEST_REGISTRY = registryDir;
+  t.after(() => {
+    if (previous === undefined) delete process.env.SPECTRAL_V111_TEST_REGISTRY;
+    else process.env.SPECTRAL_V111_TEST_REGISTRY = previous;
+  });
+
+  // This in-process fake exercises the registry path used by non-fixture providers.
+  const model = "local-registry-test-double-v1";
+  const provider: V111Provider = {
+    id: "test-double", model, temperature: 0, synthetic: false,
+    async read() { return { bytes: Buffer.from("{}"), model }; },
+  };
+  const cap = join(dir, "first-capture"), run = join(dir, "first-run");
+  const packets = await runV111Capture(photosOnly, cap, provider, { clock: tick() });
+  assert.equal(packets.completed, 0);
+  await importV111Capture(dir, cap, run);
+  const savedPath = join(run, "saved-run.json");
+  const saved = readFileSync(savedPath);
+  const runScore = (tool: string, predictionsPath: string, name: string) => spawnSync(process.execPath, [
+    "--import", "tsx", fileURLToPath(new URL(`../bench/v111-${tool}-score.ts`, import.meta.url)),
+    dir, predictionsPath, join(dir, name),
+  ], { encoding: "utf8" });
+
+  const answers = runScore("answer", savedPath, "answers");
+  assert.equal(answers.status, 0, answers.stderr);
+  const result = JSON.parse(readFileSync(join(dir, "answers", "report.json"), "utf8"));
+  assert.equal(result.answerReading.passed, false);
+  assert.deepEqual(result.testConfiguration.parameters, JSON.parse(saved.toString()).parameters);
+  const entries = readdirSync(registryDir);
+  assert.equal(entries.length, 1);
+  assert.equal(readFileSync(join(registryDir, entries[0]), "utf8").trim(), sha(saved));
+  const circuits = runScore("circuit", savedPath, "circuits");
+  assert.equal(circuits.status, 0, circuits.stderr);
+  assert.deepEqual(readdirSync(registryDir), entries);
+
+  const changed = join(dir, "changed.json");
+  writeFileSync(changed, Buffer.concat([saved, Buffer.from("\n")]));
+  const refused = runScore("answer", changed, "refused-report");
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /configuration has already been scored/);
+  assert.equal(existsSync(join(dir, "refused-report")), false);
+
+  const retry = recording({ ...provider, id: "test-double-alias" });
+  const next = join(dir, "second-capture");
+  await assert.rejects(runV111Capture(photosOnly, next, retry.provider), /configuration has already been scored/);
+  assert.equal(retry.requests.length, 0);
+  assert.equal(existsSync(next), false);
+  await runV111Capture(photosOnly, next, provider, { attemptTimeoutMs: 61_000 });
+  assert.equal(existsSync(join(next, "capture.json")), true);
+
+  const fixture = fixtureProvider(writeFixtures(dir));
+  const fixtureCap = join(dir, "fixture"), fixtureRun = join(dir, "fixture-run");
+  await runV111Capture(photosOnly, fixtureCap, fixture);
+  await importV111Capture(dir, fixtureCap, fixtureRun);
+  const fixtureScore = runScore("answer", join(fixtureRun, "saved-run.json"), "fixture-score");
+  assert.equal(fixtureScore.status, 0, fixtureScore.stderr);
+  await runV111Capture(photosOnly, join(dir, "fixture-again"), fixture);
+  assert.deepEqual(readdirSync(registryDir), entries);
 });
 
 test("timeouts are failed attempts; a different model aborts with nothing written; labels can't be faked", async t => {

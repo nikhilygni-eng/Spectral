@@ -17,7 +17,8 @@ import { performance } from "node:perf_hooks";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import { readModelSideInputs, type ModelSideInputs } from "./v111-model-inputs.ts";
-import { fixtureProvider, FIXTURE_MODEL_PREFIX } from "./v111-fixture-provider.ts";
+import { fixtureProvider } from "./v111-fixture-provider.ts";
+import { checkTestScore, FIXTURE_MODEL_PREFIX, MAX_ATTEMPTS, readTestConfiguration } from "./v111-test-registry.ts";
 
 /** Everything a provider is given. Nothing else reaches it. */
 export interface V111Request {
@@ -45,7 +46,7 @@ export interface V111Provider {
   read(request: V111Request, signal: AbortSignal): Promise<V111Reply>;
 }
 
-export const MAX_ATTEMPTS = 2; // frozen: "retry once and then record a recognition failure"
+export { MAX_ATTEMPTS } from "./v111-test-registry.ts";
 const MAX_PHOTO_BYTES = 12 * 1024 * 1024;
 const sha256 = (b: Buffer) => createHash("sha256").update(b).digest("hex");
 
@@ -95,12 +96,20 @@ export async function runV111Capture(inputs: string, captureDir: string, provide
     throw new Error(`Synthetic providers must use a model ID starting with "${FIXTURE_MODEL_PREFIX}", and real ones must not.`);
 
   const frozen = opts.modelInputs ?? readModelSideInputs();
+  const metadata = {
+    model: provider.model,
+    prompt_sha256: frozen.promptSha256,
+    schema_sha256: frozen.schemaSha256,
+    synthetic: provider.synthetic,
+    parameters: { temperature: 0, max_attempts: MAX_ATTEMPTS, attempt_timeout_ms: timeoutMs },
+  };
   const validate = new Ajv2020({ strict: true }).compile(parseUtf8Json(frozen.schema) as object);
   // Read every photo before the first call, so a missing file costs nothing.
   const photos = frozen.photos.map(p => ({ ...p, bytes: readPhoto(inputs, p.file) }));
 
   const out = resolve(captureDir);
   if (lstatSync(out, { throwIfNoEntry: false })) throw new Error(`Capture directory already exists: ${out}`);
+  checkTestScore(readTestConfiguration(metadata));
   mkdirSync(dirname(out), { recursive: true });
   const stage = mkdtempSync(join(dirname(out), ".spectral-v111-capture-"));
   try {
@@ -156,11 +165,9 @@ export async function runV111Capture(inputs: string, captureDir: string, provide
       log.push({ photo_id: p.photo_id, attempts });
     }
     const capture = {
-      split: "test", profile: "laptop_wifi", model: provider.model,
-      prompt_sha256: frozen.promptSha256, schema_sha256: frozen.schemaSha256,
-      synthetic: provider.synthetic,
+      split: "test", profile: "laptop_wifi", ...metadata,
       ...(provider.synthetic ? { notice: "SYNTHETIC FIXTURE RUN: replies came from files, not a vision model. Not a benchmark result." } : {}),
-      provider: provider.id, parameters: { temperature: 0, max_attempts: MAX_ATTEMPTS, attempt_timeout_ms: timeoutMs },
+      provider: provider.id,
       clock: opts.clock ? "injected monotonic clock (ms)" : "performance.now() (monotonic, ms)",
       photos: rows,
     };

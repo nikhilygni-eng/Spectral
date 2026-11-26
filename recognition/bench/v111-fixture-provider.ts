@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { V111Provider } from "./v111-capture.ts";
 
-export const FIXTURE_MODEL_PREFIX = "synthetic-fixture";
+import { FIXTURE_MODEL_PREFIX } from "./v111-test-registry.ts";
 
 export function fixtureProvider(dir: string, model = FIXTURE_MODEL_PREFIX): V111Provider {
   if (!model.startsWith(FIXTURE_MODEL_PREFIX)) throw new Error(`Fixture model IDs must start with "${FIXTURE_MODEL_PREFIX}".`);

@@ -25,7 +25,7 @@ The preflight makes zero network or vision calls. It produces an input check, wh
 
 `recognition/bench/v111-capture.ts` reads the 20 test photos in manifest order and writes the capture directory that the importer expects. It writes `capture.json`, the exact bytes of each schema-valid reply at `raw/<photo_id>.json`, a per-attempt log in `attempts.json`, and rejected replies under `rejected/` for audit.
 
-- **Input isolation.** The provider receives only the original JPEG bytes, the frozen `kiro/recognition_prompt_v2.md` and the frozen `kiro/recognition_schema.json`. The runner and its imports (`v111-model-inputs.ts`, `v111-fixture-provider.ts`) have no import path to the preflight, replay or scorer modules. Its archive read takes only the manifest photo list, the prompt and the schema. A test checks the import graph and shows the runner works on a folder that holds photos only.
+- **Input isolation.** The provider receives only the original JPEG bytes, the frozen `kiro/recognition_prompt_v2.md` and the frozen `kiro/recognition_schema.json`. The runner and its imports have no path to the preflight, replay or scorer modules. Its archive read takes only the manifest photo list, the prompt and the schema. A test checks the import graph and shows the runner works on a folder that holds photos only.
 - **Frozen rules.** Temperature 0 and a pinned model. A reply that reports another model aborts the run, and nothing is written. Each reply is validated against the v2 schema. A failed attempt is retried once; this covers an invalid reply, a provider error, or a timeout (60 s by default). A second failure is recorded with `completed_ms` and `response_sha256` set to `null`, and the photo stays in the 20.
 - **Timing.** Both timestamps come from one monotonic clock (`performance.now()`). They run from the first request to the schema-valid reply, including any retry.
 - **Offline fixtures.** The CLI runs only the fixture provider, so it makes no vision calls. A fixture reply is a file named `<photo_sha256>.<attempt>.json`; a file named `<photo_sha256>.<attempt>.error` simulates a provider error. Fixture runs must use a model ID starting with `synthetic-fixture`. They are marked `"synthetic": true` with a notice, and that model ID carries the label into every report. A live run needs a provider passed to `runV111Capture()`. None is wired into the CLI.
@@ -46,6 +46,12 @@ npm run bench:import-capture:v111 -- bench/frozen-photos bench/results/tmp/captu
 ```
 
 The importer verifies the frozen photo, prompt, and schema hashes, checks each captured response against the archived v2 schema, and writes `saved-run.json`, `timings.json` bound to its exact bytes, and the original successful replies under `raw/`. The published run uses a new output directory. Feed the generated JSON files into the scorers below. Verdict scoring also requires the evaluator's recorded verdict ledger.
+
+### Test split score registry
+
+A test configuration includes the pinned model ID, frozen prompt and schema hashes, and the runner's `parameters` object. The importer preserves those parameters. When a scoring command writes a report, it binds the configuration to the saved run's SHA-256, including when the run misses a gate. Other scoring commands can report on those same saved bytes. The capture runner refuses that configuration before calling a provider again, even in a new capture directory.
+
+The default registry is `bench/results/tmp/v111-scored/`. Set `SPECTRAL_V111_TEST_REGISTRY` to the same persistent, private directory for all capture and scoring commands across sessions. Keep the registry with the private benchmark records when moving between workspaces. Fixture runs can be repeated. Older or manual replay packets without recorded parameters can still be diagnosed offline and are ineligible as evidence of a frozen test configuration.
 
 ## Score saved v2 answers offline
 

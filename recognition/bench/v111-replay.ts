@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { checkV111Inputs, ORIGINAL_ARCHIVE, readV111Archive } from "./v111-preflight.ts";
+import { checkTestScore, readTestConfiguration, recordTestScore, type V111TestConfiguration } from "./v111-test-registry.ts";
 
 export const record = (input: unknown): input is Record<string, unknown> =>
   typeof input === "object" && input !== null && !Array.isArray(input);
@@ -10,12 +11,15 @@ export async function loadV111TestInputs(inputs: string) {
   const { report, boxes } = await checkV111Inputs(inputs);
   if (!report.inputsValid) throw new Error(`Frozen inputs did not pass preflight:\n${report.problems.join("\n")}`);
 
-  const promptSha256 = readV111Archive<string>(ORIGINAL_ARCHIVE, `
-print(json.dumps(hashlib.sha256(kit.read("kiro/recognition_prompt_v2.md")).hexdigest()))
+  const { promptSha256, schemaSha256 } = readV111Archive<{ promptSha256: string; schemaSha256: string }>(ORIGINAL_ARCHIVE, `
+print(json.dumps({
+    "promptSha256": hashlib.sha256(kit.read("kiro/recognition_prompt_v2.md")).hexdigest(),
+    "schemaSha256": hashlib.sha256(kit.read("kiro/recognition_schema.json")).hexdigest(),
+}))
 `);
   const photoHashes = new Map(report.photos.filter(p => p.split === "test").map(p => [p.id, p.sha256]));
   return {
-    photoHashes, boxes, promptSha256,
+    photoHashes, boxes, promptSha256, schemaSha256,
     archiveSha256: report.archiveSha256, labelsSha256: report.answerBoxes.sha256,
   };
 }
@@ -35,9 +39,14 @@ export async function loadV111Replay(inputs: string, predictions: Buffer) {
   const saved = JSON.parse(predictions.toString("utf8")) as unknown;
   if (!record(saved) || saved.split !== "test" || typeof saved.model !== "string" || !saved.model.trim() || !Array.isArray(saved.photos))
     throw new Error("Expected a saved test run with a model identifier and photos array.");
-  const { photoHashes, boxes, promptSha256, archiveSha256, labelsSha256 } = await loadV111TestInputs(inputs);
+  const { photoHashes, boxes, promptSha256, schemaSha256, archiveSha256, labelsSha256 } = await loadV111TestInputs(inputs);
   if (saved.prompt_sha256 !== promptSha256)
     throw new Error("Saved prompt SHA-256 differs from the frozen v1.1.1 recognition prompt.");
+  const testConfiguration = readTestConfiguration(saved);
+  if (testConfiguration && testConfiguration.schema_sha256 !== schemaSha256)
+    throw new Error("Saved schema SHA-256 differs from the frozen v1.1.1 recognition schema.");
+  const predictionsSha256 = createHash("sha256").update(predictions).digest("hex");
+  checkTestScore(testConfiguration, predictionsSha256);
 
   const outputs = new Map<string, Record<string, unknown> | null>();
   for (const row of saved.photos as unknown[]) {
@@ -55,8 +64,7 @@ export async function loadV111Replay(inputs: string, predictions: Buffer) {
   return {
     outputs, boxes,
     provenance: {
-      model: saved.model, promptSha256,
-      predictionsSha256: createHash("sha256").update(predictions).digest("hex"),
+      model: saved.model, promptSha256, predictionsSha256, testConfiguration,
       archiveSha256, labelsSha256,
     },
   };
@@ -80,11 +88,25 @@ export function renderMetric(name: string, m: ReturnType<typeof rateMetric>): st
   return `| ${name} | ${m.successes}/${m.total} (${pct(m.rate)}) | ${m.wilson95.map(pct).join("–")} | ≥ ${pct(m.minimumRate)} | ${m.passed ? "PASS" : "FAIL"} |`;
 }
 
-export function writeReplayReport(path: string, json: unknown, markdown: string): string {
+export function writeReplayReport<T extends { testConfiguration?: V111TestConfiguration; predictionsSha256: string }>(
+  path: string, json: T, markdown: string,
+): string {
   const out = resolve(path);
   mkdirSync(dirname(out), { recursive: true });
-  mkdirSync(out);
-  writeFileSync(join(out, "report.json"), JSON.stringify(json, null, 2) + "\n", { flag: "wx" });
-  writeFileSync(join(out, "report.md"), markdown, { flag: "wx" });
+  const stage = mkdtempSync(join(dirname(out), ".spectral-report-"));
+  try {
+    writeFileSync(join(stage, "report.json"), JSON.stringify(json, null, 2) + "\n", { flag: "wx" });
+    writeFileSync(join(stage, "report.md"), markdown, { flag: "wx" });
+    mkdirSync(out);
+    try {
+      recordTestScore(json.testConfiguration, json.predictionsSha256);
+      renameSync(stage, out);
+    } catch (error) {
+      rmdirSync(out);
+      throw error;
+    }
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
   return out;
 }
