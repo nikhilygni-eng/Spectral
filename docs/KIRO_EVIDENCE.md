@@ -40,7 +40,11 @@ Automated:
   - verify, list and read the official kit (37/37 files);
   - refuse path traversal;
   - detect a modified extracted copy, and refuse a modified archive copy with `SHA-256 mismatch … Refusing to read it`;
-  - run ngspice on `D01.cir` where ngspice is installed (CI).
+  - run ngspice on `D01.cir` where ngspice is installed.
+
+In CI [run 45814558980](https://github.com/nikhilygni-eng/Spectral/actions/runs/45814558980) on `a9789e4`, all 6 jobs passed with native ngspice installed:
+- bench-integration 17/17, including the 3 guard tests;
+- mcp 5/5, including both archive-mode tests and the ngspice run on `D01.cir`.
 
 Manual smoke test in the cloud session, with output copied as printed:
 ```
