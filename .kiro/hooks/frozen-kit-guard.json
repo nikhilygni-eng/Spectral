@@ -3,12 +3,12 @@
   "hooks": [
     {
       "name": "Frozen benchmark guard",
-      "description": "CLAUDE-AUTHORED DRAFT. Any save under bench/ re-verifies the frozen kit checksums and fails loudly.",
+      "description": "CLAUDE-AUTHORED DRAFT (updated 2026-11-26; not yet run by Kiro). Any save under bench/ re-verifies the frozen v1.1.1 archive and fails loudly. Read-only: it checks the archive against its pinned SHA-256 and the archived answer key against its pinned SHA-256. If bench/frozen/v1.1.1 exists, it also checks every extracted file against the archive. Tested against the real archive by bench-integration/test/guard.test.ts.",
       "trigger": "PostFileSave",
       "matcher": "^bench/",
       "action": {
         "type": "command",
-        "command": "npx tsx -e \"import('./bench-integration/src/frozen-kit.ts').then(m=>{console.log(m.verifyKit('bench/frozen'))})\""
+        "command": "npm run --silent bench:intake -- bench/incoming/Spectral_benchmark_kit_v1.1.1.zip --verify"
       },
       "timeout": 120,
       "enabled": true

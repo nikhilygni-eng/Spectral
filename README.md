@@ -37,7 +37,7 @@ bench-integration/       frozen kit intake and dual-engine reference evaluation
 deploy/                  Dockerfile, docker-compose (localhost, hardened), Caddyfile example
 .github/workflows/       CI: tests + native SPICE, browser e2e + a11y, audit + gitleaks, docker smoke
 .kiro/                   8 steering files, 7 specs, 6 hooks, MCP config (Claude drafts; no Kiro session yet: docs/KIRO_EVIDENCE.md)
-tools/spectral-bench-mcp read-only MCP server for the frozen benchmark + 3 tests
+tools/spectral-bench-mcp read-only MCP server for the frozen benchmark (archive mode for the real v1.1.1 kit) + 5 tests
 prototype/               React/TS UI prototype v3 (src/, build.mjs, dist/index.html, e2e-v2.mjs, e2e-v3.mjs, audit-a11y.mjs)
 kiro-drafts/.kiro/       older V1 drafts (superseded by .kiro/)
 docs/                    TECH_REVIEW, INTEGRATION, PROPERTY_TESTING, DEMO_STORYBOARD, DEVPOST_DRAFT, JUDGE_QA

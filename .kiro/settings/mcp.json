@@ -6,8 +6,9 @@
         "tools/spectral-bench-mcp/server.mjs"
       ],
       "env": {
-        "SPECTRAL_BENCH_ROOT": "${workspaceFolder}/bench/frozen",
-        "SPECTRAL_BENCH_MANIFEST": "SHA256SUMS.json",
+        "SPECTRAL_BENCH_ARCHIVE": "${workspaceFolder}/bench/incoming/Spectral_benchmark_kit_v1.1.1.zip",
+        "SPECTRAL_BENCH_ARCHIVE_SHA256": "97f5e87757895acb3c4ed79bb43402cc163c6d6a8214fed6b23c1d09fc57328a",
+        "SPECTRAL_BENCH_ROOT": "${workspaceFolder}/bench/frozen/v1.1.1",
         "NGSPICE_BIN": "ngspice",
         "NGSPICE_TIMEOUT_MS": "20000"
       },

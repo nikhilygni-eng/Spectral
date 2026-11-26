@@ -51,6 +51,45 @@ print(json.dumps([{"name":i.filename,"symlink":stat.S_ISLNK(i.external_attr>>16)
   return JSON.parse(r.stdout);
 }
 
+/**
+ * Read-only integrity check for the frozen v1.1.1 archive (the Kiro frozen-kit guard runs this).
+ * Checks the ZIP against its pinned SHA-256, every entry for safety, and the archived answer key
+ * against its pinned SHA-256. If an extracted copy exists (default bench/frozen/v1.1.1), every
+ * extracted file must equal the archive entry byte for byte. It never extracts or writes anything.
+ */
+export function verifyArchive(zip: string, opts: { expectedSha256?: string; extracted?: string | null } = {}) {
+  const expected = (opts.expectedSha256 ?? KIT_V111_ZIP_SHA256).toLowerCase();
+  if (!existsSync(zip)) throw new KitIntegrityError(`Archive not found: ${zip}`);
+  const got = sha256File(zip);
+  if (got !== expected) throw new KitIntegrityError(`ZIP SHA-256 mismatch: got ${got}, expected ${expected}.`);
+  const entries = zipEntries(zip);
+  const unsafe = entries.filter((e) => e.symlink || e.name.startsWith("/") || /^[A-Za-z]:/.test(e.name) || e.name.split(/[\\/]/).includes(".."));
+  if (unsafe.length) throw new KitIntegrityError(`ZIP contains unsafe entries (${unsafe.map((u) => u.name).slice(0, 5).join(", ")}).`);
+  const r = spawnSync("python3", ["-I", "-c", `import hashlib,json,sys,zipfile
+z=zipfile.ZipFile(sys.argv[1])
+print(json.dumps({i.filename: hashlib.sha256(z.read(i)).hexdigest() for i in z.infolist() if not i.is_dir()}))`, zip], { encoding: "utf8", maxBuffer: 16 << 20 });
+  if (r.status !== 0) throw new KitIntegrityError(`Not a readable ZIP: ${r.stderr.trim().slice(0, 200)}`);
+  const hashes = JSON.parse(r.stdout) as Record<string, string>;
+  if (expected === KIT_V111_ZIP_SHA256 && hashes[ANSWER_KEY_V111] !== ANSWER_KEY_V111_SHA256)
+    throw new KitIntegrityError("Frozen v1.1.1 answer key SHA-256 mismatch inside the archive.");
+  const extracted = opts.extracted === undefined ? (existsSync("bench/frozen/v1.1.1") ? "bench/frozen/v1.1.1" : null) : opts.extracted;
+  let extractedChecked = 0;
+  if (extracted) {
+    if (!existsSync(extracted)) throw new KitIntegrityError(`Extracted kit not found: ${extracted}`);
+    const bad: string[] = [];
+    for (const [name, sha] of Object.entries(hashes)) {
+      const p = join(extracted, name);
+      if (!existsSync(p)) bad.push(`${name}: missing`);
+      else if (sha256File(p) !== sha) bad.push(`${name}: differs from the archive`);
+      else extractedChecked++;
+    }
+    const extra = walk(extracted).filter((f) => !(f.split(/[\\/]/).join("/") in hashes));
+    for (const f of extra) bad.push(`${f}: not in the archive`);
+    if (bad.length) throw new KitIntegrityError(`Extracted kit ${extracted} failed verification (${bad.length}):\n${bad.join("\n")}`);
+  }
+  return { archive: zip, sha256: got, entries: Object.keys(hashes).length, answerKey: expected === KIT_V111_ZIP_SHA256 ? "verified" : "not applicable", extracted, extractedChecked };
+}
+
 function walk(dir: string, base = dir): string[] {
   return readdirSync(dir).flatMap((n) => { const p = join(dir, n); const s = lstatSync(p); return s.isDirectory() ? walk(p, base) : s.isFile() ? [relative(base, p)] : []; });
 }
@@ -171,7 +210,16 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
   const args = process.argv.slice(2);
   const zip = args.find((a) => !a.startsWith("--"));
   const opt = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
-  if (!zip) { console.error("usage: intake.ts <kit.zip> [--sha256 <hex>] [--out <dir>] [--results bench/results]"); process.exit(2); }
+  if (!zip) { console.error("usage: intake.ts <kit.zip> [--sha256 <hex>] [--out <dir>] [--results bench/results]\n       intake.ts <kit.zip> --verify [--extracted <dir>]   (read-only check; extracts and writes nothing)"); process.exit(2); }
+  if (args.includes("--verify")) {
+    try {
+      const v = verifyArchive(zip, { expectedSha256: opt("--sha256"), extracted: opt("--extracted") });
+      console.log(`VERIFIED ${v.archive}: SHA-256 ${v.sha256} matches the pin; ${v.entries} entries; answer key ${v.answerKey}; ${v.extracted ? `extracted copy ${v.extracted}: ${v.extractedChecked}/${v.entries} files identical` : "no extracted copy present"}.`);
+      process.exit(0);
+    } catch (e) {
+      console.error(`FROZEN KIT CHECK FAILED: ${(e as Error).message}`); process.exit(1);
+    }
+  }
   try {
     const r = await intake(zip, { expectedSha256: opt("--sha256"), out: opt("--out") });
     const dir = opt("--results") ?? "bench/results"; mkdirSync(dir, { recursive: true });
