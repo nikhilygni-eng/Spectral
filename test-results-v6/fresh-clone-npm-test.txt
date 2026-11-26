@@ -1,0 +1,1696 @@
+
+> spectral@0.6.0-dev test
+> npm run test:core && npm run test:recognition && npm run test:mcp && npm run test:sim && npm run test:kit
+
+
+> spectral@0.6.0-dev test:core
+> cd core && tsx --test test/*.test.ts
+
+TAP version 13
+# Subtest: simulationKey: deterministic, and sensitive to every input that changes a result
+ok 1 - simulationKey: deterministic, and sensitive to every input that changes a result
+  ---
+  duration_ms: 1.308065
+  type: 'test'
+  ...
+# Subtest: ENGINE_DISAGREEMENT: a current disagreeing check withholds, even for a 'correct' answer
+ok 2 - ENGINE_DISAGREEMENT: a current disagreeing check withholds, even for a 'correct' answer
+  ---
+  duration_ms: 8.693264
+  type: 'test'
+  ...
+# Subtest: ENGINE_DISAGREEMENT: a native failure (preview succeeded) withholds
+ok 3 - ENGINE_DISAGREEMENT: a native failure (preview succeeded) withholds
+  ---
+  duration_ms: 0.354346
+  type: 'test'
+  ...
+# Subtest: agreeing current check: verdict proceeds and says it was cross-checked
+ok 4 - agreeing current check: verdict proceeds and says it was cross-checked
+  ---
+  duration_ms: 0.82116
+  type: 'test'
+  ...
+# Subtest: stale check is ignored: a stale DISAGREE does not block, a stale AGREE does not permit
+ok 5 - stale check is ignored: a stale DISAGREE does not block, a stale AGREE does not permit
+  ---
+  duration_ms: 2.101817
+  type: 'test'
+  ...
+# Subtest: ENGINE_CHECK_MISSING when agreement is required and no check was run
+ok 6 - ENGINE_CHECK_MISSING when agreement is required and no check was run
+  ---
+  duration_ms: 0.408706
+  type: 'test'
+  ...
+# Subtest: engine reasons combine with other doubts; all are listed
+ok 7 - engine reasons combine with other doubts; all are listed
+  ---
+  duration_ms: 0.346697
+  type: 'test'
+  ...
+# Subtest: property: no verdict is ever produced from a disagreeing or failed current check
+ok 8 - property: no verdict is ever produced from a disagreeing or failed current check
+  ---
+  duration_ms: 58.712517
+  type: 'test'
+  ...
+# Subtest: invalid circuit returns INVALID_CIRCUIT with issues, no throw
+ok 9 - invalid circuit returns INVALID_CIRCUIT with issues, no throw
+  ---
+  duration_ms: 7.246552
+  type: 'test'
+  ...
+# Subtest: step limit is enforced before any work
+ok 10 - step limit is enforced before any work
+  ---
+  duration_ms: 0.36107
+  type: 'test'
+  ...
+# Subtest: timeout is enforced with an injected clock
+ok 11 - timeout is enforced with an injected clock
+  ---
+  duration_ms: 25.367294
+  type: 'test'
+  ...
+# Subtest: bad transient settings
+ok 12 - bad transient settings
+  ---
+  duration_ms: 0.411558
+  type: 'test'
+  ...
+# Subtest: singular matrix is detected by the LU factorisation
+ok 13 - singular matrix is detected by the LU factorisation
+  ---
+  duration_ms: 0.17321
+  type: 'test'
+  ...
+# Subtest: extreme but legal values stay finite
+ok 14 - extreme but legal values stay finite
+  ---
+  duration_ms: 0.187388
+  type: 'test'
+  ...
+# Subtest: answer parsing: SI prefixes, units, unicode minus
+ok 15 - answer parsing: SI prefixes, units, unicode minus
+  ---
+  duration_ms: 1.085417
+  type: 'test'
+  ...
+# Subtest: answer parsing rejects ambiguity and wrong units
+ok 16 - answer parsing rejects ambiguity and wrong units
+  ---
+  duration_ms: 0.171748
+  type: 'test'
+  ...
+# Subtest: unparseable answer is invalid_input, not a verdict
+ok 17 - unparseable answer is invalid_input, not a verdict
+  ---
+  duration_ms: 0.320323
+  type: 'test'
+  ...
+# Subtest: happy path: correct / close / incorrect
+ok 18 - happy path: correct / close / incorrect
+  ---
+  duration_ms: 8.655018
+  type: 'test'
+  ...
+# Subtest: invalid circuit -> withheld (and no reference value leaks)
+ok 19 - invalid circuit -> withheld (and no reference value leaks)
+  ---
+  duration_ms: 0.20223
+  type: 'test'
+  ...
+# Subtest: unconfirmed readings -> withheld, names them
+ok 20 - unconfirmed readings -> withheld, names them
+  ---
+  duration_ms: 0.736667
+  type: 'test'
+  ...
+# Subtest: ambiguous junctions -> withheld
+ok 21 - ambiguous junctions -> withheld
+  ---
+  duration_ms: 0.274968
+  type: 'test'
+  ...
+# Subtest: unsupported parts (e.g. a recognised diode) -> withheld
+ok 22 - unsupported parts (e.g. a recognised diode) -> withheld
+  ---
+  duration_ms: 0.182833
+  type: 'test'
+  ...
+# Subtest: validation warnings must be acknowledged before grading
+ok 23 - validation warnings must be acknowledged before grading
+  ---
+  duration_ms: 1.549917
+  type: 'test'
+  ...
+# Subtest: graph match must be proven when supplied
+ok 24 - graph match must be proven when supplied
+  ---
+  duration_ms: 0.654096
+  type: 'test'
+  ...
+# Subtest: engine requirement: preview cannot stand in for ngspice
+ok 25 - engine requirement: preview cannot stand in for ngspice
+  ---
+  duration_ms: 0.244809
+  type: 'test'
+  ...
+# Subtest: measurement unavailable: missing node, wrong analysis, time beyond the run
+ok 26 - measurement unavailable: missing node, wrong analysis, time beyond the run
+  ---
+  duration_ms: 14.455784
+  type: 'test'
+  ...
+# Subtest: simulation failure (step limit) -> withheld
+ok 27 - simulation failure (step limit) -> withheld
+  ---
+  duration_ms: 0.279037
+  type: 'test'
+  ...
+# Subtest: numerical uncertainty: a too-coarse time step is caught by step halving
+ok 28 - numerical uncertainty: a too-coarse time step is caught by step halving
+  ---
+  duration_ms: 17.425776
+  type: 'test'
+  ...
+# Subtest: several doubts are all reported together
+ok 29 - several doubts are all reported together
+  ---
+  duration_ms: 0.223292
+  type: 'test'
+  ...
+# Subtest: near-zero reference uses the absolute floor (no divide-by-zero verdicts)
+ok 30 - near-zero reference uses the absolute floor (no divide-by-zero verdicts)
+  ---
+  duration_ms: 0.36115
+  type: 'test'
+  ...
+# Subtest: property: no verdict is ever produced when any doubt flag is set (200 combinations)
+ok 31 - property: no verdict is ever produced when any doubt flag is set (200 combinations)
+  ---
+  duration_ms: 12.100085
+  type: 'test'
+  ...
+# Subtest: current source circuits grade too (I direction respected)
+ok 32 - current source circuits grade too (I direction respected)
+  ---
+  duration_ms: 0.301115
+  type: 'test'
+  ...
+# Subtest: V4: recognition doubts withhold until acknowledged
+ok 33 - V4: recognition doubts withhold until acknowledged
+  ---
+  duration_ms: 0.421356
+  type: 'test'
+  ...
+# Subtest: scale & symmetry audit: every case correct and under 1.5 s (ladder 81 parts, 7x7 grid 85, K8, cube, 30 parallel)
+ok 34 - scale & symmetry audit: every case correct and under 1.5 s (ladder 81 parts, 7x7 grid 85, K8, cube, 30 parallel)
+  ---
+  duration_ms: 178.392294
+  type: 'test'
+  ...
+# Subtest: WL-indistinguishable non-isomorphic graphs (K3,3 vs prism) are rejected
+ok 35 - WL-indistinguishable non-isomorphic graphs (K3,3 vs prism) are rejected
+  ---
+  duration_ms: 0.553297
+  type: 'test'
+  ...
+# Subtest: budget exhaustion gives 'inconclusive', never a verdict (K10 with one changed value, 300 steps)
+ok 36 - budget exhaustion gives 'inconclusive', never a verdict (K10 with one changed value, 300 steps)
+  ---
+  duration_ms: 9.440241
+  type: 'test'
+  ...
+# Subtest: time limit (injected clock) gives 'inconclusive'
+ok 37 - time limit (injected clock) gives 'inconclusive'
+  ---
+  duration_ms: 48.769053
+  type: 'test'
+  ...
+# Subtest: a perfect match is still found quickly even with a tiny budget (early exit)
+ok 38 - a perfect match is still found quickly even with a tiny budget (early exit)
+  ---
+  duration_ms: 0.430724
+  type: 'test'
+  ...
+# Subtest: verifyMatch rejects corrupted mappings
+ok 39 - verifyMatch rejects corrupted mappings
+  ---
+  duration_ms: 0.48669
+  type: 'test'
+  ...
+# Subtest: property: every 'match' returned passes independent verification (400 scrambled circuits)
+ok 40 - property: every 'match' returned passes independent verification (400 scrambled circuits)
+  ---
+  duration_ms: 18.802097
+  type: 'test'
+  ...
+# Subtest: property: degree-preserving rewiring (swap one endpoint of two parts) is always detected (300 real rewirings)
+ok 41 - property: degree-preserving rewiring (swap one endpoint of two parts) is always detected (300 real rewirings)
+  ---
+  duration_ms: 23.182088
+  type: 'test'
+  ...
+# Subtest: property: different random circuits with equal part counts are never reported as matching unless verified (300 pairs)
+ok 42 - property: different random circuits with equal part counts are never reported as matching unless verified (300 pairs)
+  ---
+  duration_ms: 29.177865
+  type: 'test'
+  ...
+# Subtest: identical circuits match
+ok 43 - identical circuits match
+  ---
+  duration_ms: 2.877801
+  type: 'test'
+  ...
+# Subtest: node renaming does not matter (ground must stay ground)
+ok 44 - node renaming does not matter (ground must stay ground)
+  ---
+  duration_ms: 0.460992
+  type: 'test'
+  ...
+# Subtest: component order does not matter
+ok 45 - component order does not matter
+  ---
+  duration_ms: 0.422775
+  type: 'test'
+  ...
+# Subtest: resistor, capacitor and inductor orientation does not matter
+ok 46 - resistor, capacitor and inductor orientation does not matter
+  ---
+  duration_ms: 1.427286
+  type: 'test'
+  ...
+# Subtest: values within tolerance match; tolerance is the caller's
+ok 47 - values within tolerance match; tolerance is the caller's
+  ---
+  duration_ms: 0.354851
+  type: 'test'
+  ...
+# Subtest: parallel parts with different values are paired by value, not by order
+ok 48 - parallel parts with different values are paired by value, not by order
+  ---
+  duration_ms: 0.156088
+  type: 'test'
+  ...
+# Subtest: symmetric circuits (bridge) match under relabelling
+ok 49 - symmetric circuits (bridge) match under relabelling
+  ---
+  duration_ms: 0.291681
+  type: 'test'
+  ...
+# Subtest: transient sources compare all waveform parameters
+ok 50 - transient sources compare all waveform parameters
+  ---
+  duration_ms: 0.17295
+  type: 'test'
+  ...
+# Subtest: incorrect value (4.7 Ω read instead of 4.7 kΩ) is a VALUE_MISMATCH naming the part
+ok 51 - incorrect value (4.7 Ω read instead of 4.7 kΩ) is a VALUE_MISMATCH naming the part
+  ---
+  duration_ms: 0.352372
+  type: 'test'
+  ...
+# Subtest: wrong source waveform parameter is a VALUE_MISMATCH
+ok 52 - wrong source waveform parameter is a VALUE_MISMATCH
+  ---
+  duration_ms: 0.390642
+  type: 'test'
+  ...
+# Subtest: reversed voltage source is POLARITY_REVERSED
+ok 53 - reversed voltage source is POLARITY_REVERSED
+  ---
+  duration_ms: 0.446723
+  type: 'test'
+  ...
+# Subtest: reversed current source is POLARITY_REVERSED
+ok 54 - reversed current source is POLARITY_REVERSED
+  ---
+  duration_ms: 0.232611
+  type: 'test'
+  ...
+# Subtest: missing wire (node split in two) is MISSING_WIRE with the two nodes
+ok 55 - missing wire (node split in two) is MISSING_WIRE with the two nodes
+  ---
+  duration_ms: 0.442991
+  type: 'test'
+  ...
+# Subtest: extra wire (short across R2) is EXTRA_WIRE
+ok 56 - extra wire (short across R2) is EXTRA_WIRE
+  ---
+  duration_ms: 0.414
+  type: 'test'
+  ...
+# Subtest: capacitor recognised as resistor is KIND_MISMATCH
+ok 57 - capacitor recognised as resistor is KIND_MISMATCH
+  ---
+  duration_ms: 1.174134
+  type: 'test'
+  ...
+# Subtest: missing and extra components are named
+ok 58 - missing and extra components are named
+  ---
+  duration_ms: 0.408677
+  type: 'test'
+  ...
+# Subtest: ground on the wrong node does not match
+ok 59 - ground on the wrong node does not match
+  ---
+  duration_ms: 0.132445
+  type: 'test'
+  ...
+# Subtest: two edits away gives TOPOLOGY_MISMATCH, never a false single diagnosis
+ok 60 - two edits away gives TOPOLOGY_MISMATCH, never a false single diagnosis
+  ---
+  duration_ms: 0.172
+  type: 'test'
+  ...
+# Subtest: ambiguous crossing: verdict depends on the junction -> 'ambiguous'
+ok 61 - ambiguous crossing: verdict depends on the junction -> 'ambiguous'
+  ---
+  duration_ms: 0.446127
+  type: 'test'
+  ...
+# Subtest: ambiguous junction that doesn't change the verdict resolves to match
+ok 62 - ambiguous junction that doesn't change the verdict resolves to match
+  ---
+  duration_ms: 0.16795
+  type: 'test'
+  ...
+# Subtest: ambiguous junction where neither resolution matches stays a mismatch
+ok 63 - ambiguous junction where neither resolution matches stays a mismatch
+  ---
+  duration_ms: 0.524501
+  type: 'test'
+  ...
+# Subtest: joinNodes keeps ground as the surviving name
+ok 64 - joinNodes keeps ground as the surviving name
+  ---
+  duration_ms: 0.144522
+  type: 'test'
+  ...
+# Subtest: property: rename + reorder + flip resistors always matches (300 random circuits)
+ok 65 - property: rename + reorder + flip resistors always matches (300 random circuits)
+  ---
+  duration_ms: 25.35925
+  type: 'test'
+  ...
+# Subtest: property: changing one resistor by 50% gives exactly one VALUE_MISMATCH (300 circuits)
+ok 66 - property: changing one resistor by 50% gives exactly one VALUE_MISMATCH (300 circuits)
+  ---
+  duration_ms: 25.238508
+  type: 'test'
+  ...
+# Subtest: property: splitting a node (one terminal moved to a new node) never matches (300 circuits)
+ok 67 - property: splitting a node (one terminal moved to a new node) never matches (300 circuits)
+  ---
+  duration_ms: 34.071586
+  type: 'test'
+  ...
+# Subtest: golden: voltage divider .op
+ok 68 - golden: voltage divider .op
+  ---
+  duration_ms: 8.29667
+  type: 'test'
+  ...
+# Subtest: golden: RC with PULSE and RL with SIN, .tran
+ok 69 - golden: RC with PULSE and RL with SIN, .tran
+  ---
+  duration_ms: 0.583747
+  type: 'test'
+  ...
+# Subtest: ids without the kind letter get it prefixed
+ok 70 - ids without the kind letter get it prefixed
+  ---
+  duration_ms: 0.340715
+  type: 'test'
+  ...
+# Subtest: SPICE name collisions are refused
+ok 71 - SPICE name collisions are refused
+  ---
+  duration_ms: 0.419086
+  type: 'test'
+  ...
+# Subtest: refuses to emit for an invalid circuit and carries the issues
+ok 72 - refuses to emit for an invalid circuit and carries the issues
+  ---
+  duration_ms: 0.217123
+  type: 'test'
+  ...
+# Subtest: multi-line titles cannot inject directives
+ok 73 - multi-line titles cannot inject directives
+  ---
+  duration_ms: 0.203055
+  type: 'test'
+  ...
+# Subtest: invalid .tran settings are refused
+ok 74 - invalid .tran settings are refused
+  ---
+  duration_ms: 0.30924
+  type: 'test'
+  ...
+# Subtest: property: netlist is independent of component order (300 random circuits)
+ok 75 - property: netlist is independent of component order (300 random circuits)
+  ---
+  duration_ms: 27.640429
+  type: 'test'
+  ...
+# Subtest: property: every element line has exactly 4 fields or a source spec, and ends with .end
+ok 76 - property: every element line has exactly 4 fields or a source spec, and ends with .end
+  ---
+  duration_ms: 6.945408
+  type: 'test'
+  ...
+# Subtest: KCL: currents into every node sum to ~0
+ok 77 - KCL: currents into every node sum to ~0
+  ---
+  duration_ms: 30.776666
+  type: 'test'
+  ...
+# Subtest: Tellegen: absorbed power sums to ~0
+ok 78 - Tellegen: absorbed power sums to ~0
+  ---
+  duration_ms: 33.3682
+  type: 'test'
+  ...
+# Subtest: resistors only absorb power
+ok 79 - resistors only absorb power
+  ---
+  duration_ms: 25.598505
+  type: 'test'
+  ...
+# Subtest: linearity: scaling the source by k scales every voltage by k
+ok 80 - linearity: scaling the source by k scales every voltage by k
+  ---
+  duration_ms: 14.727666
+  type: 'test'
+  ...
+# Subtest: maximum principle: with one source, every node voltage lies between 0 and the source voltage
+ok 81 - maximum principle: with one source, every node voltage lies between 0 and the source voltage
+  ---
+  duration_ms: 18.299232
+  type: 'test'
+  ...
+# Subtest: relabelling nodes does not change the physics
+ok 82 - relabelling nodes does not change the physics
+  ---
+  duration_ms: 21.320185
+  type: 'test'
+  ...
+# Subtest: voltage divider
+ok 83 - voltage divider
+  ---
+  duration_ms: 7.877747
+  type: 'test'
+  ...
+# Subtest: series-parallel network
+ok 84 - series-parallel network
+  ---
+  duration_ms: 0.312457
+  type: 'test'
+  ...
+# Subtest: balanced Wheatstone bridge carries no current in the bridge arm
+ok 85 - balanced Wheatstone bridge carries no current in the bridge arm
+  ---
+  duration_ms: 0.365561
+  type: 'test'
+  ...
+# Subtest: current source into a resistor (SPICE direction)
+ok 86 - current source into a resistor (SPICE direction)
+  ---
+  duration_ms: 0.172069
+  type: 'test'
+  ...
+# Subtest: DC: capacitor is open, inductor is short
+ok 87 - DC: capacitor is open, inductor is short
+  ---
+  duration_ms: 0.265149
+  type: 'test'
+  ...
+# Subtest: RC charging matches 1 - e^(-t/RC) within 0.2% (backward Euler, h = RC/2000)
+ok 88 - RC charging matches 1 - e^(-t/RC) within 0.2% (backward Euler, h = RC/2000)
+  ---
+  duration_ms: 25.121366
+  type: 'test'
+  ...
+# Subtest: RL current rise matches (V/R)(1 - e^(-tR/L)) within 0.2%
+ok 89 - RL current rise matches (V/R)(1 - e^(-tR/L)) within 0.2%
+  ---
+  duration_ms: 16.153974
+  type: 'test'
+  ...
+# Subtest: transient starts from the DC operating point (SPICE default, no UIC)
+ok 90 - transient starts from the DC operating point (SPICE default, no UIC)
+  ---
+  duration_ms: 1.125638
+  type: 'test'
+  ...
+# Subtest: sine source into resistor follows the source
+ok 91 - sine source into resistor follows the source
+  ---
+  duration_ms: 0.586939
+  type: 'test'
+  ...
+# Subtest: parses SPICE suffixes
+ok 92 - parses SPICE suffixes
+  ---
+  duration_ms: 0.998716
+  type: 'test'
+  ...
+# Subtest: REGRESSION: '1M' is milli in SPICE, and is flagged as ambiguous
+ok 93 - REGRESSION: '1M' is milli in SPICE, and is flagged as ambiguous
+  ---
+  duration_ms: 0.117162
+  type: 'test'
+  ...
+# Subtest: rejects garbage
+ok 94 - rejects garbage
+  ---
+  duration_ms: 0.075649
+  type: 'test'
+  ...
+# Subtest: property: parseValue(formatSpice(x)) == x for 5000 random values
+ok 95 - property: parseValue(formatSpice(x)) == x for 5000 random values
+  ---
+  duration_ms: 16.253463
+  type: 'test'
+  ...
+# Subtest: formatSpice picks readable units
+ok 96 - formatSpice picks readable units
+  ---
+  duration_ms: 0.239532
+  type: 'test'
+  ...
+# Subtest: formatSI
+ok 97 - formatSI
+  ---
+  duration_ms: 0.206935
+  type: 'test'
+  ...
+# Subtest: a valid divider has no issues
+ok 98 - a valid divider has no issues
+  ---
+  duration_ms: 7.946459
+  type: 'test'
+  ...
+# Subtest: empty circuit
+ok 99 - empty circuit
+  ---
+  duration_ms: 0.153925
+  type: 'test'
+  ...
+# Subtest: missing ground (recognizer missed the ground symbol)
+ok 100 - missing ground (recognizer missed the ground symbol)
+  ---
+  duration_ms: 0.127673
+  type: 'test'
+  ...
+# Subtest: floating subcircuit (recognizer missed a wire)
+ok 101 - floating subcircuit (recognizer missed a wire)
+  ---
+  duration_ms: 0.399805
+  type: 'test'
+  ...
+# Subtest: node reached only through a capacitor has no DC path
+ok 102 - node reached only through a capacitor has no DC path
+  ---
+  duration_ms: 0.215161
+  type: 'test'
+  ...
+# Subtest: current sources in series have no DC path
+ok 103 - current sources in series have no DC path
+  ---
+  duration_ms: 0.114014
+  type: 'test'
+  ...
+# Subtest: parallel voltage sources form a voltage loop
+ok 104 - parallel voltage sources form a voltage loop
+  ---
+  duration_ms: 0.129351
+  type: 'test'
+  ...
+# Subtest: inductor across a voltage source is a DC voltage loop
+ok 105 - inductor across a voltage source is a DC voltage loop
+  ---
+  duration_ms: 0.127441
+  type: 'test'
+  ...
+# Subtest: shorted voltage source is an error; shorted resistor only a warning
+ok 106 - shorted voltage source is an error; shorted resistor only a warning
+  ---
+  duration_ms: 0.274588
+  type: 'test'
+  ...
+# Subtest: bad values: zero, negative, missing, NaN
+ok 107 - bad values: zero, negative, missing, NaN
+  ---
+  duration_ms: 0.39311
+  type: 'test'
+  ...
+# Subtest: duplicate ids (recognizer emitted the same label twice)
+ok 108 - duplicate ids (recognizer emitted the same label twice)
+  ---
+  duration_ms: 0.092764
+  type: 'test'
+  ...
+# Subtest: names that could inject SPICE directives are rejected
+ok 109 - names that could inject SPICE directives are rejected
+  ---
+  duration_ms: 0.133486
+  type: 'test'
+  ...
+# Subtest: dangling terminal is a warning, not an error
+ok 110 - dangling terminal is a warning, not an error
+  ---
+  duration_ms: 0.1002
+  type: 'test'
+  ...
+1..110
+# tests 110
+# suites 0
+# pass 110
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2379.634597
+
+> spectral@0.6.0-dev test:recognition
+> cd recognition && tsx --test --test-concurrency=1 test/*.test.ts
+
+TAP version 13
+# Subtest: fixture: validates, converts, flags low-confidence readings, reports stages in order
+ok 1 - fixture: validates, converts, flags low-confidence readings, reports stages in order
+  ---
+  duration_ms: 9.776495
+  type: 'test'
+  ...
+# Subtest: fixture converts to the same circuit as the hand-built sample (proven by the matcher)
+ok 2 - fixture converts to the same circuit as the hand-built sample (proven by the matcher)
+  ---
+  duration_ms: 2.441793
+  type: 'test'
+  ...
+# Subtest: input checks: empty, too large, wrong type, pre-cancelled
+ok 3 - input checks: empty, too large, wrong type, pre-cancelled
+  ---
+  duration_ms: 0.26202
+  type: 'test'
+  ...
+# Subtest: timeout: a hanging provider is stopped and reported as retryable TIMEOUT
+ok 4 - timeout: a hanging provider is stopped and reported as retryable TIMEOUT
+  ---
+  duration_ms: 80.259947
+  type: 'test'
+  ...
+# Subtest: timeout also works when the provider ignores the abort signal
+ok 5 - timeout also works when the provider ignores the abort signal
+  ---
+  duration_ms: 61.002359
+  type: 'test'
+  ...
+# Subtest: user cancellation mid-flight returns CANCELLED and the late result is discarded
+ok 6 - user cancellation mid-flight returns CANCELLED and the late result is discarded
+  ---
+  duration_ms: 21.305547
+  type: 'test'
+  ...
+# Subtest: provider exceptions become PROVIDER_ERROR with sanitised text
+ok 7 - provider exceptions become PROVIDER_ERROR with sanitised text
+  ---
+  duration_ms: 0.426233
+  type: 'test'
+  ...
+# Subtest: malformed outputs are SCHEMA_INVALID with JSON paths, never a circuit
+ok 8 - malformed outputs are SCHEMA_INVALID with JSON paths, never a circuit
+  ---
+  duration_ms: 2.438362
+  type: 'test'
+  ...
+# Subtest: empty result is EMPTY_RESULT (retryable), not an empty circuit
+ok 9 - empty result is EMPTY_RESULT (retryable), not an empty circuit
+  ---
+  duration_ms: 0.180338
+  type: 'test'
+  ...
+# Subtest: unsupported parts are excluded from the circuit and listed (so grading is withheld)
+ok 10 - unsupported parts are excluded from the circuit and listed (so grading is withheld)
+  ---
+  duration_ms: 2.079953
+  type: 'test'
+  ...
+# Subtest: uncertain crossings become ambiguous junctions; confident junctions merge nets
+ok 11 - uncertain crossings become ambiguous junctions; confident junctions merge nets
+  ---
+  duration_ms: 0.537339
+  type: 'test'
+  ...
+# Subtest: unconnected terminal becomes its own node and the validator reports it
+ok 12 - unconnected terminal becomes its own node and the validator reports it
+  ---
+  duration_ms: 0.302983
+  type: 'test'
+  ...
+# Subtest: missing ground is a note, and the circuit then fails validation (no silent guess)
+ok 13 - missing ground is a note, and the circuit then fails validation (no silent guess)
+  ---
+  duration_ms: 0.229732
+  type: 'test'
+  ...
+# Subtest: hostile ids are sanitised and de-duplicated (no netlist injection via recognition)
+ok 14 - hostile ids are sanitised and de-duplicated (no netlist injection via recognition)
+  ---
+  duration_ms: 0.314631
+  type: 'test'
+  ...
+# Subtest: SPICE 'M' trap in a recognised value is flagged
+ok 15 - SPICE 'M' trap in a recognised value is flagged
+  ---
+  duration_ms: 0.156985
+  type: 'test'
+  ...
+# Subtest: simulation of the converted fixture works end-to-end (after the user fixes R2)
+ok 16 - simulation of the converted fixture works end-to-end (after the user fixes R2)
+  ---
+  duration_ms: 0.412786
+  type: 'test'
+  ...
+# Subtest: V4: unclear source polarity is flagged with a one-tap 'Reverse polarity' alternative
+ok 17 - V4: unclear source polarity is flagged with a one-tap 'Reverse polarity' alternative
+  ---
+  duration_ms: 0.352986
+  type: 'test'
+  ...
+# Subtest: strict tool schema follows the documented constraints
+ok 18 - strict tool schema follows the documented constraints
+  ---
+  duration_ms: 1.075629
+  type: 'test'
+  ...
+# Subtest: request: image block before text, auto tool choice (forced choice 400s on newer models), key not in body
+ok 19 - request: image block before text, auto tool choice (forced choice 400s on newer models), key not in body
+  ---
+  duration_ms: 0.745313
+  type: 'test'
+  ...
+# Subtest: response parsing: tool_use extracted; text-only, truncated and refused responses are structured errors
+ok 20 - response parsing: tool_use extracted; text-only, truncated and refused responses are structured errors
+  ---
+  duration_ms: 0.299104
+  type: 'test'
+  ...
+# Subtest: wire -> schema: valid, enum case normalised, empty strings dropped, polarity kept for sources only
+ok 21 - wire -> schema: valid, enum case normalised, empty strings dropped, polarity kept for sources only
+  ---
+  duration_ms: 2.140259
+  type: 'test'
+  ...
+# Subtest: wire -> schema never invents: no ground drawn -> no ground; unreadable value -> flagged
+ok 22 - wire -> schema never invents: no ground drawn -> no ground; unreadable value -> flagged
+  ---
+  duration_ms: 0.32353
+  type: 'test'
+  ...
+# Subtest: bbox overshoot: small is clamped with a note, large is left for the validator to reject
+ok 23 - bbox overshoot: small is clamped with a note, large is left for the validator to reject
+  ---
+  duration_ms: 0.477501
+  type: 'test'
+  ...
+# Subtest: hallucinated structure that breaks the schema is rejected, not repaired
+ok 24 - hallucinated structure that breaks the schema is rejected, not repaired
+  ---
+  duration_ms: 0.272011
+  type: 'test'
+  ...
+# Subtest: callClaude: success returns wire + request id; sends key only in header
+ok 25 - callClaude: success returns wire + request id; sends key only in header
+  ---
+  duration_ms: 2.901749
+  type: 'test'
+  ...
+# Subtest: callClaude: HTTP errors map to codes; messages never contain the key or upstream body
+ok 26 - callClaude: HTTP errors map to codes; messages never contain the key or upstream body
+  ---
+  duration_ms: 1020.307885
+  type: 'test'
+  ...
+# Subtest: callClaude: network failure retried once then UPSTREAM_NETWORK; abort propagates
+ok 27 - callClaude: network failure retried once then UPSTREAM_NETWORK; abort propagates
+  ---
+  duration_ms: 580.454544
+  type: 'test'
+  ...
+# Subtest: sessions: passcode policy, constant-time check, signed tokens, tamper and expiry
+ok 28 - sessions: passcode policy, constant-time check, signed tokens, tamper and expiry
+  ---
+  duration_ms: 0.989099
+  type: 'test'
+  ...
+# Subtest: paid endpoint requires a session: 401 without, no upstream spend
+ok 29 - paid endpoint requires a session: 401 without, no upstream spend
+  ---
+  duration_ms: 20.659078
+  type: 'test'
+  ...
+# Subtest: login: wrong passcode 401; right passcode sets an HttpOnly SameSite=Strict cookie (no token in body)
+ok 30 - login: wrong passcode 401; right passcode sets an HttpOnly SameSite=Strict cookie (no token in body)
+  ---
+  duration_ms: 94.32343
+  type: 'test'
+  ...
+# Subtest: bearer token for CLI tools (wantToken) works; logout clears the cookie
+ok 31 - bearer token for CLI tools (wantToken) works; logout clears the cookie
+  ---
+  duration_ms: 61.955018
+  type: 'test'
+  ...
+# Subtest: login attempts are rate limited (5 then 429)
+ok 32 - login attempts are rate limited (5 then 429)
+  ---
+  duration_ms: 9.288763
+  type: 'test'
+  ...
+# Subtest: Secure cookie flag behind HTTPS (x-forwarded-proto or explicit)
+ok 33 - Secure cookie flag behind HTTPS (x-forwarded-proto or explicit)
+  ---
+  duration_ms: 2.624341
+  type: 'test'
+  ...
+# Subtest: CLI refuses to expose a keyed server publicly without a passcode
+ok 34 - CLI refuses to expose a keyed server publicly without a passcode
+  ---
+  duration_ms: 200.261485
+  type: 'test'
+  ...
+# Subtest: simulate: native ngspice agrees with the preview solver and reports its version
+ok 35 - simulate: native ngspice agrees with the preview solver and reports its version
+  ---
+  duration_ms: 72.030606
+  type: 'test'
+  ...
+# Subtest: simulate: bad requests are rejected before ngspice runs; invalid circuits return a native error
+ok 36 - simulate: bad requests are rejected before ngspice runs; invalid circuits return a native error
+  ---
+  duration_ms: 8.155785
+  type: 'test'
+  ...
+# Subtest: simulate: without ngspice -> 503 NGSPICE_UNAVAILABLE (preview-only is stated, not hidden)
+ok 37 - simulate: without ngspice -> 503 NGSPICE_UNAVAILABLE (preview-only is stated, not hidden)
+  ---
+  duration_ms: 2.880255
+  type: 'test'
+  ...
+# Subtest: simulate: rate limited
+ok 38 - simulate: rate limited
+  ---
+  duration_ms: 19.571798
+  type: 'test'
+  ...
+# Subtest: netlist reader: R/C/L/V/I, PULSE/SIN/DC, continuations, comments, unsupported lines reported
+ok 39 - netlist reader: R/C/L/V/I, PULSE/SIN/DC, continuations, comments, unsupported lines reported
+  ---
+  duration_ms: 2.211696
+  type: 'test'
+  ...
+# Subtest: component scores count fabricated parts as false positives and missed parts as false negatives
+ok 40 - component scores count fabricated parts as false positives and missed parts as false negatives
+  ---
+  duration_ms: 0.383987
+  type: 'test'
+  ...
+# Subtest: value accuracy uses the matcher's mapping when topology matches
+ok 41 - value accuracy uses the matcher's mapping when topology matches
+  ---
+  duration_ms: 2.466117
+  type: 'test'
+  ...
+# Subtest: taps oracle: the RC fixture (2 flags, right answers among the alternatives) succeeds in 2 taps
+ok 42 - taps oracle: the RC fixture (2 flags, right answers among the alternatives) succeeds in 2 taps
+  ---
+  duration_ms: 8.07707
+  type: 'test'
+  ...
+# Subtest: taps oracle: a wrong value that is NOT flagged can't be fixed by taps
+ok 43 - taps oracle: a wrong value that is NOT flagged can't be fixed by taps
+  ---
+  duration_ms: 2.730528
+  type: 'test'
+  ...
+# Subtest: taps oracle: three flags exceed the 2-tap budget even if all are fixable
+ok 44 - taps oracle: three flags exceed the 2-tap budget even if all are fixable
+  ---
+  duration_ms: 1.230903
+  type: 'test'
+  ...
+# Subtest: taps oracle: an ambiguous junction costs a tap and resolves correctly
+ok 45 - taps oracle: an ambiguous junction costs a tap and resolves correctly
+  ---
+  duration_ms: 1.987076
+  type: 'test'
+  ...
+# Subtest: taps oracle: recognition doubts cost one acknowledgement tap; unsupported parts fail
+ok 46 - taps oracle: recognition doubts cost one acknowledgement tap; unsupported parts fail
+  ---
+  duration_ms: 0.905907
+  type: 'test'
+  ...
+# Subtest: scoreImage: exact-with-no-taps only when nothing is flagged and everything matches
+ok 47 - scoreImage: exact-with-no-taps only when nothing is flagged and everything matches
+  ---
+  duration_ms: 2.26087
+  type: 'test'
+  ...
+# Subtest: percentile
+ok 48 - percentile
+  ---
+  duration_ms: 0.284398
+  type: 'test'
+  ...
+# Subtest: manifest guard: refuses synthetic or undeclared entries
+ok 49 - manifest guard: refuses synthetic or undeclared entries
+  ---
+  duration_ms: 6.488455
+  type: 'test'
+  ...
+# Subtest: manifest guard: refuses changed files (checksums) and paths outside the kit
+ok 50 - manifest guard: refuses changed files (checksums) and paths outside the kit
+  ---
+  duration_ms: 6.107971
+  type: 'test'
+  ...
+# Subtest: manifest guard: needs exactly 30 unless --allow-partial (then labelled PARTIAL)
+ok 51 - manifest guard: needs exactly 30 unless --allow-partial (then labelled PARTIAL)
+  ---
+  duration_ms: 0.873095
+  type: 'test'
+  ...
+# Subtest: runner: end to end with a MOCK provider; partial runs can never 'meet' the target
+ok 52 - runner: end to end with a MOCK provider; partial runs can never 'meet' the target
+  ---
+  duration_ms: 5.686173
+  type: 'test'
+  ...
+# Subtest: runner: failures count as misses (denominator is all images) and 30/30 with a mock can 'meet' only as plumbing
+ok 53 - runner: failures count as misses (denominator is all images) and 30/30 with a mock can 'meet' only as plumbing
+  ---
+  duration_ms: 19.024695
+  type: 'test'
+  ...
+# Subtest: strict tool schema follows the documented constraints
+ok 54 - strict tool schema follows the documented constraints
+  ---
+  duration_ms: 1.036465
+  type: 'test'
+  ...
+# Subtest: request: image block before text, auto tool choice (forced choice 400s on newer models), key not in body
+ok 55 - request: image block before text, auto tool choice (forced choice 400s on newer models), key not in body
+  ---
+  duration_ms: 0.662326
+  type: 'test'
+  ...
+# Subtest: response parsing: tool_use extracted; text-only, truncated and refused responses are structured errors
+ok 56 - response parsing: tool_use extracted; text-only, truncated and refused responses are structured errors
+  ---
+  duration_ms: 0.247952
+  type: 'test'
+  ...
+# Subtest: wire -> schema: valid, enum case normalised, empty strings dropped, polarity kept for sources only
+ok 57 - wire -> schema: valid, enum case normalised, empty strings dropped, polarity kept for sources only
+  ---
+  duration_ms: 1.74178
+  type: 'test'
+  ...
+# Subtest: wire -> schema never invents: no ground drawn -> no ground; unreadable value -> flagged
+ok 58 - wire -> schema never invents: no ground drawn -> no ground; unreadable value -> flagged
+  ---
+  duration_ms: 0.274211
+  type: 'test'
+  ...
+# Subtest: bbox overshoot: small is clamped with a note, large is left for the validator to reject
+ok 59 - bbox overshoot: small is clamped with a note, large is left for the validator to reject
+  ---
+  duration_ms: 0.438024
+  type: 'test'
+  ...
+# Subtest: hallucinated structure that breaks the schema is rejected, not repaired
+ok 60 - hallucinated structure that breaks the schema is rejected, not repaired
+  ---
+  duration_ms: 0.198236
+  type: 'test'
+  ...
+# Subtest: callClaude: success returns wire + request id; sends key only in header
+ok 61 - callClaude: success returns wire + request id; sends key only in header
+  ---
+  duration_ms: 15.166953
+  type: 'test'
+  ...
+# Subtest: callClaude: HTTP errors map to codes; messages never contain the key or upstream body
+ok 62 - callClaude: HTTP errors map to codes; messages never contain the key or upstream body
+  ---
+  duration_ms: 1124.532617
+  type: 'test'
+  ...
+# Subtest: callClaude: network failure retried once then UPSTREAM_NETWORK; abort propagates
+ok 63 - callClaude: network failure retried once then UPSTREAM_NETWORK; abort propagates
+  ---
+  duration_ms: 581.487775
+  type: 'test'
+  ...
+# Subtest: identical reads: no doubts, wiring agrees
+ok 64 - identical reads: no doubts, wiring agrees
+  ---
+  duration_ms: 2.573853
+  type: 'test'
+  ...
+# Subtest: a part seen in only one read is downgraded and becomes a doubt (fabrication guard)
+ok 65 - a part seen in only one read is downgraded and becomes a doubt (fabrication guard)
+  ---
+  duration_ms: 1.338694
+  type: 'test'
+  ...
+# Subtest: a part the second read saw but the first missed is reported, never silently added
+ok 66 - a part the second read saw but the first missed is reported, never silently added
+  ---
+  duration_ms: 1.061357
+  type: 'test'
+  ...
+# Subtest: value disagreement lowers confidence and offers the other reading
+ok 67 - value disagreement lowers confidence and offers the other reading
+  ---
+  duration_ms: 0.5586
+  type: 'test'
+  ...
+# Subtest: kind disagreement offers the other kind
+ok 68 - kind disagreement offers the other kind
+  ---
+  duration_ms: 0.763531
+  type: 'test'
+  ...
+# Subtest: wiring disagreement becomes a doubt even when every part matches
+ok 69 - wiring disagreement becomes a doubt even when every part matches
+  ---
+  duration_ms: 0.569162
+  type: 'test'
+  ...
+# Subtest: validator rejects non-numeric, unknown or extra waveform fields (V6 injection regression)
+ok 70 - validator rejects non-numeric, unknown or extra waveform fields (V6 injection regression)
+  ---
+  duration_ms: 2.519139
+  type: 'test'
+  ...
+# Subtest: property: no generated netlist ever contains a line the circuit model didn't intend
+ok 71 - property: no generated netlist ever contains a line the circuit model didn't intend
+  ---
+  duration_ms: 60.121677
+  type: 'test'
+  ...
+# Subtest: validator: names are limited to 64 characters
+ok 72 - validator: names are limited to 64 characters
+  ---
+  duration_ms: 0.188755
+  type: 'test'
+  ...
+# Subtest: simulate requires a session when a passcode is configured (401 before any ngspice work)
+ok 73 - simulate requires a session when a passcode is configured (401 before any ngspice work)
+  ---
+  duration_ms: 29.549305
+  type: 'test'
+  ...
+# Subtest: simulate with a valid session works; without a passcode configured it stays open (localhost dev)
+ok 74 - simulate with a valid session works; without a passcode configured it stays open (localhost dev)
+  ---
+  duration_ms: 31.280586
+  type: 'test'
+  ...
+# Subtest: session expiry: an expired session is refused on both paid and native endpoints
+ok 75 - session expiry: an expired session is refused on both paid and native endpoints
+  ---
+  duration_ms: 2117.501132
+  type: 'test'
+  ...
+# Subtest: simulate concurrency cap: a third simultaneous run gets 503 BUSY with retry-after
+ok 76 - simulate concurrency cap: a third simultaneous run gets 503 BUSY with retry-after
+  ---
+  duration_ms: 3173.674127
+  type: 'test'
+  ...
+# Subtest: simulate request validation: every malformed request is a 400 and never reaches ngspice
+ok 77 - simulate request validation: every malformed request is a 400 and never reaches ngspice
+  ---
+  duration_ms: 22.801488
+  type: 'test'
+  ...
+# Subtest: simulate error text is truncated (no unbounded echo of request content)
+ok 78 - simulate error text is truncated (no unbounded echo of request content)
+  ---
+  duration_ms: 2.816313
+  type: 'test'
+  ...
+# Subtest: CSP: inline scripts allowed only by the hash of the file actually served
+ok 79 - CSP: inline scripts allowed only by the hash of the file actually served
+  ---
+  duration_ms: 5.627587
+  type: 'test'
+  ...
+# Subtest: sniff uses magic bytes, not names
+ok 80 - sniff uses magic bytes, not names
+  ---
+  duration_ms: 143.442148
+  type: 'test'
+  ...
+# Subtest: clean sketch: default keeps up to 2576 px (high-res tier), 1568 on request; JPEG, no warnings, not enhanced
+ok 81 - clean sketch: default keeps up to 2576 px (high-res tier), 1568 on request; JPEG, no warnings, not enhanced
+  ---
+  duration_ms: 558.621174
+  type: 'test'
+  ...
+# Subtest: blurred photo is detected
+ok 82 - blurred photo is detected
+  ---
+  duration_ms: 223.074947
+  type: 'test'
+  ...
+# Subtest: shadow gradient is detected and flattened
+ok 83 - shadow gradient is detected and flattened
+  ---
+  duration_ms: 376.482877
+  type: 'test'
+  ...
+# Subtest: dark photo is detected
+ok 84 - dark photo is detected
+  ---
+  duration_ms: 244.397478
+  type: 'test'
+  ...
+# Subtest: EXIF orientation is applied and ALL metadata (incl. GPS) is stripped
+ok 85 - EXIF orientation is applied and ALL metadata (incl. GPS) is stripped
+  ---
+  duration_ms: 145.246298
+  type: 'test'
+  ...
+# Subtest: rejects: non-image, truncated, too small, decompression bomb
+ok 86 - rejects: non-image, truncated, too small, decompression bomb
+  ---
+  duration_ms: 23.428364
+  type: 'test'
+  ...
+# Subtest: flatField maps a gradient background to near-uniform white
+ok 87 - flatField maps a gradient background to near-uniform white
+  ---
+  duration_ms: 4.741013
+  type: 'test'
+  ...
+# Subtest: REGRESSION: a crisp line drawing on white paper is not reported as faint (contrast = paper - ink)
+ok 88 - REGRESSION: a crisp line drawing on white paper is not reported as faint (contrast = paper - ink)
+  ---
+  duration_ms: 334.688489
+  type: 'test'
+  ...
+# Subtest: strict tool schema follows the documented constraints
+ok 89 - strict tool schema follows the documented constraints
+  ---
+  duration_ms: 0.957031
+  type: 'test'
+  ...
+# Subtest: request: image block before text, auto tool choice (forced choice 400s on newer models), key not in body
+ok 90 - request: image block before text, auto tool choice (forced choice 400s on newer models), key not in body
+  ---
+  duration_ms: 0.654178
+  type: 'test'
+  ...
+# Subtest: response parsing: tool_use extracted; text-only, truncated and refused responses are structured errors
+ok 91 - response parsing: tool_use extracted; text-only, truncated and refused responses are structured errors
+  ---
+  duration_ms: 0.246322
+  type: 'test'
+  ...
+# Subtest: wire -> schema: valid, enum case normalised, empty strings dropped, polarity kept for sources only
+ok 92 - wire -> schema: valid, enum case normalised, empty strings dropped, polarity kept for sources only
+  ---
+  duration_ms: 2.219366
+  type: 'test'
+  ...
+# Subtest: wire -> schema never invents: no ground drawn -> no ground; unreadable value -> flagged
+ok 93 - wire -> schema never invents: no ground drawn -> no ground; unreadable value -> flagged
+  ---
+  duration_ms: 0.296129
+  type: 'test'
+  ...
+# Subtest: bbox overshoot: small is clamped with a note, large is left for the validator to reject
+ok 94 - bbox overshoot: small is clamped with a note, large is left for the validator to reject
+  ---
+  duration_ms: 0.404179
+  type: 'test'
+  ...
+# Subtest: hallucinated structure that breaks the schema is rejected, not repaired
+ok 95 - hallucinated structure that breaks the schema is rejected, not repaired
+  ---
+  duration_ms: 0.227619
+  type: 'test'
+  ...
+# Subtest: callClaude: success returns wire + request id; sends key only in header
+ok 96 - callClaude: success returns wire + request id; sends key only in header
+  ---
+  duration_ms: 2.574978
+  type: 'test'
+  ...
+# Subtest: callClaude: HTTP errors map to codes; messages never contain the key or upstream body
+ok 97 - callClaude: HTTP errors map to codes; messages never contain the key or upstream body
+  ---
+  duration_ms: 923.671055
+  type: 'test'
+  ...
+# Subtest: callClaude: network failure retried once then UPSTREAM_NETWORK; abort propagates
+ok 98 - callClaude: network failure retried once then UPSTREAM_NETWORK; abort propagates
+  ---
+  duration_ms: 549.384394
+  type: 'test'
+  ...
+# Subtest: not configured: health says so; recognize returns 503 NOT_CONFIGURED without calling upstream
+ok 99 - not configured: health says so; recognize returns 503 NOT_CONFIGURED without calling upstream
+  ---
+  duration_ms: 24.485876
+  type: 'test'
+  ...
+# Subtest: happy path: 200, schema-valid, metadata stripped and image resized before upstream, key only in header
+ok 100 - happy path: 200, schema-valid, metadata stripped and image resized before upstream, key only in header
+  ---
+  duration_ms: 122.648643
+  type: 'test'
+  ...
+# Subtest: logs contain no image data, no key and no raw IP
+ok 101 - logs contain no image data, no key and no raw IP
+  ---
+  duration_ms: 0.169054
+  type: 'test'
+  ...
+# Subtest: input rejections: empty 400, non-image 415 (sniffed, not trusted), wrong content-type 415, too small 422, too large 413
+ok 102 - input rejections: empty 400, non-image 415 (sniffed, not trusted), wrong content-type 415, too small 422, too large 413
+  ---
+  duration_ms: 14.786265
+  type: 'test'
+  ...
+# Subtest: decompression bomb is refused by pixel limit
+ok 103 - decompression bomb is refused by pixel limit
+  ---
+  duration_ms: 3.356303
+  type: 'test'
+  ...
+# Subtest: rate limit: burst of 5 then 429 with Retry-After
+ok 104 - rate limit: burst of 5 then 429 with Retry-After
+  ---
+  duration_ms: 519.74515
+  type: 'test'
+  ...
+# Subtest: concurrency cap: 4th simultaneous request gets 503 BUSY
+ok 105 - concurrency cap: 4th simultaneous request gets 503 BUSY
+  ---
+  duration_ms: 554.102871
+  type: 'test'
+  ...
+# Subtest: REGRESSION: upstream timeout -> 504 TIMEOUT (retryable); server must always answer
+ok 106 - REGRESSION: upstream timeout -> 504 TIMEOUT (retryable); server must always answer
+  ---
+  duration_ms: 387.128517
+  type: 'test'
+  ...
+# Subtest: upstream errors are mapped and never leak the key or upstream text
+ok 107 - upstream errors are mapped and never leak the key or upstream text
+  ---
+  duration_ms: 274.941582
+  type: 'test'
+  ...
+# Subtest: model returned prose instead of the tool call -> 502 NO_STRUCTURED_OUTPUT
+ok 108 - model returned prose instead of the tool call -> 502 NO_STRUCTURED_OUTPUT
+  ---
+  duration_ms: 83.041594
+  type: 'test'
+  ...
+# Subtest: model returned an inconsistent reading -> 502 SCHEMA_INVALID with paths (never repaired)
+ok 109 - model returned an inconsistent reading -> 502 SCHEMA_INVALID with paths (never repaired)
+  ---
+  duration_ms: 84.786565
+  type: 'test'
+  ...
+# Subtest: two-read consensus: disagreement surfaces as doubts in meta
+ok 110 - two-read consensus: disagreement surfaces as doubts in meta
+  ---
+  duration_ms: 87.229496
+  type: 'test'
+  ...
+# Subtest: client disconnect aborts the upstream call
+ok 111 - client disconnect aborts the upstream call
+  ---
+  duration_ms: 1002.452417
+  type: 'test'
+  ...
+# Subtest: CORS: only allow-listed origins get headers; other methods/paths refused
+ok 112 - CORS: only allow-listed origins get headers; other methods/paths refused
+  ---
+  duration_ms: 6.997462
+  type: 'test'
+  ...
+# Subtest: end to end: browser httpProvider -> server -> fake upstream -> adapter candidate
+ok 113 - end to end: browser httpProvider -> server -> fake upstream -> adapter candidate
+  ---
+  duration_ms: 105.209629
+  type: 'test'
+  ...
+# Subtest: daily cap: the cost guard stops vision calls once the day's budget is used
+ok 114 - daily cap: the cost guard stops vision calls once the day's budget is used
+  ---
+  duration_ms: 254.725395
+  type: 'test'
+  ...
+# Subtest: strict tool schema follows the documented constraints
+ok 115 - strict tool schema follows the documented constraints
+  ---
+  duration_ms: 0.992306
+  type: 'test'
+  ...
+# Subtest: request: image block before text, auto tool choice (forced choice 400s on newer models), key not in body
+ok 116 - request: image block before text, auto tool choice (forced choice 400s on newer models), key not in body
+  ---
+  duration_ms: 0.591002
+  type: 'test'
+  ...
+# Subtest: response parsing: tool_use extracted; text-only, truncated and refused responses are structured errors
+ok 117 - response parsing: tool_use extracted; text-only, truncated and refused responses are structured errors
+  ---
+  duration_ms: 0.342854
+  type: 'test'
+  ...
+# Subtest: wire -> schema: valid, enum case normalised, empty strings dropped, polarity kept for sources only
+ok 118 - wire -> schema: valid, enum case normalised, empty strings dropped, polarity kept for sources only
+  ---
+  duration_ms: 2.905104
+  type: 'test'
+  ...
+# Subtest: wire -> schema never invents: no ground drawn -> no ground; unreadable value -> flagged
+ok 119 - wire -> schema never invents: no ground drawn -> no ground; unreadable value -> flagged
+  ---
+  duration_ms: 0.325728
+  type: 'test'
+  ...
+# Subtest: bbox overshoot: small is clamped with a note, large is left for the validator to reject
+ok 120 - bbox overshoot: small is clamped with a note, large is left for the validator to reject
+  ---
+  duration_ms: 0.49382
+  type: 'test'
+  ...
+# Subtest: hallucinated structure that breaks the schema is rejected, not repaired
+ok 121 - hallucinated structure that breaks the schema is rejected, not repaired
+  ---
+  duration_ms: 0.212025
+  type: 'test'
+  ...
+# Subtest: callClaude: success returns wire + request id; sends key only in header
+ok 122 - callClaude: success returns wire + request id; sends key only in header
+  ---
+  duration_ms: 15.382932
+  type: 'test'
+  ...
+# Subtest: callClaude: HTTP errors map to codes; messages never contain the key or upstream body
+ok 123 - callClaude: HTTP errors map to codes; messages never contain the key or upstream body
+  ---
+  duration_ms: 960.744886
+  type: 'test'
+  ...
+# Subtest: callClaude: network failure retried once then UPSTREAM_NETWORK; abort propagates
+ok 124 - callClaude: network failure retried once then UPSTREAM_NETWORK; abort propagates
+  ---
+  duration_ms: 444.484373
+  type: 'test'
+  ...
+1..124
+# tests 124
+# suites 0
+# pass 124
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19694.458672
+
+> spectral@0.6.0-dev test:mcp
+> node --test tools/spectral-bench-mcp/server.test.mjs
+
+TAP version 13
+# Subtest: parseManifest accepts sha256sum and JSON formats
+ok 1 - parseManifest accepts sha256sum and JSON formats
+  ---
+  duration_ms: 1.347943
+  type: 'test'
+  ...
+# Subtest: MCP handshake, list, verify, read, tamper detection, traversal refusal, missing ngspice
+ok 2 - MCP handshake, list, verify, read, tamper detection, traversal refusal, missing ngspice
+  ---
+  duration_ms: 43.075358
+  type: 'test'
+  ...
+# Subtest: missing SPECTRAL_BENCH_ROOT gives a clear tool error, not a crash
+ok 3 - missing SPECTRAL_BENCH_ROOT gives a clear tool error, not a crash
+  ---
+  duration_ms: 32.426066
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 132.598079
+
+> spectral@0.6.0-dev test:sim
+> cd sim && tsx --test --test-concurrency=1 test/*.test.ts
+
+TAP version 13
+# \# native engine: ngspice 26 (/home/claude/build/ngspice-install/bin/ngspice)
+# Subtest: divider: ngspice matches closed form and SPICE sign convention
+ok 1 - divider: ngspice matches closed form and SPICE sign convention
+  ---
+  duration_ms: 16.996351
+  type: 'test'
+  ...
+# Subtest: op agreement: bridge, current source, inductor short, capacitor open (≤ 1e-6)
+ok 2 - op agreement: bridge, current source, inductor short, capacitor open (≤ 1e-6)
+  ---
+  duration_ms: 21.562153
+  type: 'test'
+  ...
+# \# worst relative difference over 150 networks: 2.64e-7
+# Subtest: property: 150 random resistor networks — native ngspice and preview agree to 1e-6
+ok 3 - property: 150 random resistor networks — native ngspice and preview agree to 1e-6
+  ---
+  duration_ms: 965.978493
+  type: 'test'
+  ...
+# Subtest: transient: RC charging and RL rise agree with preview within 1 % and with closed form within 0.5 %
+ok 4 - transient: RC charging and RL rise agree with preview within 1 % and with closed form within 0.5 %
+  ---
+  duration_ms: 154.241626
+  type: 'test'
+  ...
+# Subtest: Spectral's RC homework sample (pulse + load) agrees within 1 %
+ok 5 - Spectral's RC homework sample (pulse + load) agrees within 1 %
+  ---
+  duration_ms: 24.412744
+  type: 'test'
+  ...
+# Subtest: invalid circuit is refused before ngspice is started
+ok 6 - invalid circuit is refused before ngspice is started
+  ---
+  duration_ms: 0.332514
+  type: 'test'
+  ...
+# Subtest: raw netlist errors and singular matrices are classified, not crashed
+ok 7 - raw netlist errors and singular matrices are classified, not crashed
+  ---
+  duration_ms: 14.612391
+  type: 'test'
+  ...
+# Subtest: hard timeout kills ngspice
+ok 8 - hard timeout kills ngspice
+  ---
+  duration_ms: 301.944467
+  type: 'test'
+  ...
+# Subtest: input .control blocks are stripped (no command injection via netlists)
+ok 9 - input .control blocks are stripped (no command injection via netlists)
+  ---
+  duration_ms: 8.894984
+  type: 'test'
+  ...
+# Subtest: names differing only by case are refused (SPICE is case-insensitive)
+ok 10 - names differing only by case are refused (SPICE is case-insensitive)
+  ---
+  duration_ms: 2.556573
+  type: 'test'
+  ...
+# Subtest: wrdata parser: ngspice-26 pair format, single-scale with header, no-scale
+ok 11 - wrdata parser: ngspice-26 pair format, single-scale with header, no-scale
+  ---
+  duration_ms: 1.194861
+  type: 'test'
+  ...
+# Subtest: fake engine: missing binary -> NOT_INSTALLED
+ok 12 - fake engine: missing binary -> NOT_INSTALLED
+  ---
+  duration_ms: 2.061293
+  type: 'test'
+  ...
+# Subtest: fake engine: 'timestep too small' -> CONVERGENCE (exit code 0 is not trusted)
+ok 13 - fake engine: 'timestep too small' -> CONVERGENCE (exit code 0 is not trusted)
+  ---
+  duration_ms: 17.065158
+  type: 'test'
+  ...
+# Subtest: fake engine: failed analysis followed by 'no such vector' is SINGULAR, not NETLIST_ERROR
+ok 14 - fake engine: failed analysis followed by 'no such vector' is SINGULAR, not NETLIST_ERROR
+  ---
+  duration_ms: 5.324945
+  type: 'test'
+  ...
+# Subtest: fake engine: unknown device -> NETLIST_ERROR; singular + no data -> SINGULAR; silence -> NO_OUTPUT
+ok 15 - fake engine: unknown device -> NETLIST_ERROR; singular + no data -> SINGULAR; silence -> NO_OUTPUT
+  ---
+  duration_ms: 13.339272
+  type: 'test'
+  ...
+# Subtest: fake engine: runaway output -> OUTPUT_TOO_LARGE; hang -> TIMEOUT
+ok 16 - fake engine: runaway output -> OUTPUT_TOO_LARGE; hang -> TIMEOUT
+  ---
+  duration_ms: 216.070994
+  type: 'test'
+  ...
+# Subtest: fake engine: newer-ngspice output file name and header are accepted
+ok 17 - fake engine: newer-ngspice output file name and header are accepted
+  ---
+  duration_ms: 6.009904
+  type: 'test'
+  ...
+# Subtest: unsafe vector expressions are refused
+ok 18 - unsafe vector expressions are refused
+  ---
+  duration_ms: 2.191102
+  type: 'test'
+  ...
+# Subtest: V6 regression: a broken or non-ngspice binary is NOT reported as installed
+ok 19 - V6 regression: a broken or non-ngspice binary is NOT reported as installed
+  ---
+  duration_ms: 7.734569
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6789.792905
+
+> spectral@0.6.0-dev test:kit
+> cd bench-integration && tsx --test --test-concurrency=1 test/*.test.ts
+
+TAP version 13
+# Subtest: checksums: both JSON shapes accepted; any change aborts before evaluation
+ok 1 - checksums: both JSON shapes accepted; any change aborts before evaluation
+  ---
+  duration_ms: 2.375942
+  type: 'test'
+  ...
+# Subtest: paths outside the kit are refused
+ok 2 - paths outside the kit are refused
+  ---
+  duration_ms: 0.519412
+  type: 'test'
+  ...
+# Subtest: the kit is never written to during evaluation
+ok 3 - the kit is never written to during evaluation
+  ---
+  duration_ms: 75.945592
+  type: 'test'
+  ...
+# Subtest: an answer key without tolerances is refused (tolerances come from the kit, never invented)
+ok 4 - an answer key without tolerances is refused (tolerances come from the kit, never invented)
+  ---
+  duration_ms: 0.409855
+  type: 'test'
+  ...
+# Subtest: preview engine: matches, unsupported (diode) reported separately from failures
+ok 5 - preview engine: matches, unsupported (diode) reported separately from failures
+  ---
+  duration_ms: 19.20137
+  type: 'test'
+  ...
+# Subtest: a wrong expected value is reported as a discrepancy, never corrected
+ok 6 - a wrong expected value is reported as a discrepancy, never corrected
+  ---
+  duration_ms: 8.454589
+  type: 'test'
+  ...
+# Subtest: native ngspice evaluates all three, including the diode the preview solver can't
+ok 7 - native ngspice evaluates all three, including the diode the preview solver can't
+  ---
+  duration_ms: 39.390729
+  type: 'test'
+  ...
+# Subtest: intake constant is the owner-provided v1.1.1 ZIP SHA-256
+ok 8 - intake constant is the owner-provided v1.1.1 ZIP SHA-256
+  ---
+  duration_ms: 0.609651
+  type: 'test'
+  ...
+# Subtest: wrong ZIP checksum: stops before extracting anything
+ok 9 - wrong ZIP checksum: stops before extracting anything
+  ---
+  duration_ms: 5.044339
+  type: 'test'
+  ...
+# Subtest: tampered file inside a correctly-hashed ZIP: internal verification stops the intake
+ok 10 - tampered file inside a correctly-hashed ZIP: internal verification stops the intake
+  ---
+  duration_ms: 38.882083
+  type: 'test'
+  ...
+# Subtest: zip-slip and symlink entries are refused before extraction
+ok 11 - zip-slip and symlink entries are refused before extraction
+  ---
+  duration_ms: 85.93666
+  type: 'test'
+  ...
+# Subtest: refuses to overwrite an existing frozen kit directory
+ok 12 - refuses to overwrite an existing frozen kit directory
+  ---
+  duration_ms: 32.903153
+  type: 'test'
+  ...
+# Subtest: unknown answer-key format: verified and frozen, but ADAPTER_NEEDED and nothing evaluated
+ok 13 - unknown answer-key format: verified and frozen, but ADAPTER_NEEDED and nothing evaluated
+  ---
+  duration_ms: 47.631316
+  type: 'test'
+  ...
+# Subtest: known key shape: both engines evaluated; exact counts; discrepancy and unsupported kept separate; kit unchanged
+ok 14 - known key shape: both engines evaluated; exact counts; discrepancy and unsupported kept separate; kit unchanged
+  ---
+  duration_ms: 75.993899
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 757.778745
