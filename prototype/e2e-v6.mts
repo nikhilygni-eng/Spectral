@@ -60,7 +60,7 @@ async function grade(p: Page, ans: string) {
   await resolveRC(p);
   await grade(p, "3.9");
   const v = await txt(p, ".verdict");
-  check("agree: Check runs ngspice first, then grades correct", /Matches the preview simulation \(3\.92 V\).*Cross-checked: ngspice \d+ agrees/.test(v), v);
+  check("agree: Check runs ngspice first, then grades correct", /Matches the preview simulation \(3\.92 V\).*Cross-checked: ngspice \d+(?:\.\d+)* agrees/.test(v), v);
   check("agree: no disagreement banner", (await p.locator(".enginealert").count()) === 0);
   check("agree: probe pills marked ✓ (cross-checked)", (await p.locator(".ghost.verified").count()) > 0 && /✓/.test(await txt(p, ".ghost.verified .ghosttext")), await txt(p, ".ghost .ghosttext"));
   // verdict is bound to its inputs: an edit hides it at once
@@ -70,7 +70,7 @@ async function grade(p: Page, ans: string) {
   check("edit after grading: old verdict disappears (bound to the old circuit)", (await p.locator(".verdict").count()) === 0, await txt(p, ".check"));
   check("edit after grading: old cross-check no longer shown", (await p.locator(".stamp").count()) === 0 && !/ngspice ✓/.test(await txt(p, ".titleblk")));
   await grade(p, "3.9");
-  check("re-grade after edit cross-checks the NEW circuit", /Cross-checked: ngspice \d+ agrees/.test(await txt(p, ".verdict")) || /Doesn't match|Close/.test(await txt(p, ".verdict")), await txt(p, ".verdict"));
+  check("re-grade after edit cross-checks the NEW circuit", /Cross-checked: ngspice \d+(?:\.\d+)* agrees/.test(await txt(p, ".verdict")) || /Doesn't match|Close/.test(await txt(p, ".verdict")), await txt(p, ".verdict"));
   await p.close();
 }
 // B. disagreement (real ngspice, output skewed ×1.1)
