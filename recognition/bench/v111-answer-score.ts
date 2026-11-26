@@ -1,9 +1,9 @@
 // Scores saved test-set answers offline. Acquisition and circuit grading are separate.
-import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { checkV111Inputs, isBox, ORIGINAL_ARCHIVE, readV111Archive, type Box } from "./v111-preflight.ts";
+import { isBox, ORIGINAL_ARCHIVE, readV111Archive, type Box } from "./v111-preflight.ts";
+import { loadV111Replay, rateMetric, record, renderMetric, writeReplayReport } from "./v111-replay.ts";
 
 interface ReferenceAnswer {
   id: string;
@@ -17,7 +17,6 @@ interface ReferencePhoto {
 }
 interface FrozenReferences {
   photos: ReferencePhoto[];
-  promptSha256: string;
   readGate: string;
   locationGate: string;
 }
@@ -28,10 +27,6 @@ interface Answer {
   unit: string;
   box: Box;
 }
-
-const digest = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
-const object = (input: unknown): input is Record<string, unknown> =>
-  typeof input === "object" && input !== null && !Array.isArray(input);
 
 function references(): FrozenReferences {
   return readV111Archive<FrozenReferences>(ORIGINAL_ARCHIVE, `
@@ -57,19 +52,18 @@ for photo in manifest["photos"]:
     photos.append({"photoId": photo["photo_id"], "answers": answers})
 print(json.dumps({
     "photos": photos,
-    "promptSha256": hashlib.sha256(kit.read("kiro/recognition_prompt_v2.md")).hexdigest(),
     "readGate": manifest["thresholds_test_set"]["answers_read_and_matched"],
     "locationGate": manifest["added_metrics_v1_1"]["answer_location"],
 }))
 `);
 }
 
-function savedAnswers(raw: unknown, photoId: string): Answer[] | null {
+function savedAnswers(raw: Record<string, unknown> | null, photoId: string): Answer[] | null {
   if (raw === null) return null;
-  if (!object(raw) || raw.schema_version !== "2" || !Array.isArray(raw.answers))
+  if (!Array.isArray(raw.answers))
     throw new Error(`${photoId}: expected a v2 output with answers, or null for a failed read.`);
   return raw.answers.map((row: unknown, i): Answer => {
-    if (!object(row) || typeof row.quantity !== "string" || !row.quantity.trim() ||
+    if (!record(row) || typeof row.quantity !== "string" || !row.quantity.trim() ||
         typeof row.text_as_written !== "string" || typeof row.value !== "number" || !Number.isFinite(row.value) ||
         typeof row.unit !== "string" || !["V", "mV", "A", "mA", "uA", "s", "ms", "us", "none"].includes(unit(row.unit)) ||
         typeof row.confidence !== "number" || !(row.confidence >= 0 && row.confidence <= 1) ||
@@ -127,52 +121,18 @@ function scorePhoto(ref: ReferencePhoto, output: Answer[] | null, boxes: Map<str
 
 function metric(successes: number, total: number, gate: string) {
   const minimum = /^>=\s*(\d+(?:\.\d+)?)%/.exec(gate);
-  if (!minimum || total <= 0) throw new Error("Invalid threshold or empty denominator in frozen kit.");
-  const minimumRate = Number(minimum[1]) / 100;
-  const rate = successes / total;
-  const z = 1.959963984540054;
-  const denom = 1 + z * z / total;
-  const centre = (rate + z * z / (2 * total)) / denom;
-  const radius = z * Math.sqrt(rate * (1 - rate) / total + z * z / (4 * total * total)) / denom;
-  return {
-    successes, total, rate, minimumRate, passed: rate >= minimumRate,
-    wilson95: [Math.max(0, centre - radius), Math.min(1, centre + radius)],
-  };
+  if (!minimum) throw new Error("Invalid percent threshold in frozen kit.");
+  return rateMetric(successes, total, Number(minimum[1]) / 100);
 }
 
 export async function scoreV111Answers(inputs: string, predictions: Buffer) {
-  // Parse and preserve the supplied snapshot before comparing it with the frozen references.
-  const saved = JSON.parse(predictions.toString("utf8")) as unknown;
-  if (!object(saved) || saved.split !== "test" || typeof saved.model !== "string" || !saved.model.trim() || !Array.isArray(saved.photos))
-    throw new Error("Expected a saved test run with a model identifier and photos array.");
-  const { report, boxes } = await checkV111Inputs(inputs);
-  if (!report.inputsValid) throw new Error(`Frozen inputs did not pass preflight:\n${report.problems.join("\n")}`);
-
+  const { outputs, boxes, provenance } = await loadV111Replay(inputs, predictions);
   const frozen = references();
-  if (saved.prompt_sha256 !== frozen.promptSha256)
-    throw new Error("Saved prompt SHA-256 differs from the frozen v1.1.1 recognition prompt.");
-
-  const photoHashes = new Map(report.photos.filter(p => p.split === "test").map(p => [p.id, p.sha256]));
-  const outputs = new Map<string, Answer[] | null>();
-  for (const row of saved.photos as unknown[]) {
-    if (!object(row) || typeof row.photo_id !== "string" || !photoHashes.has(row.photo_id) || outputs.has(row.photo_id))
-      throw new Error("Saved test run contains an unknown or duplicate photo ID.");
-    if (row.photo_sha256 !== photoHashes.get(row.photo_id))
-      throw new Error(`${row.photo_id}: saved photo SHA-256 differs from the preflight-verified JPEG.`);
-    outputs.set(row.photo_id, savedAnswers(row.output, row.photo_id));
-  }
-  const missing = frozen.photos.filter(p => !outputs.has(p.photoId)).map(p => p.photoId);
-  if (missing.length) throw new Error(`Saved test run is missing: ${missing.join(", ")}. Record failed reads as output: null.`);
-
-  const photos = frozen.photos.map(p => scorePhoto(p, outputs.get(p.photoId)!, boxes));
+  const photos = frozen.photos.map(p => scorePhoto(p, savedAnswers(outputs.get(p.photoId)!, p.photoId), boxes));
   const rows = photos.flatMap(p => p.answers);
   return {
     scope: "Frozen v1.1.1 answer-reading and answer-location replay",
-    model: saved.model,
-    promptSha256: frozen.promptSha256,
-    predictionsSha256: digest(predictions),
-    archiveSha256: report.archiveSha256,
-    labelsSha256: report.answerBoxes.sha256,
+    ...provenance,
     answerReading: metric(rows.filter(x => x.read).length, rows.length, frozen.readGate),
     answerLocation: metric(rows.filter(x => x.located).length, rows.length, frozen.locationGate),
     photos,
@@ -180,16 +140,13 @@ export async function scoreV111Answers(inputs: string, predictions: Buffer) {
 }
 
 function markdown(report: Awaited<ReturnType<typeof scoreV111Answers>>) {
-  const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
-  const tableRow = (name: string, m: ReturnType<typeof metric>) =>
-    `| ${name} | ${m.successes}/${m.total} (${pct(m.rate)}) | ${m.wilson95.map(pct).join("–")} | ≥ ${pct(m.minimumRate)} | ${m.passed ? "PASS" : "FAIL"} |`;
   const misses = report.photos.flatMap(p => p.answers.filter(a => !a.read || !a.located).map(a =>
     `| ${p.photoId} | ${a.questionId} | ${a.read ? "yes" : "no"} | ${a.located ? "yes" : "no"} | ${a.reason} |`));
   return [
     "# Frozen v1.1.1 answer-reading and answer-location replay", "",
     "Scope includes only the two answer recognition metrics on saved v2 outputs.", "",
     "| Metric | Result | 95% Wilson interval | Frozen threshold | Status |", "|---|---:|---:|---:|---|",
-    tableRow("Answers read and matched", report.answerReading), tableRow("Answer location", report.answerLocation), "",
+    renderMetric("Answers read and matched", report.answerReading), renderMetric("Answer location", report.answerLocation), "",
     "## Misses", "", "| Photo | Question | Read | Located | Reason |", "|---|---|---|---|---|",
     ...misses, "",
   ].join("\n");
@@ -203,11 +160,7 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   } else {
     try {
       const report = await scoreV111Answers(inputs, readFileSync(predictionsPath));
-      const reportDir = resolve(out);
-      mkdirSync(dirname(reportDir), { recursive: true });
-      mkdirSync(reportDir);
-      writeFileSync(join(reportDir, "report.json"), JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
-      writeFileSync(join(reportDir, "report.md"), markdown(report), { flag: "wx" });
+      const reportDir = writeReplayReport(out, report, markdown(report));
       console.log(`Saved answer score in ${reportDir}`);
     } catch (e) {
       console.error((e as Error).message);

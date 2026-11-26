@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import sharp from "sharp";
 import { ORIGINAL_ARCHIVE } from "../bench/v111-preflight.ts";
 import { scoreV111Answers } from "../bench/v111-answer-score.ts";
+import { scoreV111Circuits } from "../bench/v111-circuit-score.ts";
 
 interface FixtureAnswer {
   question_id: string | null;
@@ -22,10 +23,14 @@ interface FixturePhoto {
   photo_id: string;
   split: "dev" | "test";
   photo_sha256: string;
-  output: { schema_version: "2"; answers: FixtureAnswer[] } | null;
+  output: {
+    schema_version: "2";
+    answers: FixtureAnswer[];
+    elements: Array<{ name: string; node_1: string; node_2: string; value: number }>;
+  } | null;
 }
 
-test("frozen answer scoring uses all 54 labels and reports reading and location independently", async t => {
+test("frozen replay reports independent answer and circuit rates with fixed denominators", async t => {
   const dir = mkdtempSync(join(tmpdir(), "spectral-answer-score-fixture-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   mkdirSync(join(dir, "photos"));
@@ -47,7 +52,15 @@ for p in manifest["photos"]:
         "unit": a["written_unit_on_page"], "text_as_written": a["write_exactly"],
         "confidence": 1, "box": [0.1, 0.1, 0.4, 0.3],
     } for a in circuit["student_answers"][p["drafter"]] or []]
-    photos.append({"photo_id": p["photo_id"], "split": p["split"], "output": {"schema_version": "2", "answers": answers}})
+    graph = circuit["graph"]
+    elements = [{
+        "name": e["name"], "type": e["type"], "value": e["value"], "unit": e["unit"],
+        "node_1": e.get("node_plus", e.get("node_1")), "node_2": e.get("node_minus", e.get("node_2")),
+        "box": [0.1, 0.1, 0.4, 0.3], "confidence": 1,
+    } for e in graph["elements"]]
+    output = {"schema_version": "2", "answers": answers, "elements": elements,
+              "nodes": [{"id": n, "label_as_written": n} for n in graph["nodes"]], "ground_node": graph["ground"]}
+    photos.append({"photo_id": p["photo_id"], "split": p["split"], "output": output})
 print(json.dumps({"prompt_sha256": hashlib.sha256(prompt).hexdigest(), "photos": photos}))
 `, ORIGINAL_ARCHIVE], { encoding: "utf8" })) as { prompt_sha256: string; photos: FixturePhoto[] };
 
@@ -71,6 +84,10 @@ print(json.dumps({"prompt_sha256": hashlib.sha256(prompt).hexdigest(), "photos":
   assert.ok(perfect.answerReading.wilson95[0] < 1);
   assert.equal(perfect.answerReading.wilson95[1], 1);
 
+  const circuit = await scoreV111Circuits(dir, Buffer.from(JSON.stringify(saved)));
+  assert.deepEqual(
+    [circuit.typedCircuit, circuit.valuesAndUnits, circuit.correctionEffort].map(m => [m.successes, m.total, m.minimumRate, m.passed]),
+    [[20, 20, 12 / 20, true], [20, 20, 17 / 20, true], [20, 20, 18 / 20, true]]);
   const photo = (id: string) => saved.photos.find(p => p.photo_id === id)!;
   const a = (id: string, q: string) => photo(id).output!.answers.find(a => a.question_id === q)!;
   a("T04_B", "Q2").unit = "mA"; // `µA` in the frozen handwriting
@@ -80,6 +97,12 @@ print(json.dumps({"prompt_sha256": hashlib.sha256(prompt).hexdigest(), "photos":
   photo("T03_A").output!.answers.push({ ...a("T03_A", "Q3") });
   photo("T01_B").output = null;
   photo("T09_B").output!.answers.push({ ...a("T02_A", "Q1") });
+  photo("T02_A").output!.elements.find(e => e.name === "R4")!.value *= 2;
+  const reversed = photo("T03_A").output!.elements.find(e => e.name === "V2")!;
+  [reversed.node_1, reversed.node_2] = [reversed.node_2, reversed.node_1];
+  photo("T08_B").output!.elements.splice(0, 4);
+  const edited = await scoreV111Circuits(dir, Buffer.from(JSON.stringify(saved)));
+  assert.deepEqual([edited.typedCircuit.successes, edited.valuesAndUnits.successes, edited.correctionEffort.successes], [17, 17, 18]);
   const imperfect = await evaluate();
   assert.deepEqual([imperfect.answerReading.successes, imperfect.answerReading.passed], [48, true]);
   assert.deepEqual([imperfect.answerLocation.successes, imperfect.answerLocation.passed], [49, true]);

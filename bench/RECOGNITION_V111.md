@@ -35,4 +35,19 @@ npm run bench:score-answers:v111 -- bench/frozen-photos saved-run.json bench/res
 
 The report applies the frozen 85% reading and 90% location gates and includes 95% Wilson intervals. It associates an answer with its explicit question ID, or its quantity when the ID is absent and the quantity is unique. Ambiguous readings count as misses. Reading uses the correct quantity and as-written unit and the frozen 0.5% numeric tolerance. The scorer reads the literal digits and unit from the frozen worksheet text. For example, T04_A/Q2 says 5.00 mA, while the numeric answer-key field stores 5000 in µA for comparison with the circuit reference. A location passes when the predicted box contains the hand-labelled box centre after EXIF orientation.
 
-These results cover two metrics on saved outputs. The remaining evaluation covers circuit matching, correction effort, value accuracy, grading safety, recognition latency and device simulation.
+These results cover two metrics on saved outputs.
+
+
+## Score saved v2 circuits offline
+
+Use the same saved test-run file. Circuit scoring reads the v2 response's `elements`, `nodes` and `ground_node` fields. Each failed recognition stays in the denominator of 20 test photos.
+
+```sh
+npm run bench:score-circuits:v111 -- bench/frozen-photos saved-run.json bench/results/tmp/v111-circuits
+```
+
+- **Exact typed circuit (12/20).** Matches topology, component types, the explicit ground, and voltage-source polarity. Matching is invariant to node and part names, values, and waveform parameters.
+- **Values and units (17/20).** Match the part labels written on the worksheets and compare each SI value within 0.5%, with the expected type and unit. This metric can pass when wiring differs.
+- **At most three correction edits (18/20).** A correction is an added or removed part, a moved terminal, a changed reading, or a flipped voltage source. The search considers one-to-one node and part assignments with ground pinned. It reports a minimum when proven within three edits, a lower bound when the cutoff is ruled out, and an inconclusive result if the search limit prevents a decision. A verified solution within three edits passes the gate even when the exact minimum is unknown.
+
+The circuit and answer reports cover saved outputs. Recognition latency, grading safety, and native device simulation are still separate checks.

@@ -19,7 +19,8 @@
     "bench:intake": "tsx bench-integration/src/intake.ts",
     "bench:kit": "tsx recognition/bench/kit.ts",
     "bench:recognition:v111": "node --import tsx recognition/bench/v111-preflight.ts",
-    "bench:score-answers:v111": "node --import tsx recognition/bench/v111-answer-score.ts"
+    "bench:score-answers:v111": "node --import tsx recognition/bench/v111-answer-score.ts",
+    "bench:score-circuits:v111": "node --import tsx recognition/bench/v111-circuit-score.ts"
   },
   "dependencies": {
     "sharp": "^0.35.4",
