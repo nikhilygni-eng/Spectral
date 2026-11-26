@@ -21,6 +21,21 @@ Add `--json` to get a machine-readable result with hashes and oriented dimension
 
 The preflight makes zero network or vision calls. It produces an input check, while the pinned model, prompt, scoring, and device checks belong to the live evaluation. The older `bench:kit` and `recognition-benchmark` workflow use the separate two-tap trial protocol.
 
+## Check readiness before approving live calls
+
+```sh
+npm run bench:readiness:v111 -- bench/frozen-photos [--json] [--output-usd-per-mtok N] [--input-usd-per-mtok N --input-tokens-per-request N]
+```
+
+This check runs offline. It makes no API call, writes nothing, and never prints the key. It exits 0 only when nothing blocks the run. It reports:
+- **Inputs:** the existing photo and label preflight, listing missing or unusable photos and answer boxes by ID.
+- **Configuration:** the pinned `SPECTRAL_VISION_MODEL`, the `max_tokens` that would be sent, and the frozen prompt and schema hashes.
+- **Registry:** whether `SPECTRAL_V111_TEST_REGISTRY` is set and absolute, and whether the registry already holds a score for this configuration. A legacy entry with no recorded token limit counts as scored.
+- **Key:** whether one is configured.
+- **Run limits:** 20 test photos, at most 40 requests under the frozen retry rule, and at most 40 × `max_tokens` output tokens.
+
+Cost is estimated only from rates you supply. The input estimate also needs the measured input tokens per request from the smoke test. Follow [`V111_SMOKE_TEST.md`](V111_SMOKE_TEST.md) for the first approved call before any frozen photo is sent.
+
 ## Record a test run (capture runner)
 
 `recognition/bench/v111-capture.ts` reads the 20 test photos in manifest order and writes the capture directory that the importer expects. It writes `capture.json`, the exact bytes of each schema-valid reply at `raw/<photo_id>.json`, a per-attempt log in `attempts.json`, and rejected replies under `rejected/` for audit.

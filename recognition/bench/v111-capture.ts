@@ -18,7 +18,7 @@ import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import { readModelSideInputs, type ModelSideInputs } from "./v111-model-inputs.ts";
 import { fixtureProvider } from "./v111-fixture-provider.ts";
-import { checkTestScore, FIXTURE_MODEL_PREFIX, MAX_ATTEMPTS, readTestConfiguration } from "./v111-test-registry.ts";
+import { checkTestScore, DEFAULT_ATTEMPT_TIMEOUT_MS, FIXTURE_MODEL_PREFIX, MAX_ATTEMPTS, readTestConfiguration } from "./v111-test-registry.ts";
 
 /** Everything a provider is given. Nothing else reaches it. */
 export interface V111Request {
@@ -94,7 +94,7 @@ const short = (s: string) => s.replace(/\s+/g, " ").slice(0, 300);
 
 export async function runV111Capture(inputs: string, captureDir: string, provider: V111Provider, opts: CaptureOptions = {}) {
   const clock = opts.clock ?? (() => performance.now());
-  const timeoutMs = opts.attemptTimeoutMs ?? 60_000;
+  const timeoutMs = opts.attemptTimeoutMs ?? DEFAULT_ATTEMPT_TIMEOUT_MS;
   if (provider.temperature !== 0) throw new Error("The frozen protocol requires temperature 0.");
   if (!provider.model.trim()) throw new Error("A pinned model identifier is required.");
   if (provider.synthetic !== provider.model.startsWith(FIXTURE_MODEL_PREFIX))

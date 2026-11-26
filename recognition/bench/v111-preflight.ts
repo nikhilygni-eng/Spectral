@@ -125,6 +125,7 @@ export async function checkV111Inputs(inputs: string, archive = ORIGINAL_ARCHIVE
   const problems: string[] = [];
   const seen = new Map<string, string>();
   const checked: Array<{ id: string; split: Split; sha256: string; width: number; height: number }> = [];
+  const invalidPhotos: string[] = [];
   for (const p of photos) {
     try {
       const bytes = readInput(root, p.file, MAX_PHOTO_BYTES);
@@ -137,6 +138,7 @@ export async function checkV111Inputs(inputs: string, archive = ORIGINAL_ARCHIVE
       checked.push({ id: p.photo_id, split: p.split, sha256: digest, width: quality.width, height: quality.height });
     } catch (e) {
       problems.push(`${p.photo_id} (${p.file}): ${reason(e)}`);
+      invalidPhotos.push(p.photo_id);
     }
   }
   const { summary: answerBoxes, boxes } = readLabels(root, labels, problems);
@@ -152,6 +154,10 @@ export async function checkV111Inputs(inputs: string, archive = ORIGINAL_ARCHIVE
     answerBoxes,
     photos: checked,
     problems,
+    /** Photo IDs that are missing or unusable. */
+    invalidPhotos,
+    /** photo_id/question_id answer lines with no usable box (missing, invalid or duplicated). */
+    missingAnswerBoxes: labels.map(l => `${l.photo_id}/${l.question_id}`).filter(id => !boxes.has(id)),
   };
   return { report, boxes };
 }

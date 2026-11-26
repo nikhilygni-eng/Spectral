@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 
 export const FIXTURE_MODEL_PREFIX = "synthetic-fixture";
 export const MAX_ATTEMPTS = 2; // Frozen protocol allows one retry.
+/** The capture runner's per-attempt limit unless a run overrides it; part of the test configuration. */
+export const DEFAULT_ATTEMPT_TIMEOUT_MS = 60_000;
 
 interface TestParameters {
   temperature: 0;
@@ -53,8 +55,8 @@ export function readTestConfiguration(saved: Record<string, unknown>): V111TestC
   };
 }
 
-const registryRoot = () => process.env.SPECTRAL_V111_TEST_REGISTRY ??
-  fileURLToPath(new URL("../../bench/results/tmp/v111-scored", import.meta.url));
+export const DEFAULT_REGISTRY = fileURLToPath(new URL("../../bench/results/tmp/v111-scored", import.meta.url));
+const registryRoot = () => process.env.SPECTRAL_V111_TEST_REGISTRY ?? DEFAULT_REGISTRY;
 const hashKey = (parts: unknown[]) => createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 
 /**
@@ -82,9 +84,10 @@ function readEntry(path: string): string | undefined {
   return recorded;
 }
 
-export function checkTestScore(config: V111TestConfiguration | undefined, snapshot?: string): void {
+/** Read-only. Throws if the configuration was already scored by another saved run. `root` overrides the environment. */
+export function checkTestScore(config: V111TestConfiguration | undefined, snapshot?: string, root = registryRoot()): void {
   if (!config || config.model.startsWith(FIXTURE_MODEL_PREFIX)) return;
-  const root = registryRoot(), family = familyKey(config);
+  const family = familyKey(config);
   const exact = readEntry(resolve(root, `${testConfigurationKey(config)}.sha256`));
   if (exact !== undefined && exact !== snapshot)
     throw new Error(`This configuration has already been scored on the v1.1.1 test split (saved run SHA-256 ${exact}).`);

@@ -92,14 +92,25 @@ export function recoverReplyBytes(body: Buffer): V111Reply {
   return { bytes, model: env.model, ...(usage ? { usage } : {}) };
 }
 
+export const DEFAULT_MAX_TOKENS = 4096;
+
+/** The model and max_tokens rules this provider enforces, as a list of problems (empty when valid). */
+export function v111ProviderSettingProblems(model: string | undefined, maxTokens: number): string[] {
+  const problems: string[] = [];
+  const m = model?.trim();
+  if (!m || m !== model) problems.push("A pinned model ID is required.");
+  else if (/-latest$/.test(m)) problems.push(`"${m}" is an alias; pin an exact model ID.`);
+  else if (m.startsWith(FIXTURE_MODEL_PREFIX)) problems.push("Synthetic model IDs belong to the fixture provider.");
+  if (!Number.isInteger(maxTokens) || maxTokens < 1024 || maxTokens > 16000) problems.push("maxTokens must be an integer from 1024 to 16000.");
+  return problems;
+}
+
 export function claudeV111Provider(cfg: ClaudeV111Config): V111Provider {
   if (!cfg.apiKey) throw new Error("An API key is required (read it server-side, e.g. SPECTRAL_VISION_API_KEY).");
-  const model = cfg.model?.trim();
-  if (!model || model !== cfg.model) throw new Error("A pinned model ID is required.");
-  if (/-latest$/.test(model)) throw new Error(`"${model}" is an alias; pin an exact model ID.`);
-  if (model.startsWith(FIXTURE_MODEL_PREFIX)) throw new Error("Synthetic model IDs belong to the fixture provider.");
-  const maxTokens = cfg.maxTokens ?? 4096;
-  if (!Number.isInteger(maxTokens) || maxTokens < 1024 || maxTokens > 16000) throw new Error("maxTokens must be an integer from 1024 to 16000.");
+  const maxTokens = cfg.maxTokens ?? DEFAULT_MAX_TOKENS;
+  const [problem] = v111ProviderSettingProblems(cfg.model, maxTokens);
+  if (problem) throw new Error(problem);
+  const model = cfg.model;
   const base = new URL(cfg.baseUrl ?? DEFAULT_BASE_URL);
   if (!LOOPBACK.has(base.hostname) && cfg.liveApproved !== true)
     throw new Error(`Refusing ${base.origin}: live vision calls need the owner's approval (liveApproved). Use a local fake API for tests.`);
