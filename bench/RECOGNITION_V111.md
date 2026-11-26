@@ -11,6 +11,13 @@ Use the original archive at `bench/incoming/Spectral_benchmark_kit_v1.1.1.zip`. 
    ```
 
 3. Replace each `"box": null` with the hand-labelled `[x0, y0, x1, y1]` for that answer line. Use fractions from 0 to 1, measured after displaying the JPEG with its EXIF orientation applied. The coordinates are left, top, right, and bottom.
+
+   To label on a phone, download the `Spectral_Answer_Box_Labeller` artifact from a private CI run. Open `Spectral_Answer_Box_Labeller.html` in the phone browser:
+   - **Load:** choose the `answer_boxes.json` from step 2, then the 20 test JPEGs. Photos are matched by manifest filename.
+   - **Draw:** drag a box around each answer line, then adjust it by dragging a corner or the box itself. You can also type the coordinates.
+   - **Save:** use **Save answer_boxes.json** at any time. Unlabelled lines are saved as `null`, and loading that file again resumes where you stopped.
+
+   The page measures boxes on the photo as displayed with its EXIF orientation applied. The tool makes no network requests: photos and labels stay on the device. To rebuild and test it: `npm run build:label-tool && npm run test:label-tool`.
 4. Run the offline check.
 
    ```sh

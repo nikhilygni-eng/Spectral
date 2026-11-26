@@ -48,6 +48,15 @@ jobs:
           path: bench/phone-check/dist/Spectral_Phone_Check.html
           if-no-files-found: error
           retention-days: 14
+      - name: Build and verify the offline answer-box labeller (synthetic JPEGs, incl. EXIF 6)
+        run: npm run build:label-tool && npm run test:label-tool
+      - name: Save the verified labeller HTML
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spectral_Answer_Box_Labeller
+          path: bench/label-tool/dist/Spectral_Answer_Box_Labeller.html
+          if-no-files-found: error
+          retention-days: 14
       - name: Build single-file UI
         run: cd prototype && bun build.mjs
       - name: e2e v2/v3/v4/v5 + a11y audit (vision API is a local fake; no key used)
