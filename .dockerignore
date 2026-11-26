@@ -9,3 +9,5 @@
 test-results*
 bench/photos
 bench/results
+bench/incoming
+bench/frozen

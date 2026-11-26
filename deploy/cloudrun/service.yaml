@@ -5,6 +5,8 @@ apiVersion: serving.knative.dev/v1
 kind: Service
 metadata:
   name: spectral
+  annotations:
+    run.googleapis.com/invoker-iam-disabled: "false"
 spec:
   template:
     metadata:
@@ -22,7 +24,7 @@ spec:
           env:
             - { name: NODE_ENV, value: production }
             - { name: HOST, value: 0.0.0.0 }
-            - { name: SPECTRAL_TRUST_PROXY, value: "1" }
+            - { name: SPECTRAL_TRUST_PROXY, value: "0" }
             - { name: SPECTRAL_COOKIE_SECURE, value: "1" }
             - { name: SPECTRAL_DAILY_CAP, value: "100" }
             - { name: SPECTRAL_DAILY_BUDGET_USD, value: "2" }

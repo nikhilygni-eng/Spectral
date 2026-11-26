@@ -10,11 +10,11 @@ services:
     plan: free            # change only with the owner's approval
     numInstances: 1       # daily call cap and USD budget are counted in memory: keep ONE instance
     healthCheckPath: /api/health
-    autoDeploy: false     # deploy deliberately, not on every push
+    autoDeployTrigger: "off"
     envVars:
       - { key: NODE_ENV, value: production }
       - { key: HOST, value: 0.0.0.0 }
-      - { key: SPECTRAL_TRUST_PROXY, value: "1" }      # Render terminates TLS in front of the container
+      - { key: SPECTRAL_TRUST_PROXY, value: "0" }      # use the peer address until proxy headers are verified
       - { key: SPECTRAL_COOKIE_SECURE, value: "1" }
       - { key: SPECTRAL_DAILY_CAP, value: "100" }
       - { key: SPECTRAL_DAILY_BUDGET_USD, value: "2" }

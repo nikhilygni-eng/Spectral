@@ -29,11 +29,14 @@ test("production config: a complete, safe environment starts with no errors", ()
 test("production config: every unsafe or incomplete setting refuses startup, with a reason", () => {
   const cases: Array<[string, Record<string, string>, RegExp]> = [
     ["key, public, no passcode", { HOST: "0.0.0.0", SPECTRAL_VISION_API_KEY: "sk" }, /SPECTRAL_ACCESS_PASSCODE is not set/],
+    ["a legacy override cannot allow paid access without a passcode", { ...PROD, SPECTRAL_ACCESS_PASSCODE: "", SPECTRAL_ALLOW_UNAUTHENTICATED: "1" }, /SPECTRAL_ACCESS_PASSCODE is not set/],
     ["short passcode", { ...PROD, SPECTRAL_ACCESS_PASSCODE: "short-pass" }, /at least 12 characters/],
     ["no session secret", { ...PROD, SPECTRAL_SESSION_SECRET: "" }, /SPECTRAL_SESSION_SECRET must be set/],
     ["weak session secret", { ...PROD, SPECTRAL_SESSION_SECRET: "too-short" }, /SPECTRAL_SESSION_SECRET must be set/],
     ["budget without prices", { ...PROD, SPECTRAL_DAILY_BUDGET_USD: "2" }, /needs SPECTRAL_PRICE_INPUT_PER_MTOK/],
     ["negative budget", { ...PROD, SPECTRAL_DAILY_BUDGET_USD: "-1", SPECTRAL_PRICE_INPUT_PER_MTOK: "5", SPECTRAL_PRICE_OUTPUT_PER_MTOK: "25" }, /positive number/],
+    ["infinite budget", { ...PROD, SPECTRAL_DAILY_BUDGET_USD: "Infinity" }, /finite positive number/],
+    ["infinite price", { ...PROD, SPECTRAL_DAILY_BUDGET_USD: "2", SPECTRAL_PRICE_INPUT_PER_MTOK: "Infinity", SPECTRAL_PRICE_OUTPUT_PER_MTOK: "25" }, /needs SPECTRAL_PRICE_INPUT_PER_MTOK/],
     ["bad daily cap", { ...PROD, SPECTRAL_DAILY_CAP: "1e9" }, /SPECTRAL_DAILY_CAP must be a whole number/],
     ["bad output cap", { ...PROD, SPECTRAL_MAX_OUTPUT_TOKENS: "100" }, /SPECTRAL_MAX_OUTPUT_TOKENS/],
     ["bad port", { ...PROD, PORT: "99999" }, /PORT must be/],

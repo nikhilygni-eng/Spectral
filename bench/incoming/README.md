@@ -1,10 +1,12 @@
 # Frozen benchmark intake
 
-Upload the original, unmodified `Spectral_benchmark_kit_v1.1.1.zip` here.
+`Spectral_benchmark_kit_v1.1.1.zip` is the original 159,402-byte archive.
+Its verified SHA-256 is `97f5e87757895acb3c4ed79bb43402cc163c6d6a8214fed6b23c1d09fc57328a`.
 
-Verified SHA-256 of the original archive recovered from the owner's ChatGPT library:
-`97f5e87757895acb3c4ed79bb43402cc163c6d6a8214fed6b23c1d09fc57328a`
+Run from the repository root with ngspice installed.
 
-Size: 159402 bytes. ZIP integrity check passed. The actual archive has not yet been transferred to GitHub. Do not run against a synthetic substitute or change the frozen answer keys.
+```sh
+npm run bench:intake -- bench/incoming/Spectral_benchmark_kit_v1.1.1.zip
+```
 
-Run from repository root after upload: `npm run bench:intake -- bench/incoming/Spectral_benchmark_kit_v1.1.1.zip`.
+Intake checks the entire ZIP before extraction and verifies the frozen answer-key hash. The original `manifest.json` defines the photo benchmark protocol. The intake command runs the app's native and preview solvers and writes a report under `bench/results`. Use a fresh path with `--out` for subsequent runs. The archive belongs in the private repository and is excluded from the Docker build context.

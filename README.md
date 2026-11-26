@@ -2,17 +2,17 @@
 
 Hand-drawn circuit photo → recognised, user-corrected, SPICE-simulated circuit, with answer checking that refuses to judge when anything is uncertain. Kiroween 2026 entry (Frankenstein category).
 
-> **Status (2026-11-26):** V6. Grading now requires the two simulators (the in-browser preview and native ngspice) to agree whenever ngspice is reachable; a disagreement withholds the verdict (`ENGINE_DISAGREEMENT`). Stale results can't affect a grade. The simulator endpoint, CSP and hardened container are verified in CI (5 jobs). **Live recognition has not been tested, no accuracy figure exists, and the frozen benchmark kit hasn't been run** (see `bench/results/README.md`).
+> **Status (2026-11-26):** V8 cloud handoff. Frozen kit v1.1.1 passed for all 15 circuits and all 42 reference values with the original ngspice validator, the app's native runner and the browser preview solver. See [benchmark results](bench/results/README.md). Live photo recognition and on-device Android testing are still pending.
 >
-> **Authorship:** Claude (Anthropic) wrote all the code in this repository. **No Kiro session has run yet** (see `KIRO_LOG.md`). `.kiro/` contains Claude-authored drafts. Read **HANDOFF_REPORT_V6.md** first, then `docs/KIRO_EXECUTION_CHECKLIST.md`.
+> **Authorship:** Claude built the existing app and Kiro drafts. Codex added frozen-archive integration and cloud hosting hardening. No Kiro run is recorded in [KIRO_LOG.md](KIRO_LOG.md).
 
 ## Quick start
 ```bash
 npm install                      # sharp, react, tsx, typescript, playwright
-npm test                         # core 110 + recognition 124 + MCP 3 + sim 19 + kit 14 = 270
+npm test                         # unit and integration suites
 REQUIRE_NGSPICE=1 npm test       # same, but fail instead of skipping when ngspice is missing
-npm run build:ui && npm run test:e2e   # browser e2e v2–v6 (140 checks) + a11y audit
-npm run bench:intake -- <kit.zip>      # frozen benchmark kit: verify, freeze, evaluate both engines
+npm run build:ui && npm run test:e2e   # browser end-to-end tests and accessibility audit
+npm run bench:intake -- bench/incoming/Spectral_benchmark_kit_v1.1.1.zip
 cp .env.example .env             # add your key, then:
 npm run server                   # http://127.0.0.1:8787 (serves the app if SPECTRAL_STATIC_FILE is set)
 ```
@@ -20,7 +20,7 @@ Deployment, Docker and limits: `docs/DEPLOYMENT.md`. CI: `.github/workflows/ci.y
 
 ## Package history
 
-This is independent engineering work for Spectral (Kiroween 2026), written by **Claude (Anthropic)**, not by Kiro. It is meant to be integrated into the laptop repo `~/Projects/spectral-staging/` through Kiro. Read **HANDOFF_REPORT_V6.md** first (V1–V5 kept for history), then **docs/RECOGNITION_INTEGRATION.md** and **docs/KIRO_PLAN_V4.md**.
+For Claude’s prior work, see [HANDOFF_REPORT_V8.md](HANDOFF_REPORT_V8.md). The Kiro execution checklist is in `docs/KIRO_EXECUTION_CHECKLIST.md`.
 
 **Live recognition has not been tested** (no API key in the build environment). Everything recognition-related is tested against a local fake of the vision API.
 
@@ -33,7 +33,7 @@ recognition/server       recognition server: Claude vision provider, sharp prepr
 recognition/bench        30-photo benchmark harness (runner, metrics, taps oracle, manifest template)
 recognition/test         114 tests (all against fakes; no live API)
 sim/                     native ngspice runner + engine comparison + 18 tests
-bench-integration/       frozen 15-netlist kit verify/evaluate interface + 7 tests (synthetic kit only)
+bench-integration/       frozen kit intake and dual-engine reference evaluation
 deploy/                  Dockerfile, docker-compose (localhost, hardened), Caddyfile example
 .github/workflows/       CI: tests + native SPICE, browser e2e + a11y, audit + gitleaks, docker smoke
 .kiro/                   steering, 7 specs, 6 hooks, MCP config (Claude drafts; KIRO_LOG.md)

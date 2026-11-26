@@ -21,6 +21,7 @@ coverage/
 
 # --- benchmark run outputs (commit reports deliberately, not by accident) ---
 bench/results/tmp/
+bench/frozen/
 
 # --- temporary / editor / OS ---
 *.log

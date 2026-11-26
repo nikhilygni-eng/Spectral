@@ -41,17 +41,14 @@ For testing Android uploads outside Claude's embedded preview.
 3. Stop the server afterwards. Anyone on that Wi-Fi who knows the passcode can spend.
 
 ## Option E: cloud host, prepared but not deployed (owner approval required)
-Two configurations are ready; neither has been deployed and nothing was bought.
-- **Render:** `deploy/render.yaml` (Docker, free plan, one instance, `autoDeploy: false`). Secrets are `sync: false`, so they are typed into the Render dashboard and never live in the repo.
-- **Google Cloud Run:** `deploy/cloudrun/service.yaml` (`maxScale: 1`, key/passcode/secret read from Secret Manager).
+The checked-in templates use the same Docker image. Select the exact tested commit for the image or branch. The image excludes the frozen benchmark archive and results.
 
-Both need these set on the host: `SPECTRAL_VISION_API_KEY`, `SPECTRAL_ACCESS_PASSCODE` (12+), `SPECTRAL_SESSION_SECRET` (32+), `SPECTRAL_DAILY_CAP`, `SPECTRAL_DAILY_BUDGET_USD` with both `SPECTRAL_PRICE_*_PER_MTOK` values copied from the provider's pricing page, `SPECTRAL_COOKIE_SECURE=1`, `SPECTRAL_TRUST_PROXY=1`. In production the server refuses to start (exit 2) on a short passcode/secret, a budget without prices, or out-of-range limits.
+- **Cloud Run private rehearsal:** Start with `deploy/cloudrun/service.yaml`. It explicitly keeps the Invoker IAM check enabled. Use a dedicated service identity, grant it access to the named secrets it needs, and grant `roles/run.invoker` only to the selected testers. Verify the effective IAM policy has no `allUsers` or `allAuthenticatedUsers` invoker grant, then confirm a request without an identity token is denied. Signed-in testers can use `gcloud run services proxy spectral --region <region>` with their Cloud Run identity.
+- **Render public demo, approval required:** `deploy/render.yaml` describes an internet-facing Docker web service. Automatic deploys are off. The Spectral passcode protects the simulation and vision API routes. Use the tested branch and enter secrets in the Render dashboard only after approval.
 
-Rules that follow from the design:
-- **Exactly one instance.** The daily call count and USD budget are in memory; two instances would each allow the full limit.
-- **Set a spend limit in the provider console too.** A restart (for example a free-tier spin-down) resets the in-memory day, so the console limit is the hard backstop.
-- **Standalone fallback link:** rebuild the UI with `SPECTRAL_STANDALONE_URL=https://<deployed host>/ npm run build` so the "Open in your browser" notice points at the deployment instead of the Claude artifact.
-- The server shuts down cleanly on SIGTERM (in-flight requests finish, then exit 0; forced after 10 s).
+For a rehearsal with the sample and ngspice, omit `SPECTRAL_VISION_API_KEY` and the daily USD budget and pricing variables. Keep the access passcode and session secret for gated API access. When enabling paid recognition, set the server-side vision key, `SPECTRAL_DAILY_CAP`, and `SPECTRAL_DAILY_BUDGET_USD` with both `SPECTRAL_PRICE_*_PER_MTOK` values for the selected model. Set `SPECTRAL_COOKIE_SECURE=1` behind HTTPS. The cloud templates use the connection's peer address for rate limits until the proxy's forwarded-header behavior is verified. This can share a rate limit across clients behind a proxy.
+
+Run one instance. The call count and budget are process-local and reset when the app restarts. Set a provider-console spend limit before adding a live key. Set `SPECTRAL_STANDALONE_URL=https://<deployed host>/` when running `npm run build:ui` to set the standalone fallback link. The server drains in-flight requests on SIGTERM, with a 10-second shutdown deadline.
 
 ## Limits enforced by the server (tested in `recognition/test/*`)
 | Limit | Default | Env |

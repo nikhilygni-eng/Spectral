@@ -295,7 +295,7 @@ export function configFromEnv(e: Record<string, string | undefined>): { cfg: Ser
   const apiKey = e.SPECTRAL_VISION_API_KEY || e.ANTHROPIC_API_KEY || undefined;
   const passcode = e.SPECTRAL_ACCESS_PASSCODE || undefined;
   const secret = e.SPECTRAL_SESSION_SECRET || undefined;
-  if (apiKey && !passcode && !local && e.SPECTRAL_ALLOW_UNAUTHENTICATED !== "1")
+  if (apiKey && !passcode && !local)
     errors.push("A vision key is set and HOST is not localhost, but SPECTRAL_ACCESS_PASSCODE is not set. Anyone reaching this server could spend your API credits. Set a passcode, or bind to 127.0.0.1.");
   if (passcode && production) {
     if (passcode.length < 12) errors.push("In production SPECTRAL_ACCESS_PASSCODE must be at least 12 characters.");
@@ -306,9 +306,10 @@ export function configFromEnv(e: Record<string, string | undefined>): { cfg: Ser
   const budgetUsd = num("SPECTRAL_DAILY_BUDGET_USD"), pin = num("SPECTRAL_PRICE_INPUT_PER_MTOK"), pout = num("SPECTRAL_PRICE_OUTPUT_PER_MTOK");
   let budget: ServerConfig["budget"];
   if (budgetUsd !== undefined) {
-    if (!(budgetUsd > 0)) errors.push("SPECTRAL_DAILY_BUDGET_USD must be a positive number.");
-    if (!(pin! > 0) || !(pout! > 0)) errors.push("SPECTRAL_DAILY_BUDGET_USD needs SPECTRAL_PRICE_INPUT_PER_MTOK and SPECTRAL_PRICE_OUTPUT_PER_MTOK (USD per million tokens, from your provider's price list) to be enforced.");
-    else if (budgetUsd > 0) budget = { dailyUsd: budgetUsd, inputPerMTok: pin!, outputPerMTok: pout! };
+    const validBudget = Number.isFinite(budgetUsd) && budgetUsd > 0;
+    if (!validBudget) errors.push("SPECTRAL_DAILY_BUDGET_USD must be a finite positive number.");
+    if (pin === undefined || pout === undefined || !Number.isFinite(pin) || !Number.isFinite(pout) || pin <= 0 || pout <= 0) errors.push("SPECTRAL_DAILY_BUDGET_USD needs SPECTRAL_PRICE_INPUT_PER_MTOK and SPECTRAL_PRICE_OUTPUT_PER_MTOK (USD per million tokens, from your provider's price list) to be enforced.");
+    else if (validBudget) budget = { dailyUsd: budgetUsd, inputPerMTok: pin, outputPerMTok: pout };
   } else if (apiKey && production) warnings.push("No SPECTRAL_DAILY_BUDGET_USD: spending is bounded only by SPECTRAL_DAILY_CAP calls per day. Also set a spend limit in your provider console.");
   const maxOut = num("SPECTRAL_MAX_OUTPUT_TOKENS");
   if (maxOut !== undefined && (!Number.isInteger(maxOut) || maxOut < 1024 || maxOut > 16000)) errors.push("SPECTRAL_MAX_OUTPUT_TOKENS must be 1024–16000.");
