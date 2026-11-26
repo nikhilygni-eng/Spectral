@@ -40,3 +40,8 @@ prototype/shots-v6/
 prototype/shots-landing/
 prototype/shots-upload/
 prototype/shots-v7/
+
+# --- demo recordings: private CI artifacts only, never in Git ---
+prototype/demo-video/
+*.mp4
+*.webm

@@ -32,7 +32,8 @@
     "test:label-tool": "node bench/label-tool/browser.test.mjs",
     "build:mobile-intake": "bun bench/mobile-intake/build.mjs",
     "test:mobile-intake": "node bench/mobile-intake/verify.test.mjs",
-    "test:demo": "cd prototype && tsx e2e-demo.mts"
+    "test:demo": "cd prototype && tsx e2e-demo.mts",
+    "demo:video": "cd prototype && tsx demo-video.mts demo-video && tsx demo-video-verify.mts demo-video"
   },
   "dependencies": {
     "sharp": "^0.35.4",

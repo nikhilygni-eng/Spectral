@@ -33,6 +33,15 @@ R4 is the one reading the sample marks as uncertain: "1k or 10k (smudged)". Choo
 - **Kiro:** the `.kiro` specs, steering and hooks are Claude-authored drafts, and no Kiro session is recorded ([KIRO_EVIDENCE.md](KIRO_EVIDENCE.md)). Don't describe Kiro as having built or run anything until a logged session exists.
 - **Labels:** keep "sample sketch" and "sample data" visible. Don't use the "Mock:" providers in the demo.
 
+## Recording
+[`prototype/demo-video.mts`](../prototype/demo-video.mts) records this demo from the real app, using Playwright at 1280×720. It burns in short captions, and each one carries a "Built-in sample circuit · no photo read" label. Before each caption appears, the recorder asserts that the app shows exactly what the caption says. The ngspice beat is recorded only when the real Spectral server runs with native ngspice.
+
+[`prototype/demo-video-verify.mts`](../prototype/demo-video-verify.mts) then checks the exported MP4 itself:
+- it is H.264, 1280×720, between 90 and 120 s, and every frame decodes;
+- at each caption's midpoint, OCR reads back the caption, the label, and the caption's key value from the app area.
+
+The [demo-video workflow](../.github/workflows/demo-video.yml) does both with ngspice installed, and saves the MP4, captions (`.srt`), caption log and verification report as a private artifact. The video is never committed. To record locally: `npm run build:ui && npm run demo:video`. That needs ffmpeg and tesseract; without ngspice it records the offline version.
+
 ## Rehearse
 ```sh
 npm run build:ui && npm run test:demo                       # offline desktop + Pixel 7 profile

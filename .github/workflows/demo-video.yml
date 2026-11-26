@@ -1,0 +1,43 @@
+# Records the judge demo from the real app with the Spectral server and native ngspice, verifies the MP4,
+# and saves it as a PRIVATE artifact (this repository is private). Nothing is published or deployed.
+# No photo is read and no vision API is called. The video never enters Git history.
+name: demo-video
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - prototype/demo-video.mts
+      - prototype/demo-video-verify.mts
+      - prototype/demo-bridge.mts
+      - .github/workflows/demo-video.yml
+permissions: { contents: read }
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: oven-sh/setup-bun@v2
+      - run: sudo apt-get update && sudo apt-get install -y ngspice ffmpeg tesseract-ocr
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Build the app
+        run: cd prototype && bun build.mjs
+      - name: Record (real server + native ngspice required)
+        env: { NGSPICE_BIN: /usr/bin/ngspice, REQUIRE_NGSPICE: "1" }
+        run: cd prototype && npx tsx demo-video.mts demo-video
+      - name: Verify the MP4 (plays end to end; captions and app values read back from the frames)
+        run: cd prototype && npx tsx demo-video-verify.mts demo-video
+      - name: Save the verified recording (private artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spectral_Judge_Demo
+          path: |
+            prototype/demo-video/Spectral_Judge_Demo.mp4
+            prototype/demo-video/Spectral_Judge_Demo.srt
+            prototype/demo-video/captions.json
+            prototype/demo-video/verify.json
+          if-no-files-found: error
+          retention-days: 30
