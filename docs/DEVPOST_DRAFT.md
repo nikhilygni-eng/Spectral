@@ -1,6 +1,6 @@
 # Devpost submission draft: Spectral (Kiroween 2026)
 
-**Status: DRAFT. Not submitted.** Prepared by Claude in a cloud session on 2026-11-26 from branch `chatgpt-cloud-handoff` (`6f854d6` and later). The repository, the video and every artifact are still **private**.
+**DRAFT.** The submission is in preparation on `chatgpt-cloud-handoff`. The [demo is public on YouTube](https://www.youtube.com/watch?v=l5lT3MkGdDk). The development repository and CI artifacts are private.
 
 **Rules used (read on 2026-11-26):**
 - the official rules: <https://kiroween.devpost.com/rules>;
@@ -16,12 +16,12 @@
 | Official requirement (paraphrased; see the rules links) | Status | What's needed |
 |---|---|---|
 | A new project, started in the submission period (30 Oct – 4 Dec 2026); other pre-existing work disclosed | **Likely OK.** The first commit is `d05c0d9` on 2026-11-25. | **Owner to confirm** that no Spectral work predates 30 Oct 2026. Disclose the third-party pieces listed in §4. |
-| Build a working app **that uses Kiro** (IDE, CLI, Web or Crew) | **BLOCKER.** No Kiro session has run. The `.kiro/` files are Claude-authored drafts ([KIRO_EVIDENCE.md](KIRO_EVIDENCE.md), [KIRO_LOG.md](../KIRO_LOG.md)). | **Owner:** use Kiro on the laptop for real work, and log it. This also drives the *Technological Implementation* score ("How thoroughly and skillfully does the project use Kiro?"). |
+| Build a working app **that uses Kiro** (IDE, CLI, Web or Crew) | **BLOCKER.** No Kiro session has run. The `.kiro/` files are Claude-authored drafts ([Kiro evidence](KIRO_EVIDENCE.md), [Kiro log](../KIRO_LOG.md)). | Complete substantive project work in an authenticated Kiro session and record the evidence. |
 | `/.kiro` directory at the repo root, not git-ignored | **Present and tracked** (8 steering files, 7 specs, 6 hooks, MCP config) | It must show real Kiro usage; see the row above. |
-| **Public** GitHub repo with all source, assets and instructions | **Not met: the repo is private.** | **Owner decision:** make it public. Before that, decide whether the frozen benchmark archive (`bench/incoming/…zip`, which contains the answer key) and the reference report, which prints the 42 reference values, should be public. |
+| **Public** GitHub repo with all source, assets and instructions | **Pending.** The handoff branch and judge bundle are private. | **Owner decision:** approve a separate public release from the clean-tested judge bundle. |
 | **Open-source license**, detectable in the repo's About section | **Not met: no LICENSE file** | **Owner decision:** choose a license (for example MIT or Apache-2.0) and add a `LICENSE` file. The bundled fonts already carry their OFL texts in `prototype/fonts/`. |
 | **Working app URL**, free and unrestricted for judges until judging ends (29 Jan 2027). Credentials go in the private form field | **Not met.** Nothing is deployed. The earlier Claude artifact preview is shared with its owner only. | **Owner decision.** Options: (a) host the single-file app (`npm run build:ui` → `prototype/dist/index.html`) on GitHub Pages once the repo is public, giving the offline preview solver with no ngspice cross-check; (b) approve a server deployment (Render or Cloud Run configs exist; [DEPLOYMENT.md](DEPLOYMENT.md)) to get the ngspice cross-check. It needs no vision API key. A free tier may sleep. |
-| Demo video **under 3 minutes**, **public on YouTube**, showing the project **on its target device**, with no unlicensed third-party material | **Partly met.** A 102.2 s recording exists ([§5](#5-evidence-and-links)) but is a private artifact. It is a 1280×720 desktop browser recording with no audio. | **Owner:** upload it to YouTube as Public, or record a narrated version. Decide whether "target device" means a phone, because nothing has been recorded on a phone. The current video has no Kiro footage. |
+| Demo video **under 3 minutes**, **public on YouTube**, showing the project **on its target device**, with no unlicensed third-party material | **Public on YouTube.** The [102-second desktop browser demo](https://www.youtube.com/watch?v=l5lT3MkGdDk) is listed on Vexo is Live. | Confirm which devices the entry claims to support. Physical-phone footage and actual Kiro usage are pending. |
 | Text description of features and functionality | **Drafted** (§3) | Owner review. |
 | **Kiro write-up**: how Kiro was used (IDE/CLI/Web/Crew, agents, hooks, specs, steering, MCP, property-based testing, powers) | **Cannot be written truthfully yet** | Write it only from logged Kiro sessions. The §3 template marks the slots. |
 | Category and any bonus categories | Proposed: **Frankenstein** | **Owner decision:** add the Frankenstein **student** prize if eligible. It needs, for each member: LinkedIn, student email, year and degree, and school name. Best Demo needs no extra steps. Blog and Social Blitz need public posts. |
@@ -110,6 +110,10 @@ TypeScript · React · Node.js · ngspice · eecircuit-engine (WebAssembly ngspi
 
 Script and rehearsal: [JUDGE_DEMO.md](JUDGE_DEMO.md); automated by [`prototype/e2e-demo.mts`](../prototype/e2e-demo.mts).
 
+### Demo video
+
+[Public YouTube video](https://www.youtube.com/watch?v=l5lT3MkGdDk)
+
 ### Video description (for YouTube)
 Spectral judge demo, 102 seconds, recorded from the real app with the Spectral server and native ngspice 42. Built-in Wheatstone bridge sample: no photo is read and no vision API is called. Real-photo recognition, physical-phone testing and Kiro usage are pending.
 
@@ -127,13 +131,15 @@ Spectral judge demo, 102 seconds, recorded from the real app with the Spectral s
 ---
 
 ## 5. Evidence and links
-Every link below is in a **private** repository (confirmed via the GitHub API: `private: true`, no license). Today **judges cannot open any of them**. Artifacts need a GitHub sign-in with read access to the repo even when a repo is public, and they expire.
+The YouTube video is public. The GitHub repository and its artifacts are private. The artifacts require sign-in with read access and expire.
 
 | Evidence | Link | Who can open it now | Before judges can use it |
 |---|---|---|---|
-| Demo video (102.2 s MP4, captions, verification report) | [Spectral_Judge_Demo artifact](https://github.com/nikhilygni-eng/Spectral/actions/runs/45821219890/artifacts/15117952799), from [demo-video run 45821219890](https://github.com/nikhilygni-eng/Spectral/actions/runs/45821219890) | Repo members, signed in. **Expires 2026-12-26** (judging ends 2027-01-29) | **Owner approval:** upload to YouTube as Public (required by the rules) |
+| Public demo video (102 seconds) | [Spectral \| Kiroween 2026 Demo](https://www.youtube.com/watch?v=l5lT3MkGdDk) | Public on Vexo is Live | Use this link in the submission form |
+| Source recording and verification report | [Private CI artifact](https://github.com/nikhilygni-eng/Spectral/actions/runs/45821219890/artifacts/15117952799) | Repo members, signed in. Expires 2026-12-26 | Retain as private verification evidence |
 | Simulation reports (42/42) | [bench/results/README.md](../bench/results/README.md), [validator report](../bench/results/native-reference-2026-11-26.md), [app engines](../bench/results/kit-intake-2026-11-26.md) | Repo members | Public repo (owner decision). Note that they print the reference values |
-| Latest passing CI | [run 45822226132](https://github.com/nikhilygni-eng/Spectral/actions/runs/45822226132) (`6f854d6`, 6/6 jobs) | Repo members | Visible to anyone once the repo is public. Logs are kept per the repo's retention settings |
+| Latest passing CI | [Run 45832985710](https://github.com/nikhilygni-eng/Spectral/actions/runs/45832985710) (`528ebf0`, 7/7 jobs) | Repo members | Share separately approved evidence |
+| Clean-tested judge source bundle | [Spectral_Judge_Release](https://github.com/nikhilygni-eng/Spectral/actions/runs/45832985710/artifacts/15122894052) | Repo members, signed in. Expires 2026-12-26 | Use as the candidate for a separately approved public release |
 | Mobile intake ZIP (for collecting photos; not judge-facing) | [Spectral_Mobile_Intake artifact](https://github.com/nikhilygni-eng/Spectral/actions/runs/45822226132/artifacts/15116694974) | Repo members, signed in. Expires 2026-12-26 | Keep private. It's for the owner and drafters |
 | Judge demo script, Kiro evidence, status | [JUDGE_DEMO.md](JUDGE_DEMO.md), [KIRO_EVIDENCE.md](KIRO_EVIDENCE.md), [KIROWEEN_STATUS.md](../KIROWEEN_STATUS.md) | Repo members | Public repo |
 | App URL | *none yet* | — | Owner decision (§1) |
@@ -141,10 +147,10 @@ Every link below is in a **private** repository (confirmed via the GitHub API: `
 ---
 
 ## 6. Decisions and evidence still needed before submission
-1. **Use Kiro for real** (laptop) and log the sessions. Then write the Kiro section from the log. *(blocking)*
-2. **Make the repo public** and **add a LICENSE file** of your choice. First decide whether the frozen kit ZIP, with its answer key, and the reference report should be public. *(blocking)*
+1. **Complete substantive project work in Kiro** and log the session. Then write the Kiro section from the log. *(blocking)*
+2. **Choose an open-source license and approve a public source release.** The clean-tested judge bundle is the release candidate. The private benchmark archive and its answer key are excluded from it. *(blocking)*
 3. **Provide a working app URL** that stays free until 29 Jan 2027: GitHub Pages for the static app, or an approved server deployment for the ngspice cross-check. *(blocking)*
-4. **Publish the demo on YouTube** (Public, under 3 minutes): the existing 102 s recording, or a narrated version. Decide whether the target device must be a phone. *(blocking)*
+4. **Confirm the target devices for the entry.** The [public video](https://www.youtube.com/watch?v=l5lT3MkGdDk) shows the desktop browser flow. Physical-phone footage is pending.
 5. Confirm the project started on or after 30 Oct 2026, and choose bonus categories: student, blog, social.
 6. Optional but strengthening:
    - the real 30-photo recognition benchmark, which needs photos, labels, approval and a key;
