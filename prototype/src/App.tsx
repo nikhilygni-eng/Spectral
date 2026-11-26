@@ -338,7 +338,7 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
     try { bytes = new Uint8Array(await file.arrayBuffer()); }
     catch {
       if (abortRef.current !== ctl) return;
-      setRec({ phase: "error", outcome: { ok: false, provider: prov.label, durationMs: performance.now() - started, error: { code: "INPUT_INVALID", message: "Couldn't read that file from your device. Try another photo, or save it to your gallery first.", retryable: true } } as unknown as RecognitionOutcome });
+      setRec({ phase: "error", outcome: { ok: false, provider: prov.label, durationMs: performance.now() - started, error: { code: "INPUT_INVALID", message: "Couldn't read that file from your device. Try another photo, or save it to your gallery first.", retryable: true } } as unknown as Extract<RecognitionOutcome, { ok: false }> });
       return;
     }
     const out = await recognizeCircuit(prov.make(), { bytes, mime: file.type || "application/octet-stream" }, {
