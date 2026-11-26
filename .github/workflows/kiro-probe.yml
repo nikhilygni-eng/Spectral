@@ -1,0 +1,25 @@
+name: kiro-cli-probe
+# Installs the official Kiro CLI on a GitHub-hosted runner and records its version and help.
+# No sign-in, no credentials, no Kiro requests. Runs only on pushes to this probe branch.
+on:
+  push:
+    branches: [claude/kiro-cli-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Install official Kiro CLI
+        run: curl -fsSL https://cli.kiro.dev/install | bash
+      - name: Version and help
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          set -x
+          which kiro-cli
+          kiro-cli --version
+          kiro-cli --help || true
+          kiro-cli login --help || true
+          kiro-cli chat --help || true
+          kiro-cli whoami || true
