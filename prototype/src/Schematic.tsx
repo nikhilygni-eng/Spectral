@@ -25,6 +25,8 @@ interface Props {
   detections?: { w: number; h: number; boxes: Record<string, [number, number, number, number]>; flagged: Set<string> } | null;
   /** V6: how far probe values can be trusted: cross-checked by ngspice, disputed, or preview only */
   trust?: "verified" | "disputed" | null;
+  /** V7 landing only: pulses travel along the drawn wires while a simulation plays back */
+  signal?: boolean;
 }
 
 const P = (p: Pt) => [p[0] * U, p[1] * U] as const;
@@ -328,6 +330,13 @@ export const Schematic = React.forwardRef<SchematicHandle, Props>(function Schem
           {Object.entries(sample.wires).map(([node, segs]) =>
             segs.map(([a, b], i) => (
               <line key={node + i} className={`ink wire draw${p.problemNodes.has(node) ? " badwire" : ""}${p.probes.some((q) => q.node === node) ? " probed" : ""}`} pathLength={1}
+                x1={a[0] * U} y1={a[1] * U} x2={b[0] * U} y2={b[1] * U} />
+            )),
+          )}
+          {p.signal && Object.entries(sample.wires).map(([node, segs]) =>
+            segs.map(([a, b], i) => (
+              <line key={"s" + node + i} className={`signal sig-${node === "0" ? "gnd" : node}`} pathLength={1} aria-hidden="true"
+                style={{ animationDelay: `${(i * 0.17) % 0.6}s` }}
                 x1={a[0] * U} y1={a[1] * U} x2={b[0] * U} y2={b[1] * U} />
             )),
           )}

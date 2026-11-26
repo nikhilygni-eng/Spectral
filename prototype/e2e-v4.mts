@@ -50,7 +50,7 @@ async function open(url: string, w = 1366, h = 900) {
   const p = await (await b.newContext({ viewport: { width: w, height: h } })).newPage();
   p.on("pageerror", (e) => errs.push(e.message));
   p.on("console", (m) => { if (m.type() === "error" && !/fonts\.g|ERR_TUNNEL|net::ERR|status of (4|5)\d\d/.test(m.text())) errs.push(m.text()); });
-  await p.goto(url); await p.waitForTimeout(900); return p;
+  await p.goto(url + "#/workspace"); /* V6: bare URL is now the landing page */ await p.waitForTimeout(900); return p;
 }
 const txt = async (p: any, sel: string) => (await p.locator(sel).first().innerText()).replace(/\s+/g, " ").trim();
 const upload = async (p: any, prov: string, buf = JPEG) => { await p.selectOption("#provider", prov); await p.setInputFiles("#photo", { name: "photo.jpg", mimeType: "image/jpeg", buffer: buf }); };
@@ -158,7 +158,7 @@ const upload = async (p: any, prov: string, buf = JPEG) => { await p.selectOptio
 // G. phone layout in live mode
 {
   const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage();
-  await p.goto(await server()); await p.waitForTimeout(800);
+  await p.goto((await server()) + "#/workspace"); /* V6: bare URL is now the landing page */ await p.waitForTimeout(800);
   await upload(p, "live"); await p.waitForSelector(".recpanel", { state: "detached", timeout: 15000 });
   check("phone live: no horizontal scroll", (await p.evaluate(() => document.documentElement.scrollWidth)) <= 390);
   await p.screenshot({ path: join(out, "v4-phone-live.png"), fullPage: true });

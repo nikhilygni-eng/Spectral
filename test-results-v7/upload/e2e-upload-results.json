@@ -1,0 +1,241 @@
+{
+  "pass": 47,
+  "total": 47,
+  "results": [
+    {
+      "name": "iPhone 13: 'Upload a photo' is visible and ≥ 44 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "iPhone 13: tapping the button opens the file picker",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "iPhone 13: picker accepts images",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "iPhone 13: progress is shown while it works",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "iPhone 13: result says the photo was received but not read",
+      "ok": true,
+      "detail": "Photo received, but not read. This preview has no recognizer connected, so the mock provider returned the built-in RC sketch. The circuit below is that sample, not your drawing.To read your own drawing, run Spectral with its server and pick Live as the provider.Dismiss"
+    },
+    {
+      "name": "iPhone 13: the user's own photo is shown in the notice",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "iPhone 13: subtitle labels the circuit as a mock result",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "iPhone 13: the photo is not laid under a circuit it doesn't match",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "iPhone 13: notice can be dismissed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "iPhone 13: uploading the same photo again works",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: 'Upload a photo' is visible and ≥ 44 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: tapping the button opens the file picker",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: picker accepts images",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: progress is shown while it works",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: result says the photo was received but not read",
+      "ok": true,
+      "detail": "Photo received, but not read. This preview has no recognizer connected, so the mock provider returned the built-in RC sketch. The circuit below is that sample, not your drawing.To read your own drawing, run Spectral with its server and pick Live as the provider.Dismiss"
+    },
+    {
+      "name": "desktop: the user's own photo is shown in the notice",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: subtitle labels the circuit as a mock result",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: the photo is not laid under a circuit it doesn't match",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: notice can be dismissed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: uploading the same photo again works",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "upload control is a real button (role, name, focusable)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mouse click opens exactly one native file chooser",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "keyboard Enter opens exactly one file chooser",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "keyboard Space opens exactly one file chooser",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Android (Pixel 7 profile): a touch tap opens exactly one file chooser",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Android: a PNG from the picker is received and shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "320px: upload button is ≥ 44 × 44 px and inside the screen",
+      "ok": true,
+      "detail": "{\"x\":37,\"y\":730.5,\"width\":148.890625,\"height\":44}"
+    },
+    {
+      "name": "390px: upload button is ≥ 44 × 44 px and inside the screen",
+      "ok": true,
+      "detail": "{\"x\":37,\"y\":684,\"width\":148.890625,\"height\":44}"
+    },
+    {
+      "name": "cancelling the picker changes nothing and shows no warning",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "unsupported file: clear error, never stuck 'running'",
+      "ok": true,
+      "detail": "{\"running\":false,\"err\":\"Can't use this file\"}"
+    },
+    {
+      "name": "malformed JPEG: finishes (error or mock result), never stuck, button usable",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "without createImageBitmap the photo is still shown (FileReader fallback)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "unreadable file: explained error, running state cleared",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a slow decode of an older photo never replaces the newer one",
+      "ok": true,
+      "detail": "400x900"
+    },
+    {
+      "name": "inside a sandboxed iframe (artifact-viewer-like), a tap still opens the chooser",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "embedded: an 'Open in your browser' way out is offered next to Upload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "blocked picker is detected and explained (no more silent nothing)",
+      "ok": true,
+      "detail": "No file picker opened. The app showing this page may not allow choosing files here. You can still continue:Open in your "
+    },
+    {
+      "name": "blocked picker: offers Open in your browser, the sample, and manual entry",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "blocked picker: 'Enter parts by hand' opens the parts list",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "top level: no 'open in browser' hint (already standalone)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a picker that delivers a file never shows the warning",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "static preview: the hint says photos are shown, not read",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "server with recognition: Live is selected automatically",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "server mode: the photo is read live (fake vision API), not replaced by a mock",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "locked server: Live selected and the passcode form is shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a provider the user picks is never overridden",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

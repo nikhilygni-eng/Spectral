@@ -1,0 +1,29 @@
+# Authored by Claude (V8). Runs the ORIGINAL frozen benchmark kit when it arrives on a branch.
+# No vision calls and no secrets: the frozen kit scores simulation/grading, not photo recognition.
+name: frozen-kit
+on:
+  push:
+    paths: ["bench/incoming/*.zip"]
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  intake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update && sudo apt-get install -y ngspice
+      - run: npm install --no-audit --no-fund
+      - name: Intake every ZIP in bench/incoming (SHA-256 checked against the owner's value)
+        env: { NGSPICE_BIN: /usr/bin/ngspice }
+        run: |
+          shopt -s nullglob; zips=(bench/incoming/*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then echo "No kit ZIP in bench/incoming yet. Nothing to run."; exit 0; fi
+          for z in "${zips[@]}"; do
+            npm run bench:intake -- "$z" --sha256 97f5e87757895acb3c4ed79bb43402cc163c6d6a8214fed6b23c1d09fc57328a
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: frozen-kit-results, path: bench/results, if-no-files-found: ignore }
