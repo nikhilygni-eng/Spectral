@@ -21,6 +21,18 @@ Add `--json` to get a machine-readable result with hashes and oriented dimension
 
 The preflight makes zero network or vision calls. It produces an input check, while the pinned model, prompt, scoring, and device checks belong to the live evaluation. The older `bench:kit` and `recognition-benchmark` workflow use the separate two-tap trial protocol.
 
+## Import a recorded test run
+
+Keep capture data and run output inside ignored directories such as `bench/results/tmp/`. Put `capture.json` and a `raw/` folder in the capture directory. The index has `split: "test"`, `profile: "laptop_wifi"`, the exact recorded `model` identifier, the frozen `prompt_sha256` and `schema_sha256`, and a `photos` array.
+
+Provide one row for each of the 20 test photos. Record `photo_id`, the original JPEG's `photo_sha256`, `started_ms`, `completed_ms`, and `response_sha256`. Use the same monotonic clock for both timestamps. A successful read supplies the exact response bytes at `raw/<photo_id>.json` and their SHA-256. A failed read uses `null` for both `completed_ms` and `response_sha256`.
+
+```sh
+npm run bench:import-capture:v111 -- bench/frozen-photos bench/results/tmp/capture bench/results/tmp/v111-run
+```
+
+The importer verifies the frozen photo, prompt, and schema hashes, checks each captured response against the archived v2 schema, and writes `saved-run.json`, `timings.json` bound to its exact bytes, and the original successful replies under `raw/`. The published run uses a new output directory. Feed the generated JSON files into the scorers below. Verdict scoring also requires the evaluator's recorded verdict ledger.
+
 ## Score saved v2 answers offline
 
 Use the same input directory and a saved test-run JSON file with:

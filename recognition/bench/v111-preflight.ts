@@ -62,7 +62,7 @@ print(json.dumps(dict(photos=manifest["photos"], circuits=circuits)))
   return { photos: data.photos, labels };
 }
 
-function readInput(root: string, file: string, maxBytes: number): Buffer {
+export function readInput(root: string, file: string, maxBytes = Infinity): Buffer {
   const path = realpathSync(join(root, file));
   const rel = relative(root, path);
   if (isAbsolute(rel) || rel.split(/[\\/]/)[0] === "..") throw new Error("path escapes the inputs directory");

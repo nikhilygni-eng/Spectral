@@ -2,36 +2,26 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import Ajv2020 from "ajv/dist/2020.js";
-import type { AnySchema } from "ajv";
 import { percentile } from "./metrics.ts";
 import { ORIGINAL_ARCHIVE, readV111Archive } from "./v111-preflight.ts";
-import { loadV111Replay, rateMetric, record, renderMetric, writeReplayReport } from "./v111-replay.ts";
+import { frozenV111Schema } from "./v111-schema.ts";
+import { loadV111Replay, rateMetric, readV111Timing, record, renderMetric, writeReplayReport } from "./v111-replay.ts";
 
 interface FrozenTiming {
   speed: string;
   definition: string;
   photoIds: string[];
-  schema: AnySchema;
-  schemaSha256: string;
 }
 
 function frozenTiming(): FrozenTiming {
   return readV111Archive<FrozenTiming>(ORIGINAL_ARCHIVE, `
 manifest = json.loads(kit.read("manifest.json"))
-schema = kit.read("kiro/recognition_schema.json")
 print(json.dumps({
     "speed": manifest["thresholds_test_set"]["speed"],
     "definition": manifest["speed_definition"],
     "photoIds": [p["photo_id"] for p in manifest["photos"]],
-    "schema": json.loads(schema),
-    "schemaSha256": hashlib.sha256(schema).hexdigest(),
 }))
 `);
-}
-
-function milliseconds(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
 function readDurations(input: unknown, ids: Iterable<string>, name: string) {
@@ -43,9 +33,7 @@ function readDurations(input: unknown, ids: Iterable<string>, name: string) {
       throw new Error(`${name}: invalid identifiers for timing row ${i + 1}.`);
     const id = row.photo_id;
     if (!allowed.has(id) || elapsed.has(id)) throw new Error(`${name}: unknown or duplicate photo ${id}.`);
-    const { started_ms: start, completed_ms: end } = row;
-    if (!milliseconds(start) || (end !== null && (!milliseconds(end) || end < start)))
-      throw new Error(`${name}/${id}: timestamps must be nonnegative, finite and in order, or completed_ms can be null.`);
+    const { started_ms: start, completed_ms: end } = readV111Timing(row, `${name}/${id}`);
     elapsed.set(id, end === null ? null : end - start);
   }
   return elapsed;
@@ -77,17 +65,14 @@ export async function auditV111Latency(inputs: string, predictions: Buffer, timi
   const desktop = readDurations(packet.measurements, outputs.keys(), "Laptop Wi-Fi");
   const missing = [...outputs.keys()].filter(id => !desktop.has(id));
   if (missing.length) throw new Error(`Timing packet is incomplete. Missing: ${missing.join(", ")}.`);
-  const validate = new Ajv2020({ strict: true }).compile(frozen.schema);
+  const schema = frozenV111Schema();
   const photos = [...outputs].map(([id, output]) => {
     const elapsedMs = desktop.get(id)!;
     if ((output === null) !== (elapsedMs === null))
       throw new Error(`${id}: completed_ms must agree with whether a recognition output was saved.`);
     if (elapsedMs === null) return { id, elapsedMs, status: "failed" as const };
-    if (!validate(output)) {
-      const error = validate.errors?.[0];
-      const detail = error ? `${error.instancePath || "/"} ${error.message}` : "Schema validation failed.";
-      return { id, elapsedMs, status: "invalid-v2" as const, detail };
-    }
+    const detail = schema.invalidDetail(output);
+    if (detail) return { id, elapsedMs, status: "invalid-v2" as const, detail };
     return { id, elapsedMs, status: elapsedMs <= limitMs ? "within-limit" as const : "slow" as const };
   });
   const completed = photos.flatMap(p => p.status === "within-limit" || p.status === "slow" ? [p.elapsedMs!] : []);
@@ -109,7 +94,7 @@ export async function auditV111Latency(inputs: string, predictions: Buffer, timi
     scope: "Frozen v1.1.1 audit of recorded recognition latency",
     ...provenance,
     timingsSha256: createHash("sha256").update(timingEvidence).digest("hex"),
-    schemaSha256: frozen.schemaSha256,
+    schemaSha256: schema.sha256,
     limitMs,
     speed: rateMetric(onTime, photos.length, Number(gate[1]) / photos.length),
     completed: completed.length,

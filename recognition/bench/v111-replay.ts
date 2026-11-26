@@ -6,20 +6,39 @@ import { checkV111Inputs, ORIGINAL_ARCHIVE, readV111Archive } from "./v111-prefl
 export const record = (input: unknown): input is Record<string, unknown> =>
   typeof input === "object" && input !== null && !Array.isArray(input);
 
-export async function loadV111Replay(inputs: string, predictions: Buffer) {
-  const saved = JSON.parse(predictions.toString("utf8")) as unknown;
-  if (!record(saved) || saved.split !== "test" || typeof saved.model !== "string" || !saved.model.trim() || !Array.isArray(saved.photos))
-    throw new Error("Expected a saved test run with a model identifier and photos array.");
+export async function loadV111TestInputs(inputs: string) {
   const { report, boxes } = await checkV111Inputs(inputs);
   if (!report.inputsValid) throw new Error(`Frozen inputs did not pass preflight:\n${report.problems.join("\n")}`);
 
   const promptSha256 = readV111Archive<string>(ORIGINAL_ARCHIVE, `
 print(json.dumps(hashlib.sha256(kit.read("kiro/recognition_prompt_v2.md")).hexdigest()))
 `);
+  const photoHashes = new Map(report.photos.filter(p => p.split === "test").map(p => [p.id, p.sha256]));
+  return {
+    photoHashes, boxes, promptSha256,
+    archiveSha256: report.archiveSha256, labelsSha256: report.answerBoxes.sha256,
+  };
+}
+
+function milliseconds(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+export function readV111Timing(row: Record<string, unknown>, label: string) {
+  const { started_ms: start, completed_ms: end } = row;
+  if (!milliseconds(start) || (end !== null && (!milliseconds(end) || end < start)))
+    throw new Error(`${label}: timestamps must be nonnegative, finite and in order, or completed_ms can be null.`);
+  return { started_ms: start, completed_ms: end };
+}
+
+export async function loadV111Replay(inputs: string, predictions: Buffer) {
+  const saved = JSON.parse(predictions.toString("utf8")) as unknown;
+  if (!record(saved) || saved.split !== "test" || typeof saved.model !== "string" || !saved.model.trim() || !Array.isArray(saved.photos))
+    throw new Error("Expected a saved test run with a model identifier and photos array.");
+  const { photoHashes, boxes, promptSha256, archiveSha256, labelsSha256 } = await loadV111TestInputs(inputs);
   if (saved.prompt_sha256 !== promptSha256)
     throw new Error("Saved prompt SHA-256 differs from the frozen v1.1.1 recognition prompt.");
 
-  const photoHashes = new Map(report.photos.filter(p => p.split === "test").map(p => [p.id, p.sha256]));
   const outputs = new Map<string, Record<string, unknown> | null>();
   for (const row of saved.photos as unknown[]) {
     if (!record(row) || typeof row.photo_id !== "string" || !photoHashes.has(row.photo_id) || outputs.has(row.photo_id))
@@ -38,7 +57,7 @@ print(json.dumps(hashlib.sha256(kit.read("kiro/recognition_prompt_v2.md")).hexdi
     provenance: {
       model: saved.model, promptSha256,
       predictionsSha256: createHash("sha256").update(predictions).digest("hex"),
-      archiveSha256: report.archiveSha256, labelsSha256: report.answerBoxes.sha256,
+      archiveSha256, labelsSha256,
     },
   };
 }

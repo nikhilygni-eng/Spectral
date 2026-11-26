@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -12,6 +12,8 @@ import { scoreV111Answers } from "../bench/v111-answer-score.ts";
 import { scoreV111Circuits } from "../bench/v111-circuit-score.ts";
 import { auditV111Verdicts } from "../bench/v111-verdict-audit.ts";
 import { auditV111Latency } from "../bench/v111-latency-audit.ts";
+import { importV111Capture } from "../bench/v111-import-capture.ts";
+import { frozenV111Schema } from "../bench/v111-schema.ts";
 
 interface FixtureAnswer {
   question_id: string | null;
@@ -190,6 +192,72 @@ print(json.dumps({"prompt_sha256": hashlib.sha256(prompt).hexdigest(), "photos":
     failedRow.completed_ms = null;
     packet.measurements.pop();
     await assert.rejects(evaluate(), /Timing packet is incomplete/);
+  });
+
+  await t.test("offline import preserves bytes and feeds the frozen scorers", async () => {
+    const captureDir = join(dir, "captured");
+    mkdirSync(join(captureDir, "raw"), { recursive: true });
+    const hash = (input: Buffer) => createHash("sha256").update(input).digest("hex");
+    const replay = structuredClone(saved);
+    const photos = replay.photos.map(({ photo_id, photo_sha256, output }, i) => {
+      if (!output || i === 1) return {
+        photo_id, photo_sha256, started_ms: 10, completed_ms: null, response_sha256: null,
+      };
+      for (const a of output.answers) a.unit = a.unit.replace("µ", "u");
+      const bytes = Buffer.from(JSON.stringify(output) + "\n");
+      writeFileSync(join(captureDir, "raw", `${photo_id}.json`), bytes);
+      return { photo_id, photo_sha256, started_ms: 10, completed_ms: 1010, response_sha256: hash(bytes) };
+    });
+    const capture = {
+      split: "test", profile: "laptop_wifi", model: replay.model,
+      prompt_sha256: replay.prompt_sha256, schema_sha256: frozenV111Schema().sha256, photos: [...photos].reverse(),
+    };
+    const index = join(captureDir, "capture.json");
+    const save = () => writeFileSync(index, JSON.stringify(capture));
+    save();
+
+    const good = join(dir, "imported");
+    const cli = fileURLToPath(new URL("../bench/v111-import-capture.ts", import.meta.url));
+    const result = spawnSync(process.execPath, ["--import", "tsx", cli, dir, captureDir, good], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Imported 19\/20/);
+    assert.equal(readdirSync(join(good, "raw")).length, 19);
+    const responses = readFileSync(join(good, "saved-run.json"));
+    const timings = readFileSync(join(good, "timings.json"));
+    assert.equal(JSON.parse(timings.toString()).predictions_sha256, hash(responses));
+    const snapshotPhotos = JSON.parse(responses.toString()).photos;
+    assert.equal(snapshotPhotos[0].response_sha256, photos[0].response_sha256);
+    assert.equal(snapshotPhotos[1].response_sha256, null);
+    assert.deepEqual(
+      readFileSync(join(good, "raw", "T01_A.json")),
+      readFileSync(join(captureDir, "raw", "T01_A.json")));
+    const [answers, circuits, latency] = await Promise.all([
+      scoreV111Answers(dir, responses),
+      scoreV111Circuits(dir, responses),
+      auditV111Latency(dir, responses, timings),
+    ]);
+    assert.equal(answers.answerReading.total, 54);
+    assert.equal(circuits.typedCircuit.successes, 19);
+    assert.deepEqual([latency.speed.successes, latency.speed.total], [19, 20]);
+    await assert.rejects(importV111Capture(dir, captureDir, good), /Run directory already exists/);
+    assert.deepEqual(readFileSync(join(good, "saved-run.json")), responses);
+
+    const bad = join(dir, "invalid-import");
+    const first = photos[0];
+    const filename = join(captureDir, "raw", `${first.photo_id}.json`);
+    const malformed = Buffer.from('{"schema_version":"2","answers":[]}');
+    writeFileSync(filename, malformed);
+    await assert.rejects(importV111Capture(dir, captureDir, bad), /raw response SHA-256 differs/);
+    first.response_sha256 = hash(malformed);
+    save();
+    await assert.rejects(importV111Capture(dir, captureDir, bad), /completed response failed the frozen v2 schema/);
+    assert.equal(existsSync(bad), false);
+    const outside = join(dir, "outside-response.json");
+    writeFileSync(outside, malformed);
+    rmSync(filename);
+    symlinkSync(outside, filename);
+    await assert.rejects(importV111Capture(dir, captureDir, bad), /escapes the inputs directory/);
+    assert.equal(existsSync(bad), false);
   });
 
   const evaluate = () => scoreV111Answers(dir, Buffer.from(JSON.stringify(saved)));

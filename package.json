@@ -24,7 +24,8 @@
     "bench:score-answers:v111": "node --import tsx recognition/bench/v111-answer-score.ts",
     "bench:score-circuits:v111": "node --import tsx recognition/bench/v111-circuit-score.ts",
     "bench:audit-verdicts:v111": "node --import tsx recognition/bench/v111-verdict-audit.ts",
-    "bench:audit-latency:v111": "node --import tsx recognition/bench/v111-latency-audit.ts"
+    "bench:audit-latency:v111": "node --import tsx recognition/bench/v111-latency-audit.ts",
+    "bench:import-capture:v111": "node --import tsx recognition/bench/v111-import-capture.ts"
   },
   "dependencies": {
     "sharp": "^0.35.4",
