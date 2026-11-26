@@ -28,6 +28,10 @@ Add `--json` to get a machine-readable result with hashes and oriented dimension
 
 The preflight makes zero network or vision calls. It produces an input check, while the pinned model, prompt, scoring, and device checks belong to the live evaluation. The older `bench:kit` and `recognition-benchmark` workflow use the separate two-tap trial protocol.
 
+## Mobile intake package
+
+`npm run build:mobile-intake` builds `bench/mobile-intake/dist/Spectral_Mobile_Intake.zip`. It holds the official print PDFs and `INSTRUCTIONS.md`, byte-identical to the frozen kit. It also holds a 30-photo checklist from the manifest (10 development, 20 test), the blank `label-template` output (54 null boxes), the offline labeller, a phone guide (`START_HERE.txt`), and `SHA256SUMS.txt`. It contains no `ground_truth/` file, credential or photo. `npm run test:mobile-intake` verifies the ZIP independently: it opens, its kit bytes and tool outputs match, those exclusions hold, and the build is reproducible. CI uploads the verified files as the private `Spectral_Mobile_Intake` artifact.
+
 ## Check readiness before approving live calls
 
 ```sh

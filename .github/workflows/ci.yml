@@ -57,6 +57,15 @@ jobs:
           path: bench/label-tool/dist/Spectral_Answer_Box_Labeller.html
           if-no-files-found: error
           retention-days: 14
+      - name: Build and verify Spectral_Mobile_Intake.zip (kit bytes, template, checklist, exclusions)
+        run: npm run build:mobile-intake && npm run test:mobile-intake
+      - name: Save the verified mobile intake (GitHub downloads it as Spectral_Mobile_Intake.zip)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spectral_Mobile_Intake
+          path: bench/mobile-intake/dist/Spectral_Mobile_Intake/
+          if-no-files-found: error
+          retention-days: 30
       - name: Build single-file UI
         run: cd prototype && bun build.mjs
       - name: e2e v2/v3/v4/v5 + a11y audit (vision API is a local fake; no key used)
