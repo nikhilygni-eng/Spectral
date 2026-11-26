@@ -73,7 +73,7 @@ function doubtsOf(sample: Sample, comps: PlacedComponent[]): Doubt[] {
   }).sort((a, b) => b.impact - a.impact);
 }
 
-export function App() {
+export function App({ initialSample }: { initialSample?: string } = {}) {
   const [sampleKey, setSampleKey] = useState(SAMPLES[0].key);
   const sample = SAMPLES.find((s) => s.key === sampleKey)!;
   const [comps, setComps] = useState<PlacedComponent[]>(() => clone(SAMPLES[0]));
@@ -142,6 +142,9 @@ export function App() {
     setProbes(DEFAULT_PROBES[key].map((n, i) => ({ node: n, color: PROBE_COLORS[i] })));
     setAnswer(""); setBornKey((k) => k + 1); setCursor(0);
   };
+  // V6 landing: #/workspace/sample/<key> opens that sample (RC is already the default)
+  useEffect(() => { if (initialSample && initialSample !== sampleKey && SAMPLES.some((x) => x.key === initialSample)) loadSample(initialSample); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
 
   const edit = useCallback((id: string, patch: Partial<PlacedComponent>, countsAsTap = true) => {
     setHistory((h) => [...h.slice(-30), comps]);
@@ -376,10 +379,10 @@ export function App() {
   return (
     <div className="app">
       <header className="top">
-        <div className="brand">
+        <a className="brand" href="#/" aria-label="Spectral home">
           <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M6 26V13a10 10 0 0 1 20 0v13l-3.3-2.4-3.4 2.4-3.3-2.4-3.3 2.4-3.4-2.4Z" className="logo" /><circle cx="12.5" cy="13" r="1.8" className="logoeye" /><circle cx="19.5" cy="13" r="1.8" className="logoeye" /></svg>
           <span className="word">Spectral</span>
-        </div>
+        </a>
         <ol className="steps" aria-label="Progress">
           {steps.map((s, i) => (
             <li key={s} className={i + 1 < stage ? "done" : i + 1 === stage ? "now" : ""} aria-current={i + 1 === stage ? "step" : undefined}>
@@ -403,7 +406,7 @@ export function App() {
         <section className="canvas" aria-label="Circuit canvas">
           <div className="canvasbar">
             <div className="titleblock">
-              <h1>{source === "live" ? "Your circuit" : sample.title}</h1>
+              <h1 tabIndex={-1}>{source === "live" ? "Your circuit" : sample.title}</h1>
               <p className="muted">{source === "live" ? "Live reading of your photo" : sample.course} · {comps.length} parts · {flagged.length ? `${flagged.length} to confirm` : "all confirmed"}</p>
             </div>
             <div className="seg" role="radiogroup" aria-label="Layer">

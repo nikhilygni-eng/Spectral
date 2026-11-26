@@ -10,7 +10,7 @@ const report = { names: [], unreachable: [], noFocusRing: [], targetsUnder24: []
 
 async function page(w, h, touch = false) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
-  const p = await ctx.newPage(); await p.goto(url); await p.waitForTimeout(1000); return p;
+  const p = await ctx.newPage(); await p.goto(url + "#/workspace"); /* V6: bare URL is now the landing page */ await p.waitForTimeout(1000); return p;
 }
 const INTERACTIVE = "button, input, select, textarea, a[href], [role=button], [role=slider], [role=tab], [role=radio], [tabindex='0']";
 

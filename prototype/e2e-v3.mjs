@@ -15,7 +15,7 @@ async function open(w, h, opts = {}) {
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errs.push(`${w}px: ${e.message}`));
   p.on("console", (m) => { if (m.type() === "error" && !/ERR_TUNNEL|ERR_INTERNET_DISCONNECTED|fonts\.g|net::ERR/.test(m.text())) errs.push(`${w}px console: ${m.text()}`); });
-  await p.goto(url); await p.waitForTimeout(1200);
+  await p.goto(url + "#/workspace"); /* V6: bare URL is now the landing page */ await p.waitForTimeout(1200);
   return p;
 }
 const txt = async (p, sel) => (await p.locator(sel).first().innerText()).replace(/\s+/g, " ").trim();

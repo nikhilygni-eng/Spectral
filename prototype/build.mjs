@@ -8,7 +8,7 @@ const js = await out.outputs[0].text();
 const css = readFileSync("./src/styles.css", "utf8");
 const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Spectral workspace prototype</title>
+<title>Spectral: bring your circuits to life</title><meta name="description" content="Turn a hand-drawn circuit into an editable schematic, explore its signals, and verify your answers with SPICE.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Caveat:wght@500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>${css}</style></head>

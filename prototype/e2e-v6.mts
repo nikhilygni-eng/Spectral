@@ -39,7 +39,7 @@ async function open(url: string, w = 1366, h = 900, reduced = false): Promise<Pa
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errs.push(e.message));
   p.on("console", (m) => { if (m.type() === "error" && !/fonts\.g|ERR_TUNNEL|net::ERR|status of (4|5)\d\d/.test(m.text())) errs.push(m.text()); });
-  await p.goto(url); await p.waitForFunction(() => /ngspice|server|engine/i.test(document.querySelector(".engine")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
+  await p.goto(url + "#/workspace"); /* V6: bare URL is now the landing page */ await p.waitForFunction(() => /ngspice|server|engine/i.test(document.querySelector(".engine")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
   await p.waitForTimeout(300); return p;
 }
 const txt = async (p: Page, sel: string) => ((await p.locator(sel).first().textContent({ timeout: 3000 }).catch(() => "")) ?? "").replace(/\s+/g, " ").trim();
