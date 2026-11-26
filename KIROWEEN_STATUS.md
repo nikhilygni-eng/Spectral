@@ -4,10 +4,11 @@
 **Deadline:** 2026-12-04 14:00 PT (2026-12-05 03:30 IST).
 
 ## Links
-- **Latest passing CI:** [run 45821219622](https://github.com/nikhilygni-eng/Spectral/actions/runs/45821219622) on `32e706b` (the demo recorder); all 6 jobs passed.
+- **Latest passing CI:** [run 45822226132](https://github.com/nikhilygni-eng/Spectral/actions/runs/45822226132) on `6f854d6`; all 6 jobs passed. [All runs on this branch](https://github.com/nikhilygni-eng/Spectral/actions?query=branch%3Achatgpt-cloud-handoff).
 - **Judge demo recording (private, sign-in required, expires 2026-12-26):** [Spectral_Judge_Demo](https://github.com/nikhilygni-eng/Spectral/actions/runs/45821219890/artifacts/15117952799). It downloads as a zip holding `Spectral_Judge_Demo.mp4` (102.2 s, H.264 1280×720), the `.srt` captions, the caption log and `verify.json`. It was recorded and verified by [demo-video run 45821219890](https://github.com/nikhilygni-eng/Spectral/actions/runs/45821219890) on `32e706b`. [All runs on this branch](https://github.com/nikhilygni-eng/Spectral/actions?query=branch%3Achatgpt-cloud-handoff).
-- **Mobile intake ZIP (private, sign-in required, expires 2026-12-26):** [Spectral_Mobile_Intake](https://github.com/nikhilygni-eng/Spectral/actions/runs/45814558980/artifacts/15113584761). It was verified in that run; its ZIP SHA-256 `998d0216…f290f` matches the earlier builds.
+- **Mobile intake ZIP (private, sign-in required, expires 2026-12-26):** [Spectral_Mobile_Intake](https://github.com/nikhilygni-eng/Spectral/actions/runs/45822226132/artifacts/15116694974). It was verified in that run; its ZIP SHA-256 `998d0216…f290f` matches the earlier builds.
 - **Judge demo script and rehearsal:** [docs/JUDGE_DEMO.md](docs/JUDGE_DEMO.md), automated by [prototype/e2e-demo.mts](prototype/e2e-demo.mts).
+- **Devpost submission draft (not submitted):** [docs/DEVPOST_DRAFT.md](docs/DEVPOST_DRAFT.md). It covers the official requirements check (rules read 2026-11-26), copy-ready fields, link access and the decisions still needed.
 - **Kiro evidence review and configuration checks:** [docs/KIRO_EVIDENCE.md](docs/KIRO_EVIDENCE.md).
 
 ## Status
@@ -25,9 +26,11 @@
 | **Physical-phone results** (labeller, simulator check, upload) | **PENDING**: tested only in browser profiles (desktop Chromium, emulated Pixel 7) | [label tool test](bench/label-tool/browser.test.mjs), [phone check](bench/RECOGNITION_V111.md#run-the-phone-simulator-check) |
 | **Kiro** | **No Kiro session recorded** (no Kiro was available in the cloud session). `.kiro/` holds Claude-authored drafts: 8 steering files, 7 specs, 6 hooks, 1 MCP config. The frozen-kit guard hook and MCP config now target the real v1.1.1 archive and pinned SHA-256. Both were checked outside Kiro: the guard accepts the official archive and rejects a modified copy, and the MCP server verifies 37/37 files. | [docs/KIRO_EVIDENCE.md](docs/KIRO_EVIDENCE.md#frozen-kit-guard-and-mcp-fixed-and-checked-2026-11-26), [KIRO_LOG.md](KIRO_LOG.md) |
 | Security and hosting | Passcode sessions, rate, concurrency and daily-cap limits, USD budget, hardened container; npm audit and gitleaks run in CI | CI; [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+| Devpost submission | **Draft ready, not submitted.** Four official requirements are unmet, and each needs an owner decision: real Kiro usage, a public repo with a LICENSE file, a free working app URL, and a public YouTube video. | [docs/DEVPOST_DRAFT.md](docs/DEVPOST_DRAFT.md#6-decisions-and-evidence-still-needed-before-submission) |
 | Public deployment, Devpost submission, publishing the demo video | **NOT DONE on purpose**: need the owner. The recording exists only as a private CI artifact. | — |
 
 ## Before submission
+See [docs/DEVPOST_DRAFT.md §6](docs/DEVPOST_DRAFT.md#6-decisions-and-evidence-still-needed-before-submission) for the full list, mapped to the official rules.
 1. Run Kiro on the laptop and log real sessions ([checklist](docs/KIRO_EXECUTION_CHECKLIST.md)).
 2. Collect the 30 photos and label the 54 boxes with the mobile intake kit. Record physical-phone results.
 3. With approval: run the API smoke test, then the 20-photo test capture and the offline scorers.
