@@ -45,6 +45,25 @@ The CI job **"judge release bundle"** in [ci.yml](../.github/workflows/ci.yml) d
   - its `server` script runs `serve.mjs`, which removes `SPECTRAL_VISION_API_KEY` and `ANTHROPIC_API_KEY` from the environment;
   - the copied `build.mjs` drops the default link to the owner's private preview.
 
+## Checks that ran in CI
+[Run 45832025561](https://github.com/nikhilygni-eng/Spectral/actions/runs/45832025561) on `eafa088`: all 7 jobs passed. The judge-release job ran these from a clean unpack of the 100-file bundle.
+
+| Check | Result |
+|---|---|
+| Bundle audit, plus negative tests | Verified; 11/11 planted items caught |
+| `npm install`, then `build:ui`, `test:core`, `test:sim`, `test:demo` (ngspice required) | 23 packages; core 110/110; sim 19/19, 0 skipped; Wheatstone demo 33/33 |
+| `.kiro` hook `core-and-sim-tests` (executed) | PASS: 110/110 and 19/19, 0 skipped |
+| `.kiro` hook `ui-checks` (executed) | PASS: Wheatstone demo **33/33** again, including ngspice 42 agreement |
+| `.kiro` hook `secret-scan` (executed) | PASS |
+| `.kiro` hook `frozen-kit-guard` (optional, disabled; executed) | Skipped with instructions: the private kit is absent |
+| `.kiro` hook `evidence-log-on-stop` | Not runnable outside Kiro (agent prompt) |
+| MCP `spectral-bench` (disabled; handshake) | Started; `bench_verify`: archive not found, as expected |
+| Optional kit path (kit copied in for the test only) | `VERIFIED`; MCP verified 37/37 files; a modified copy was rejected |
+| Server smoke, with dummy vision keys in the shell | Recognition off (`NOT_CONFIGURED`); `/api/simulate` agrees with ngspice; no key in the log |
+| License inventory | 23 packages, 12 production. Flagged: libvips (LGPL-3.0-or-later, via sharp) |
+
+These checks run the configured commands with Node and npm. **They are not a Kiro session, and no Kiro session has run.** The report is the private `Spectral_Judge_Release_Kiro_Config_Check` artifact.
+
 ## Needs the owner's approval
 1. **Project license.** There is no LICENSE file, and the bundle says `UNLICENSED`. The rules need an open-source license detectable on the public repo. Note that `core/`, `sim/` and `recognition/` `package.json` already declare `"license": "MIT"`. Claude wrote that earlier, without approval. Confirm MIT for the whole project or choose another, and add a LICENSE file. The bundle doesn't ship those `package.json` files.
 2. **Hosting / app URL.** Nothing is deployed. Options:
