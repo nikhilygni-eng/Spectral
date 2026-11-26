@@ -21,6 +21,20 @@ Add `--json` to get a machine-readable result with hashes and oriented dimension
 
 The preflight makes zero network or vision calls. It produces an input check, while the pinned model, prompt, scoring, and device checks belong to the live evaluation. The older `bench:kit` and `recognition-benchmark` workflow use the separate two-tap trial protocol.
 
+## Record a test run (capture runner)
+
+`recognition/bench/v111-capture.ts` reads the 20 test photos in manifest order and writes the capture directory that the importer expects. It writes `capture.json`, the exact bytes of each schema-valid reply at `raw/<photo_id>.json`, a per-attempt log in `attempts.json`, and rejected replies under `rejected/` for audit.
+
+- **Input isolation.** The provider receives only the original JPEG bytes, the frozen `kiro/recognition_prompt_v2.md` and the frozen `kiro/recognition_schema.json`. The runner and its imports (`v111-model-inputs.ts`, `v111-fixture-provider.ts`) have no import path to the preflight, replay or scorer modules. Its archive read takes only the manifest photo list, the prompt and the schema. A test checks the import graph and shows the runner works on a folder that holds photos only.
+- **Frozen rules.** Temperature 0 and a pinned model. A reply that reports another model aborts the run, and nothing is written. Each reply is validated against the v2 schema. A failed attempt is retried once; this covers an invalid reply, a provider error, or a timeout (60 s by default). A second failure is recorded with `completed_ms` and `response_sha256` set to `null`, and the photo stays in the 20.
+- **Timing.** Both timestamps come from one monotonic clock (`performance.now()`). They run from the first request to the schema-valid reply, including any retry.
+- **Offline fixtures.** The CLI runs only the fixture provider, so it makes no vision calls. A fixture reply is a file named `<photo_sha256>.<attempt>.json`; a file named `<photo_sha256>.<attempt>.error` simulates a provider error. Fixture runs must use a model ID starting with `synthetic-fixture`. They are marked `"synthetic": true` with a notice, and that model ID carries the label into every report. A live run needs a provider passed to `runV111Capture()`. None is wired into the CLI.
+
+```sh
+npm run bench:capture:v111 -- bench/frozen-photos bench/results/tmp/capture --fixtures bench/results/tmp/fixtures
+npm run bench:import-capture:v111 -- bench/frozen-photos bench/results/tmp/capture bench/results/tmp/v111-run
+```
+
 ## Import a recorded test run
 
 Keep capture data and run output inside ignored directories such as `bench/results/tmp/`. Put `capture.json` and a `raw/` folder in the capture directory. The index has `split: "test"`, `profile: "laptop_wifi"`, the exact recorded `model` identifier, the frozen `prompt_sha256` and `schema_sha256`, and a `photos` array.
