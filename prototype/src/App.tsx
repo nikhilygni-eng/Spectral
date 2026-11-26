@@ -8,7 +8,7 @@ import {
   type Circuit, type Component, type SolveResult,
 } from "../../core/src/index.ts";
 import { LOW_CONFIDENCE, SAMPLES, type PlacedComponent, type Sample } from "./samples.ts";
-import { gradeAnswer, type Verdict, GROUND } from "../../core/src/index.ts";
+import { gradeAnswer, simulationKey, type EngineCheck as CoreEngineCheck, type Verdict, GROUND } from "../../core/src/index.ts";
 import { recognizeCircuit, type RecognitionOutcome, type RecognitionProvider, type Stage } from "../../recognition/src/adapter.ts";
 import { RC_FIXTURE, failingProvider, fixtureProvider, hangingProvider, rawProvider } from "../../recognition/src/mock.ts";
 import { httpProvider } from "../../recognition/src/http-provider.ts";
@@ -87,7 +87,10 @@ export function App() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [bornKey, setBornKey] = useState(0);
   const [answer, setAnswer] = useState("4.1");
-  const [verdict, setVerdict] = useState<Verdict | null>(null);
+  // V6: a verdict is bound to the exact inputs it was computed for; any other inputs hide it
+  const [graded, setGraded] = useState<{ v: Verdict; key: string } | null>(null);
+  const setVerdict = (v: null) => { if (v === null) setGraded(null); };
+  const [grading, setGrading] = useState(false);
   const [providerKey, setProviderKey] = useState("fixture");
   const [rec, setRec] = useState<RecRun>({ phase: "idle" });
   const [elapsed, setElapsed] = useState(0);
@@ -119,6 +122,8 @@ export function App() {
   const liveStatus: "checking" | "ready" | "locked" | "not-configured" | "no-server" =
     health === "checking" ? "checking" : !health ? "no-server" : !health.configured ? "not-configured" : health.authRequired && !health.authenticated ? "locked" : "ready";
   const ngspiceVersion = health && health !== "checking" ? health.ngspice ?? null : null;
+  // V6: the passcode protects every server endpoint, whether or not a vision key is configured
+  const serverLocked = !!health && health !== "checking" && !!health.authRequired && !health.authenticated;
   // the analysis + question in force: the sample's, or a DC node question for a live reading
   const task: Sample = useMemo(() => (source === "live"
     ? { ...sample, analysis: { type: "op" }, question: { prompt: `DC voltage at node ${liveNode || "?"}`, unit: "V", measure: { kind: "op-voltage", node: liveNode } } }
@@ -186,19 +191,39 @@ export function App() {
     catch (e) { return { ok: false as const, text: e instanceof NetlistError ? e.message : String(e) }; }
   }, [circuit, task.analysis]);
 
-  // any change to the circuit or analysis invalidates an earlier ngspice cross-check
-  useEffect(() => setVerify({ state: "idle" }), [circuit, task.analysis]);
-  const runVerify = async () => {
-    setVerify({ state: "running" });
+  // V6: every cross-check carries the simulationKey of the inputs it ran on. A result that
+  // arrives after the circuit changed is dropped, and a stored one for other inputs reads as idle.
+  const simKey = useMemo(() => simulationKey(circuit, task.analysis), [circuit, task.analysis]);
+  const simKeyRef = useRef(simKey); simKeyRef.current = simKey;
+  const verifyNow: VerifyState = "key" in verify && verify.key !== simKey ? { state: "idle" } : verify;
+  const runVerify = async (): Promise<CoreEngineCheck | null> => {
+    const key = simKey;
+    const settle = (v: VerifyState) => { if (simKeyRef.current === key) setVerify(v); return simKeyRef.current === key; };
+    setVerify({ state: "running", key });
     const body = { circuit: { title: circuit.title, components: circuit.components.map(({ id, kind, nodes, value, wave }) => ({ id, kind, nodes, value, wave })) }, analysis: task.analysis };
     try {
       const r = await fetch("/api/simulate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin" });
       const j = await r.json().catch(() => null);
-      if (!r.ok || !j) { setVerify({ state: "error", message: j?.error?.message ?? `HTTP ${r.status}` }); return; }
-      if (!j.native?.ok) { setVerify({ state: "error", message: `ngspice: ${j.native?.error?.message ?? "failed"} (${j.native?.error?.code ?? "?"})` }); return; }
-      setVerify({ state: "done", agrees: !!j.agrees, version: String(j.version), maxRelDiff: j.maxRelDiff, ms: j.native.durationMs, note: j.note ?? "" });
-    } catch { setVerify({ state: "error", message: "The Spectral server can't be reached." }); }
+      if (r.status === 401) { refreshHealth(); settle({ state: "error", key, native: false, message: "The server needs the access passcode." }); return null; }
+      if (!r.ok || !j) { settle({ state: "error", key, native: false, message: j?.error?.message ?? `HTTP ${r.status}` }); return null; }
+      if (!j.native?.ok) {
+        const detail = `${j.native?.error?.code ?? "FAILED"}: ${j.native?.error?.message ?? "failed"}`;
+        if (!settle({ state: "error", key, native: true, message: `ngspice ${detail}` })) return null;
+        return { key, status: "failed", engine: String(j.version), maxRelDiff: null, detail };
+      }
+      const done: VerifyState = { state: "done", key, agrees: !!j.agrees, version: String(j.version), maxRelDiff: j.maxRelDiff, ms: j.native.durationMs, note: j.note ?? "" };
+      if (!settle(done)) return null; // circuit changed while ngspice ran: this result is for other inputs
+      return { key, status: j.agrees ? "agree" : "disagree", engine: String(j.version), maxRelDiff: j.maxRelDiff, detail: j.note ?? "" };
+    } catch { settle({ state: "error", key, native: false, message: "The Spectral server can't be reached." }); return null; }
   };
+  const currentEngineCheck = (): CoreEngineCheck | undefined => {
+    const v = verifyNow;
+    if (v.state === "done") return { key: v.key, status: v.agrees ? "agree" : "disagree", engine: v.version, maxRelDiff: v.maxRelDiff, detail: v.note };
+    if (v.state === "error" && v.native) return { key: v.key, status: "failed", engine: ngspiceVersion ?? "ngspice", maxRelDiff: null, detail: v.message };
+    return undefined;
+  };
+  // grading requires engine agreement whenever native ngspice is reachable for this user
+  const requireAgreement = !!ngspiceVersion && !serverLocked;
 
   useEffect(() => {
     if (result.ok && result.type === "tran") setCursor((c) => (c === 0 || c >= result.time.length ? Math.round(result.time.length * 0.5) : c));
@@ -234,15 +259,27 @@ export function App() {
 
   const warningKey = issues.filter((i) => i.severity === "warning").map((i) => i.message).join("|");
   const warningsAcknowledged = !!warningKey && ackKey === warningKey;
-  const check = () => {
+  const check = async () => {
     const m = task.question.measure;
-    setVerdict(gradeAnswer({
+    const key = simKey;
+    let ec = currentEngineCheck();
+    // with ngspice reachable, cross-check first (once per circuit), then grade on that result
+    if (requireAgreement && !ec && answer.trim()) {
+      setGrading(true);
+      ec = (await runVerify()) ?? undefined;
+      setGrading(false);
+      if (simKeyRef.current !== key) return; // edited while waiting: never grade stale inputs
+    }
+    setGraded({ key, v: gradeAnswer({
       circuit, analysis: task.analysis, unit: task.question.unit as "V",
       recognitionDoubts: [...recDoubts], recognitionDoubtsAcknowledged: doubtsAck,
       measure: m.kind === "op-voltage" ? { kind: "op-voltage", node: m.node } : { kind: "tran-voltage-at", node: m.node, t: m.t },
       answer, engine: "preview", unconfirmed: flagged.map((f) => f.label), ambiguousJunctions: ambiguous, unsupported, warningsAcknowledged,
-    }));
+      engineCheck: ec, requireEngineAgreement: requireAgreement,
+    }) });
   };
+  const verdict: Verdict | null = graded && graded.key === simKey ? graded.v : null;
+  const disputed = verifyNow.state === "done" ? !verifyNow.agrees : verifyNow.state === "error" && verifyNow.native;
 
   const resolveJunction = (pair: [string, string], connected: boolean) => {
     setHistory((h) => [...h.slice(-30), comps]);
@@ -383,7 +420,7 @@ export function App() {
             <Schematic ref={schem} sample={sample} comps={comps} layer={layer} selected={selected}
               problemIds={problemIds} problemNodes={problemNodes} probes={probes}
               probeValue={vAt} currentOf={iAt} onSelect={setSelected} onProbe={toggleProbe}
-              photo={photo} bornKey={bornKey}
+              photo={photo} bornKey={bornKey} trust={verifyNow.state === "done" && verifyNow.agrees ? "verified" : disputed ? "disputed" : null}
               detections={source === "live" && detections ? { ...detections, flagged: new Set(flagged.map((f) => f.id)) } : null} />
             <div className="zoomctl" role="group" aria-label="Zoom">
               <button onClick={() => schem.current?.zoomBy(1.5)} aria-label="Zoom in">+</button>
@@ -426,7 +463,7 @@ export function App() {
             <div className="titleblk" aria-label="Sheet information">
               <div><span>Source</span><b>{source === "live" ? "your photo" : source === "mock" ? "mock provider" : photo ? "your photo (not read)" : "sample sketch"}</b></div>
               <div><span>Recognition</span><b>{source === "live" ? "live (check it)" : source === "mock" ? "mock data" : "sample data"}</b></div>
-              <div><span>Engine</span><b>preview MNA{verify.state === "done" ? (verify.agrees ? " · ngspice ✓" : " · ngspice ✗") : ""}</b></div>
+              <div><span>Engine</span><b>preview MNA{verifyNow.state === "done" ? (verifyNow.agrees ? " · ngspice ✓" : " · ngspice ✗") : disputed ? " · ngspice ✗" : ""}</b></div>
             </div>
           </div>
           <div className="canvasfoot">
@@ -531,8 +568,9 @@ export function App() {
             </section>
           )}
 
-          <section className="card check" aria-label="Answer check">
+          <section className={`card check${disputed ? " disputed" : ""}`} aria-label="Answer check">
             <h2>Check an answer</h2>
+            {disputed && <DisagreeBanner verify={verifyNow} analysis={task.analysis.type} onReview={() => setTab("parts")} onRerun={runVerify} />}
             {source === "live" ? (
               <label className="livenode">DC voltage at node{" "}
                 <select id="livenode" value={liveNode} onChange={(e) => { setLiveNode(e.target.value); setVerdict(null); }}>
@@ -545,7 +583,7 @@ export function App() {
               <label htmlFor="ans" className="sr">Your answer in {task.question.unit}</label>
               <input id="ans" ref={ansInput} inputMode="decimal" value={answer} onChange={(e) => { setAnswer(e.target.value); setVerdict(null); }} placeholder="e.g. 3.9" />
               <span className="unit">{task.question.unit}</span>
-              <button type="submit" className="primary">Check</button>
+              <button type="submit" className="primary" disabled={grading}>{grading ? "Cross-checking…" : "Check"}</button>
             </form>
             <div aria-live="polite">
               {verdict && verdict.kind === "withheld" && (
@@ -559,8 +597,8 @@ export function App() {
                 <p className={`verdict ${({ correct: "good", close: "near", incorrect: "bad" } as const)[verdict.kind]}`} role="status">{verdict.message}</p>
               )}
             </div>
-            <EngineCheck version={ngspiceVersion} serverState={liveStatus} verify={verify} onRun={runVerify} disabled={!result.ok} />
-            <p className="muted small">Graded by the shared core rule: any doubt means no verdict. The reference value comes from the in-browser preview solver{verify.state === "done" && verify.agrees ? `, cross-checked against native ${verify.version}` : ""}.</p>
+            <EngineCheck version={ngspiceVersion} serverState={liveStatus} verify={verifyNow} onRun={runVerify} disabled={!result.ok || grading} locked={serverLocked} onUnlocked={refreshHealth} unlockShownElsewhere={PROVIDERS[providerKey].live && liveStatus === "locked"} />
+            <p className="muted small">Graded by the shared core rule: any doubt means no verdict. The reference value comes from the in-browser preview solver{verifyNow.state === "done" && verifyNow.agrees ? `, cross-checked against native ${verifyNow.version}` : requireAgreement ? "; with ngspice available, Check cross-checks first and withholds if the engines disagree" : ngspiceVersion && serverLocked ? "; not cross-checked (unlock the server to use ngspice)" : "; no second engine here, so it is not cross-checked"}.</p>
           </section>
 
           <section className="card" aria-label="Why">
@@ -622,11 +660,28 @@ export function App() {
 }
 
 type Health = { ok: true; configured: boolean; authRequired?: boolean; authenticated?: boolean; ngspice?: string | null };
-type VerifyState = { state: "idle" } | { state: "running" } | { state: "error"; message: string }
-  | { state: "done"; agrees: boolean; version: string; maxRelDiff: number | null; ms: number; note: string };
+type VerifyState = { state: "idle" } | { state: "running"; key: string } | { state: "error"; key: string; native: boolean; message: string }
+  | { state: "done"; key: string; agrees: boolean; version: string; maxRelDiff: number | null; ms: number; note: string };
+
+/** V6: shown above the answer box whenever the two engines disagree (or ngspice failed). */
+function DisagreeBanner({ verify, analysis, onReview, onRerun }: { verify: VerifyState; analysis: "op" | "tran"; onReview: () => void; onRerun: () => void }) {
+  const failed = verify.state === "error";
+  const diff = verify.state === "done" && verify.maxRelDiff != null ? ` (${(verify.maxRelDiff * 100).toPrecision(2)}% apart)` : "";
+  return (
+    <div className="enginealert" role="alert">
+      <p className="dtitle"><span aria-hidden="true">⚠</span> {failed ? "ngspice couldn't simulate this circuit" : "The two simulators disagree"}{diff}</p>
+      <p>Spectral solved this circuit twice: in your browser, and with ngspice on the server. {failed ? "ngspice stopped with an error while the browser solver did not," : "They got different numbers,"} so <b>grading is paused</b>: neither result is trustworthy enough to mark your answer.</p>
+      <p className="small">Usual causes: {analysis === "tran" ? "a time step too coarse for a fast edge, " : ""}an extreme part value (e.g. 1 mΩ next to 1 MΩ), or a part read with the wrong value or unit. {verify.state === "error" ? verify.message : verify.state === "done" ? verify.note : ""}</p>
+      <div className="dact"><button className="ghostbtn" onClick={onReview}>Review parts</button><button className="ghostbtn" onClick={onRerun}>Run cross-check again</button></div>
+    </div>
+  );
+}
 
 /** Native SPICE cross-check: runs the same circuit in real ngspice on the server and compares. */
-function EngineCheck({ version, serverState, verify, onRun, disabled }: { version: string | null; serverState: string; verify: VerifyState; onRun: () => void; disabled: boolean }) {
+function EngineCheck({ version, serverState, verify, onRun, disabled, locked, onUnlocked, unlockShownElsewhere }: { version: string | null; serverState: string; verify: VerifyState; onRun: () => void; disabled: boolean; locked: boolean; onUnlocked: () => void; unlockShownElsewhere: boolean }) {
+  if (version && locked) {
+    return <div className="engine small"><p className="muted">{version} is available on this server after you enter the access passcode{unlockShownElsewhere ? " (above)" : ""}.</p>{!unlockShownElsewhere && <Unlock onDone={onUnlocked} idSuffix="eng" />}</div>;
+  }
   if (!version) {
     return <p className="engine off small" role="note"><span className="eng-dot" aria-hidden="true" />
       {serverState === "checking" ? "Looking for the native SPICE engine…" : serverState === "no-server" ? "Native ngspice cross-check needs the Spectral server (this preview has none)." : "The server has no native ngspice installed."}</p>;
@@ -636,8 +691,7 @@ function EngineCheck({ version, serverState, verify, onRun, disabled }: { versio
       {verify.state === "done" ? (
         <p className={`stamp ${verify.agrees ? "agree" : "disagree"}`} role="status">
           <b>{verify.agrees ? "✓ Engines agree" : "✗ Engines disagree"}</b>
-          <span>{verify.version} · max difference {verify.maxRelDiff === null ? "—" : verify.maxRelDiff.toExponential(1)} · {Math.round(verify.ms)} ms</span>
-          {!verify.agrees && <span>Don't trust either number yet. {verify.note}</span>}
+          <span>{verify.version} · max difference {verify.maxRelDiff === null ? "—" : verify.maxRelDiff >= 1e-3 ? `${(verify.maxRelDiff * 100).toPrecision(2)} %` : verify.maxRelDiff.toExponential(1)} · {Math.round(verify.ms)} ms</span>
         </p>
       ) : verify.state === "error" ? (
         <p className="stamp disagree" role="alert"><b>Cross-check failed</b><span>{verify.message}</span></p>
@@ -650,7 +704,7 @@ function EngineCheck({ version, serverState, verify, onRun, disabled }: { versio
 }
 
 /** Passcode prompt for a server that protects the paid recognition endpoint. */
-function Unlock({ onDone }: { onDone: () => void }) {
+function Unlock({ onDone, idSuffix = "" }: { onDone: () => void; idSuffix?: string }) {
   const [pass, setPass] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -665,8 +719,8 @@ function Unlock({ onDone }: { onDone: () => void }) {
   };
   return (
     <form className="unlock" onSubmit={submit} aria-label="Unlock live recognition">
-      <label htmlFor="passcode" className="small">Access passcode</label>
-      <input id="passcode" type="password" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} minLength={8} required />
+      <label htmlFor={`passcode${idSuffix}`} className="small">Access passcode</label>
+      <input id={`passcode${idSuffix}`} type="password" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} minLength={8} required />
       <button type="submit" className="primary" disabled={busy || pass.length < 8}>{busy ? "Checking…" : "Unlock"}</button>
       {msg && <p className="err small" role="alert">{msg}</p>}
     </form>

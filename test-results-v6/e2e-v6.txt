@@ -1,0 +1,33 @@
+PASS  agree: Check runs ngspice first, then grades correct  — Matches the preview simulation (3.92 V), within 2.0%. Cross-checked: ngspice 26 agrees.
+PASS  agree: no disagreement banner
+PASS  agree: probe pills marked ✓ (cross-checked)  — in 5.00 V ✓
+PASS  edit after grading: old verdict disappears (bound to the old circuit)  — Check an answerVoltage across R2 at t = 3 msYour answer in VVCheckCross-check with ngspice 26Graded by the shared core rule: any doubt means no verdict. The reference val
+PASS  edit after grading: old cross-check no longer shown
+PASS  re-grade after edit cross-checks the NEW circuit  — Doesn't match. The preview simulation gives 2.76 V. Cross-checked: ngspice 26 agrees.
+PASS  disagree: verdict withheld with the ENGINE_DISAGREEMENT reason  — Not judging yet.The two simulators disagree on this circuit (preview vs ngspice 26, 9.1% apart), so neither number can be trusted yet. ngspice 26: max difference 9.1 % of
+PASS  disagree: no reference value revealed  — Not judging yet.The two simulators disagree on this circuit (preview vs ngspice 26, 9.1% apart), so neither number can be trusted yet. ngspice 26: max difference 9.1 % of
+PASS  disagree: prominent banner (role=alert) explains grading is paused  — ⚠ The two simulators disagree (9.1% apart)Spectral solved this circuit twice: in your browser, and with ngspice on the server. They got different numbers, so grading is p
+PASS  disagree: banner states how far apart  — ⚠ The two simulators disagree (9.1% apart)
+PASS  disagree: title block shows ngspice ✗
+PASS  disagree: probe pills marked disputed (?)
+PASS  disagree: 'Review parts' opens the parts list
+PASS  ngspice failure: withheld, says ngspice couldn't simulate  — Not judging yet.ngspice 26 couldn't simulate this circuit (CONVERGENCE: ngspice did not converge.), so the preview result is unconfirmed.
+PASS  ngspice failure: banner shown
+PASS  slow: Check shows 'Cross-checking…' while ngspice runs
+PASS  stale: no verdict from the run that started before the edit  — Check an answerVoltage across R2 at t = 3 msYour answer in VVCheckCross-check with ngspice 26Graded by the shared core rule: any doubt means no verdict. The reference val
+PASS  stale: no 'Engines agree' stamp for the old circuit  — Cross-check with ngspice 26
+PASS  stale: manual cross-check result dropped after an edit
+PASS  locked: preview grade without cross-check (stated)  — Check an answerVoltage across R2 at t = 3 msYour answer in VVCheckMatches the preview simulation (3.92 V), within 2.0%.ngspice 26 is available on this server after you en
+PASS  probe targets announce the node voltage  — Probe node in, 5.00 V
+PASS  hover previews a ghost probe ('tap to pin')  — in 5.00 Vtap to pin
+PASS  moving away hides the preview
+PASS  keyboard focus previews it too
+PASS  Enter pins it (peek replaced by a real probe)
+PASS  mobile 320px: banner shown, no horizontal scroll  — scrollWidth=320
+PASS  mobile 320px: banner buttons ≥ 44px  — 44,44
+PASS  mobile 390px: banner shown, no horizontal scroll  — scrollWidth=390
+PASS  mobile 390px: banner buttons ≥ 44px  — 44,44
+PASS  reduced motion: banner does not animate
+PASS  no page errors
+
+31/31 passed

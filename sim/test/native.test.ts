@@ -166,3 +166,13 @@ test("unsafe vector expressions are refused", async () => {
   const r = await runNetlistText("* x\nR1 a 0 1\n.op\n.end\n", ["v(a); shell rm -rf /"], { bin: fake("true") });
   assert.ok(!r.ok && r.error.code === "NETLIST_ERROR");
 });
+
+test("V6 regression: a broken or non-ngspice binary is NOT reported as installed", async () => {
+  const raw = (body: string) => { const d = mkdtempSync(join(tmpdir(), "raw-ngspice-")); const f = join(d, "ngspice"); writeFileSync(f, `#!/bin/sh\n${body}\n`); chmodSync(f, 0o755); return f; };
+  assert.equal(await ngspiceVersion(raw(`echo "sh: 2: exec: ngspice: not found" >&2; exit 127`)), null);
+  assert.equal(await ngspiceVersion(raw(`echo "Some Other Simulator 3.1"; exit 0`)), null);
+  assert.equal(await ngspiceVersion(raw(`echo "******"; echo "** ngspice-42 : Circuit level simulation program"; exit 0`)), "ngspice 42");
+  const c: Circuit = { title: "d", components: [{ id: "V1", kind: "V", nodes: ["a", "0"], wave: { type: "dc", value: 1 } }, { id: "R1", kind: "R", nodes: ["a", "0"], value: 1 }] };
+  const r = await simulateNative(c, { type: "op" }, { bin: join(tmpdir(), "definitely-not-here-ngspice") });
+  assert.equal(r.ok, false); assert.equal(!r.ok && r.error.code, "NOT_INSTALLED");
+});

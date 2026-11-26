@@ -1,0 +1,161 @@
+{
+  "pass": 31,
+  "total": 31,
+  "results": [
+    {
+      "name": "agree: Check runs ngspice first, then grades correct",
+      "ok": true,
+      "detail": "Matches the preview simulation (3.92 V), within 2.0%. Cross-checked: ngspice 26 agrees."
+    },
+    {
+      "name": "agree: no disagreement banner",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "agree: probe pills marked ✓ (cross-checked)",
+      "ok": true,
+      "detail": "in 5.00 V ✓"
+    },
+    {
+      "name": "edit after grading: old verdict disappears (bound to the old circuit)",
+      "ok": true,
+      "detail": "Check an answerVoltage across R2 at t = 3 msYour answer in VVCheckCross-check with ngspice 26Graded by the shared core rule: any doubt means no verdict. The reference value comes from the in-browser preview solver; with ngspice available, Check cross-checks first and withholds if the engines disagree."
+    },
+    {
+      "name": "edit after grading: old cross-check no longer shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "re-grade after edit cross-checks the NEW circuit",
+      "ok": true,
+      "detail": "Doesn't match. The preview simulation gives 2.76 V. Cross-checked: ngspice 26 agrees."
+    },
+    {
+      "name": "disagree: verdict withheld with the ENGINE_DISAGREEMENT reason",
+      "ok": true,
+      "detail": "Not judging yet.The two simulators disagree on this circuit (preview vs ngspice 26, 9.1% apart), so neither number can be trusted yet. ngspice 26: max difference 9.1 % of 5.50 V (above 1 % tolerance)"
+    },
+    {
+      "name": "disagree: no reference value revealed",
+      "ok": true,
+      "detail": "Not judging yet.The two simulators disagree on this circuit (preview vs ngspice 26, 9.1% apart), so neither number can be trusted yet. ngspice 26: max difference 9.1 % of 5.50 V (above 1 % tolerance)"
+    },
+    {
+      "name": "disagree: prominent banner (role=alert) explains grading is paused",
+      "ok": true,
+      "detail": "⚠ The two simulators disagree (9.1% apart)Spectral solved this circuit twice: in your browser, and with ngspice on the server. They got different numbers, so grading is paused: neither result is trustworthy enough to mark your answer.Usual causes: a time step too coarse for a fast edge, an extreme part value (e.g. 1 mΩ next to 1 MΩ), or a part read with the wrong value or unit. ngspice 26: max difference 9.1 % of 5.50 V (above 1 % tolerance)Review partsRun cross-check again"
+    },
+    {
+      "name": "disagree: banner states how far apart",
+      "ok": true,
+      "detail": "⚠ The two simulators disagree (9.1% apart)"
+    },
+    {
+      "name": "disagree: title block shows ngspice ✗",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "disagree: probe pills marked disputed (?)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "disagree: 'Review parts' opens the parts list",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "ngspice failure: withheld, says ngspice couldn't simulate",
+      "ok": true,
+      "detail": "Not judging yet.ngspice 26 couldn't simulate this circuit (CONVERGENCE: ngspice did not converge.), so the preview result is unconfirmed."
+    },
+    {
+      "name": "ngspice failure: banner shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "slow: Check shows 'Cross-checking…' while ngspice runs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "stale: no verdict from the run that started before the edit",
+      "ok": true,
+      "detail": "Check an answerVoltage across R2 at t = 3 msYour answer in VVCheckCross-check with ngspice 26Graded by the shared core rule: any doubt means no verdict. The reference value comes from the in-browser preview solver; with ngspice available, Check cross-checks first and withholds if the engines disagree."
+    },
+    {
+      "name": "stale: no 'Engines agree' stamp for the old circuit",
+      "ok": true,
+      "detail": "Cross-check with ngspice 26"
+    },
+    {
+      "name": "stale: manual cross-check result dropped after an edit",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "locked: preview grade without cross-check (stated)",
+      "ok": true,
+      "detail": "Check an answerVoltage across R2 at t = 3 msYour answer in VVCheckMatches the preview simulation (3.92 V), within 2.0%.ngspice 26 is available on this server after you enter the access passcode.Access passcodeUnlockGraded by the shared core rule: any doubt means no verdict. The reference value comes from the in-browser preview solver; not cross-checked (unlock the server to use ngspice)."
+    },
+    {
+      "name": "probe targets announce the node voltage",
+      "ok": true,
+      "detail": "Probe node in, 5.00 V"
+    },
+    {
+      "name": "hover previews a ghost probe ('tap to pin')",
+      "ok": true,
+      "detail": "in 5.00 Vtap to pin"
+    },
+    {
+      "name": "moving away hides the preview",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "keyboard focus previews it too",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Enter pins it (peek replaced by a real probe)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile 320px: banner shown, no horizontal scroll",
+      "ok": true,
+      "detail": "scrollWidth=320"
+    },
+    {
+      "name": "mobile 320px: banner buttons ≥ 44px",
+      "ok": true,
+      "detail": "44,44"
+    },
+    {
+      "name": "mobile 390px: banner shown, no horizontal scroll",
+      "ok": true,
+      "detail": "scrollWidth=390"
+    },
+    {
+      "name": "mobile 390px: banner buttons ≥ 44px",
+      "ok": true,
+      "detail": "44,44"
+    },
+    {
+      "name": "reduced motion: banner does not animate",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}
