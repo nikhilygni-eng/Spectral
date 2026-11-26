@@ -1,0 +1,26 @@
+name: Independent frozen native reference check
+on:
+  push:
+    branches: [chatgpt-frozen-validation]
+    paths:
+      - tools/chatgpt-frozen-native-check.py
+      - .github/workflows/chatgpt-frozen-native-check.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install native ngspice
+        run: sudo apt-get update && sudo apt-get install -y ngspice
+      - name: Verify frozen subset and run native reference check
+        run: python3 tools/chatgpt-frozen-native-check.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-reference-results
+          path: native-reference-results.json
+          if-no-files-found: warn
