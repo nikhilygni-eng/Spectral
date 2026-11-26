@@ -51,7 +51,7 @@ test-results-v6/         v6 raw outputs, CI logs + screenshots (current)
 
 ## Reproduce
 ```bash
-npm test                                          # CI on 4abe008: core 110, recognition 146, mcp 3, sim 19, bench-integration 14 (all pass)
+npm test                                          # CI on 3b8226a: core 110, recognition 146, mcp 3, sim 19, bench-integration 14 (all pass)
 npm run build:ui && npm run test:demo             # judge-demo rehearsal (docs/JUDGE_DEMO.md)
 SPECTRAL_VISION_API_KEY=… npx tsx recognition/server/server.ts         # live server (key required)
 cd core && npx tsc -p tsconfig.json               # needs @types/node
