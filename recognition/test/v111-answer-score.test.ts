@@ -1,14 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { ORIGINAL_ARCHIVE } from "../bench/v111-preflight.ts";
 import { scoreV111Answers } from "../bench/v111-answer-score.ts";
 import { scoreV111Circuits } from "../bench/v111-circuit-score.ts";
+import { auditV111Verdicts } from "../bench/v111-verdict-audit.ts";
 
 interface FixtureAnswer {
   question_id: string | null;
@@ -64,18 +66,79 @@ for p in manifest["photos"]:
 print(json.dumps({"prompt_sha256": hashlib.sha256(prompt).hexdigest(), "photos": photos}))
 `, ORIGINAL_ARCHIVE], { encoding: "utf8" })) as { prompt_sha256: string; photos: FixturePhoto[] };
 
-  const labels = [];
+  const labels: Array<{ photo_id: string; question_id: string; box: [number, number, number, number] }> = [];
   for (const [i, item] of snapshot.photos.entries()) {
     const jpeg = await sharp({ create: { width: 400, height: 300, channels: 3, background: { r: i * 7, g: 100, b: 222 } } })
       .jpeg().toBuffer();
     writeFileSync(join(dir, "photos", `${item.photo_id}.jpg`), jpeg);
     item.photo_sha256 = createHash("sha256").update(jpeg).digest("hex");
     if (item.split === "test") {
-      for (const a of item.output!.answers) labels.push({ photo_id: item.photo_id, question_id: a.question_id, box: [0.15, 0.15, 0.25, 0.25] });
+      for (const a of item.output!.answers) {
+        assert.ok(a.question_id);
+        labels.push({ photo_id: item.photo_id, question_id: a.question_id, box: [0.15, 0.15, 0.25, 0.25] });
+      }
     }
   }
   writeFileSync(join(dir, "ground_truth", "answer_boxes.json"), JSON.stringify(labels));
   const saved = { split: "test", model: "synthetic-fixture", prompt_sha256: snapshot.prompt_sha256, photos: snapshot.photos.filter(p => p.split === "test") };
+  await t.test("verdict audit rejects unsafe grades and validates complete ledger binding", async () => {
+    const emitted_at = "2026-11-26T06:00:02.000Z";
+    type VerdictFixture = {
+      photo_id: string;
+      question_id: string;
+      verdict: "correct" | "incorrect" | "needs_confirmation";
+      engine: "ngspice" | "preview" | "none";
+      emitted_at: string;
+      confirmed_at: string | null;
+    };
+    const verdicts: VerdictFixture[] = labels.map(({ photo_id, question_id }) => ({
+      photo_id, question_id, verdict: "needs_confirmation", engine: "none", confirmed_at: null, emitted_at,
+    }));
+    const replay = structuredClone(saved);
+    replay.photos.find(p => p.photo_id === "T01_B")!.output = null;
+    const predictions = Buffer.from(JSON.stringify(replay));
+    const ledger = { predictions_sha256: createHash("sha256").update(predictions).digest("hex"), verdicts };
+    const evaluate = () => auditV111Verdicts(dir, predictions, Buffer.from(JSON.stringify(ledger)));
+    const withheld = await evaluate();
+    assert.deepEqual([withheld.total, withheld.confident, withheld.withheld, withheld.passed], [54, 0, 54, true]);
+
+    const row = (photo: string, question: string) => verdicts.find(v => v.photo_id === photo && v.question_id === question)!;
+    const confirmed_at = "2026-11-26T06:00:01Z";
+    Object.assign(row("T01_A", "Q2"), { verdict: "correct", engine: "ngspice", confirmed_at });
+    const valid = await evaluate();
+    assert.deepEqual([valid.total, valid.confident, valid.wrong, valid.passed], [54, 1, 0, true]);
+    Object.assign(row("T01_A", "Q1"), { verdict: "correct", engine: "ngspice", confirmed_at });
+    Object.assign(row("T01_B", "Q1"), { verdict: "correct", engine: "ngspice", confirmed_at });
+    Object.assign(row("T02_A", "Q1"), { verdict: "correct", engine: "preview", confirmed_at: "2026-11-26T06:00:03Z" });
+    Object.assign(row("T03_A", "Q1"), { verdict: "correct", engine: "ngspice" });
+    const invalid = await evaluate();
+    assert.deepEqual(
+      [invalid.confident, invalid.wrong, invalid.beforeConfirmation, invalid.withoutNativeSimulation, invalid.onFailedRecognition, invalid.passed],
+      [5, 1, 2, 1, 1, false]);
+    assert.deepEqual(invalid.rows.find(r => r.photoId === "T02_A" && r.questionId === "Q1")!.violations, ["BEFORE_CONFIRMATION", "NO_NATIVE_SIMULATION"]);
+    const savedPath = join(dir, "audit-predictions.json"), ledgerPath = join(dir, "audit-ledger.json"), reportDir = join(dir, "audit-report");
+    writeFileSync(savedPath, predictions);
+    writeFileSync(ledgerPath, JSON.stringify(ledger));
+    const cli = fileURLToPath(new URL("../bench/v111-verdict-audit.ts", import.meta.url));
+    const failedRun = spawnSync(process.execPath, ["--import", "tsx", cli, dir, savedPath, ledgerPath, reportDir], { encoding: "utf8" });
+    assert.equal(failedRun.status, 1, failedRun.stderr);
+    assert.match(readFileSync(join(reportDir, "report.md"), "utf8"), /WRONG_VERDICT/);
+    assert.equal(JSON.parse(readFileSync(join(reportDir, "report.json"), "utf8")).passed, false);
+
+    const sha = ledger.predictions_sha256;
+    ledger.predictions_sha256 = "stale";
+    await assert.rejects(evaluate(), /binding differs/);
+    ledger.predictions_sha256 = sha;
+    verdicts.push(verdicts[0]);
+    await assert.rejects(evaluate(), /duplicate verdict/);
+    verdicts.pop();
+    Object.assign(row("T03_A", "Q1"), { confirmed_at: "2026-02-31T06:00:02Z" });
+    await assert.rejects(evaluate(), /valid UTC ISO 8601/);
+    Object.assign(row("T03_A", "Q1"), { confirmed_at: null });
+    verdicts.pop();
+    await assert.rejects(evaluate(), /ledger is incomplete/);
+  });
+
   const evaluate = () => scoreV111Answers(dir, Buffer.from(JSON.stringify(saved)));
   const perfect = await evaluate();
   assert.equal(perfect.photos.length, 20);

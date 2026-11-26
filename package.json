@@ -20,7 +20,8 @@
     "bench:kit": "tsx recognition/bench/kit.ts",
     "bench:recognition:v111": "node --import tsx recognition/bench/v111-preflight.ts",
     "bench:score-answers:v111": "node --import tsx recognition/bench/v111-answer-score.ts",
-    "bench:score-circuits:v111": "node --import tsx recognition/bench/v111-circuit-score.ts"
+    "bench:score-circuits:v111": "node --import tsx recognition/bench/v111-circuit-score.ts",
+    "bench:audit-verdicts:v111": "node --import tsx recognition/bench/v111-verdict-audit.ts"
   },
   "dependencies": {
     "sharp": "^0.35.4",

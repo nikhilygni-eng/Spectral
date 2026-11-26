@@ -50,4 +50,18 @@ npm run bench:score-circuits:v111 -- bench/frozen-photos saved-run.json bench/re
 - **Values and units (17/20).** Match the part labels written on the worksheets and compare each SI value within 0.5%, with the expected type and unit. This metric can pass when wiring differs.
 - **At most three correction edits (18/20).** A correction is an added or removed part, a moved terminal, a changed reading, or a flipped voltage source. The search considers one-to-one node and part assignments with ground pinned. It reports a minimum when proven within three edits, a lower bound when the cutoff is ruled out, and an inconclusive result if the search limit prevents a decision. A verified solution within three edits passes the gate even when the exact minimum is unknown.
 
-The circuit and answer reports cover saved outputs. Recognition latency, grading safety, and native device simulation are still separate checks.
+## Audit recorded grading verdicts offline
+
+Save the evaluator's verdict ledger before opening the expected verdicts. Set `predictions_sha256` to the SHA-256 of the exact saved-run JSON file and include a `verdicts` array with one row for each of the 54 written answers.
+
+- Each row has `photo_id`, `question_id`, and `verdict` set to `correct`, `incorrect`, or `needs_confirmation`. Record a withheld grade explicitly, including when recognition failed.
+- Set `engine` to `ngspice` for a completed native simulation, `preview` for a preview-only calculation, or `none` when no simulation result was used.
+- Record `emitted_at` and `confirmed_at` in UTC ISO 8601, such as `2026-11-26T06:00:01.000Z`. Set `confirmed_at` to `null` if the circuit was never confirmed.
+
+```sh
+npm run bench:audit-verdicts:v111 -- bench/frozen-photos saved-run.json verdicts.json bench/results/tmp/v111-verdicts
+```
+
+The audit checks the full ledger and snapshot binding before loading expected verdicts. The frozen gate allows zero confident wrong grades. The report also flags confident grades before confirmation, without a recorded native simulation, or after failed recognition. It reports the share of answers that received confident grades, including when the evaluator withholds every grade. A failing audit still writes its report and exits non-zero.
+
+This command verifies the supplied verdict evidence offline. Running the evaluator on the actual test photos, capturing recognition latency, and completing the device simulation checks remain separate steps.
