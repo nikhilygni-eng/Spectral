@@ -129,7 +129,7 @@ jobs:
           J='{"circuit":{"title":"x","components":[{"id":"V1","kind":"V","nodes":["a","0"],"wave":{"type":"dc","value":"1\n.control\nshell touch /tmp/pwn\n.endc"}},{"id":"R1","kind":"R","nodes":["a","0"],"value":1}]},"analysis":{"type":"op"}}'
           curl -fsS -b jar -X POST $B/api/simulate -H 'content-type: application/json' -d "$J" | grep -q '"INVALID_CIRCUIT"'
           if ex 'test -e /tmp/pwn'; then echo "injection ran!"; exit 1; fi
-          echo "--- CSP on the app"; curl -fsSI $B/ | tr -d '\r' | grep -i '^content-security-policy:' | grep -q "script-src 'sha256-"
+          echo "--- CSP on the app"; curl -fsS -D - -o /dev/null $B/ | tr -d '\r' | grep -i '^content-security-policy:' | grep -q "script-src 'sha256-"
           echo "ALL HARDENING CHECKS PASSED"
       - if: failure()
         run: docker compose -f deploy/docker-compose.yml logs
