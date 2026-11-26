@@ -64,4 +64,16 @@ npm run bench:audit-verdicts:v111 -- bench/frozen-photos saved-run.json verdicts
 
 The audit checks the full ledger and snapshot binding before loading expected verdicts. The frozen gate allows zero confident wrong grades. The report also flags confident grades before confirmation, without a recorded native simulation, or after failed recognition. It reports the share of answers that received confident grades, including when the evaluator withholds every grade. A failing audit still writes its report and exits non-zero.
 
-This command verifies the supplied verdict evidence offline. Running the evaluator on the actual test photos, capturing recognition latency, and completing the device simulation checks remain separate steps.
+This command verifies the supplied verdict evidence offline. The real grading audit requires recorded evaluator verdicts from the test photos.
+
+## Audit recorded recognition timing offline
+
+Use a timing JSON file with `profile: "laptop_wifi"`, the SHA-256 of the exact saved-run JSON in `predictions_sha256`, and a `measurements` array with one row per test photo. Each row contains `photo_id`, `started_ms`, and `completed_ms`. Capture both timestamps on the same monotonic clock, from the first model request to the final schema-valid reply. Include any permitted retry time and use `completed_ms: null` for a failed recognition.
+
+```sh
+npm run bench:audit-latency:v111 -- bench/frozen-photos saved-run.json timings.json bench/results/tmp/v111-latency
+```
+
+The audit checks completed outputs against the archived v2 JSON Schema. At least 18 of the 20 test photos must have a schema-valid result in 20 seconds or less. Failures and invalid responses remain in the denominator. The report includes a 95% Wilson interval for the gate and p50, p95, and maximum latency for schema-valid replies.
+
+An optional `phone_4g` array can record up to five distinct kit photos using the same row fields for the phone uploads. The report shows those upload timings in a separate section and calculates the gate using the laptop Wi-Fi measurements.

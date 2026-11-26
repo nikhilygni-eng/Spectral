@@ -21,7 +21,8 @@
     "bench:recognition:v111": "node --import tsx recognition/bench/v111-preflight.ts",
     "bench:score-answers:v111": "node --import tsx recognition/bench/v111-answer-score.ts",
     "bench:score-circuits:v111": "node --import tsx recognition/bench/v111-circuit-score.ts",
-    "bench:audit-verdicts:v111": "node --import tsx recognition/bench/v111-verdict-audit.ts"
+    "bench:audit-verdicts:v111": "node --import tsx recognition/bench/v111-verdict-audit.ts",
+    "bench:audit-latency:v111": "node --import tsx recognition/bench/v111-latency-audit.ts"
   },
   "dependencies": {
     "sharp": "^0.35.4",
@@ -34,6 +35,7 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "playwright": "^1.48.0"
+    "playwright": "^1.48.0",
+    "ajv": "^8.20.0"
   }
 }

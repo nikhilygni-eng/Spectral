@@ -11,6 +11,7 @@ import { ORIGINAL_ARCHIVE } from "../bench/v111-preflight.ts";
 import { scoreV111Answers } from "../bench/v111-answer-score.ts";
 import { scoreV111Circuits } from "../bench/v111-circuit-score.ts";
 import { auditV111Verdicts } from "../bench/v111-verdict-audit.ts";
+import { auditV111Latency } from "../bench/v111-latency-audit.ts";
 
 interface FixtureAnswer {
   question_id: string | null;
@@ -28,6 +29,7 @@ interface FixturePhoto {
   output: {
     schema_version: "2";
     answers: FixtureAnswer[];
+    uncertain: string[];
     elements: Array<{ name: string; node_1: string; node_2: string; value: number }>;
   } | null;
 }
@@ -60,7 +62,7 @@ for p in manifest["photos"]:
         "node_1": e.get("node_plus", e.get("node_1")), "node_2": e.get("node_minus", e.get("node_2")),
         "box": [0.1, 0.1, 0.4, 0.3], "confidence": 1,
     } for e in graph["elements"]]
-    output = {"schema_version": "2", "answers": answers, "elements": elements,
+    output = {"schema_version": "2", "answers": answers, "elements": elements, "uncertain": [],
               "nodes": [{"id": n, "label_as_written": n} for n in graph["nodes"]], "ground_node": graph["ground"]}
     photos.append({"photo_id": p["photo_id"], "split": p["split"], "output": output})
 print(json.dumps({"prompt_sha256": hashlib.sha256(prompt).hexdigest(), "photos": photos}))
@@ -137,6 +139,57 @@ print(json.dumps({"prompt_sha256": hashlib.sha256(prompt).hexdigest(), "photos":
     Object.assign(row("T03_A", "Q1"), { confirmed_at: null });
     verdicts.pop();
     await assert.rejects(evaluate(), /ledger is incomplete/);
+  });
+
+  await t.test("latency audit applies the exact cutoff, full v2 schema, and fixed denominator", async () => {
+    const replay = structuredClone(saved);
+    for (const p of replay.photos) {
+      for (const a of p.output!.answers) a.unit = a.unit.replace("µ", "u"); // spelling defined by the frozen v2 schema
+    }
+    const failed = replay.photos.find(p => p.photo_id === "T01_B")!;
+    failed.output = null;
+    let predictions = Buffer.from(JSON.stringify(replay));
+    const packet = {
+      profile: "laptop_wifi",
+      predictions_sha256: createHash("sha256").update(predictions).digest("hex"),
+      measurements: replay.photos.map(({ photo_id, output }) => ({
+        photo_id, started_ms: 100,
+        completed_ms: output === null ? null : photo_id === "T01_A" ? 20_100 : photo_id === "T02_A" ? 20_101 : 1_100,
+      })),
+      phone_4g: [{ photo_id: "D01_A", started_ms: 500, completed_ms: 55_500 }],
+    };
+    const evaluate = () => auditV111Latency(dir, predictions, Buffer.from(JSON.stringify(packet)));
+    const result = await evaluate();
+    assert.deepEqual(
+      [result.speed.successes, result.speed.total, result.speed.passed, result.limitMs, result.completed, result.p50Ms, result.maxMs],
+      [18, 20, true, 20_000, 19, 1000, 20_001]);
+    assert.deepEqual(result.photos.slice(0, 3).map(p => p.status), ["within-limit", "failed", "slow"]);
+    assert.equal(result.phone4g?.maxMs, 55_000);
+    assert.equal(result.phone4g?.target, 5);
+
+    const p = replay.photos.find(p => p.photo_id === "T03_A")!;
+    Reflect.deleteProperty(p.output!, "uncertain");
+    predictions = Buffer.from(JSON.stringify(replay));
+    await assert.rejects(evaluate(), /binding differs/);
+    packet.predictions_sha256 = createHash("sha256").update(predictions).digest("hex");
+    const invalid = await evaluate();
+    assert.deepEqual([invalid.speed.successes, invalid.speed.total, invalid.speed.passed], [17, 20, false]);
+    assert.equal(invalid.photos.find(p => p.id === "T03_A")!.status, "invalid-v2");
+    const savedPath = join(dir, "timing-predictions.json"), timingPath = join(dir, "timing-record.json"), reportDir = join(dir, "timing-report");
+    writeFileSync(savedPath, predictions);
+    writeFileSync(timingPath, JSON.stringify(packet));
+    const cli = fileURLToPath(new URL("../bench/v111-latency-audit.ts", import.meta.url));
+    const cliRun = spawnSync(process.execPath, ["--import", "tsx", cli, dir, savedPath, timingPath, reportDir], { encoding: "utf8" });
+    assert.equal(cliRun.status, 1, cliRun.stderr);
+    assert.match(readFileSync(join(reportDir, "report.md"), "utf8"), /17\/20 .* FAIL/);
+    assert.equal(JSON.parse(readFileSync(join(reportDir, "report.json"), "utf8")).speed.passed, false);
+
+    const failedRow = packet.measurements.find(p => p.photo_id === failed.photo_id)!;
+    failedRow.completed_ms = 101;
+    await assert.rejects(evaluate(), /completed_ms must agree/);
+    failedRow.completed_ms = null;
+    packet.measurements.pop();
+    await assert.rejects(evaluate(), /Timing packet is incomplete/);
   });
 
   const evaluate = () => scoreV111Answers(dir, Buffer.from(JSON.stringify(saved)));
