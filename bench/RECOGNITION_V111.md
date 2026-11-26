@@ -77,3 +77,24 @@ npm run bench:audit-latency:v111 -- bench/frozen-photos saved-run.json timings.j
 The audit checks completed outputs against the archived v2 JSON Schema. At least 18 of the 20 test photos must have a schema-valid result in 20 seconds or less. Failures and invalid responses remain in the denominator. The report includes a 95% Wilson interval for the gate and p50, p95, and maximum latency for schema-valid replies.
 
 An optional `phone_4g` array can record up to five distinct kit photos using the same row fields for the phone uploads. The report shows those upload timings in a separate section and calculates the gate using the laptop Wi-Fi measurements.
+
+
+## Run the phone simulator check
+
+Download and extract the `Spectral_Phone_Check` artifact from the private GitHub CI run. Open `Spectral_Phone_Check.html` in the phone browser and tap **Run checks**. Use **Copy result** to capture the measurements, browser identifier, engine startup time, and per-circuit simulation times. Record Android Chrome and iPhone Safari results separately in `runs/phone_check.md`.
+
+The HTML includes the engine and both test fixtures. It loads without external requests. It checks two D03 voltages and three T05 voltages against the frozen answer key's 1% device tolerance. The existing archive supplies the component values and transient parameters. The build converts each `tran` command into a `.tran` directive and measures the returned waveforms in the browser.
+
+To reproduce the artifact from the repository with Bun and Chromium installed:
+
+```sh
+npm run build:phone-check
+npm run test:phone-check
+```
+
+The automated checks run the real WebAssembly engine in offline Chromium on desktop and in an emulated Pixel 7 profile. Physical-phone results depend on running the file in the actual browser.
+
+
+### Cloudflare Pages Function compatibility probe
+
+A local Miniflare probe used the same D03 and T05 transient netlists and eecircuit-engine 1.9.0. With compatibility date `2026-08-06` and `nodejs_compat`, the request returned HTTP 500 after the engine's 8-second startup timeout. Neither circuit produced a result under that runtime. The bundled Function probe was 20,186,598 bytes uncompressed and 5,641,807 bytes gzipped. The offline browser page is the verified option for this check.

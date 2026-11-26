@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src data:; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'">
+<title>Spectral Phone Simulator Check</title>
+<style>
+  :root { color-scheme: dark; background: #0a0b0e; color: #eef4f2; font: 16px/1.5 system-ui, sans-serif; }
+  body { margin: 0; }
+  main { max-width: 44rem; margin: 0 auto; padding: clamp(1rem, 5vw, 3rem); }
+  h1 { margin: 0; font-size: clamp(1.9rem, 7vw, 3.5rem); line-height: 1.06; }
+  p { color: #b6c5c1; margin: 0.8rem 0 1.2rem; }
+  button { min-height: 44px; padding: 0.5rem 1rem; font: inherit; font-weight: 650; border: 1px solid #68dfb9; border-radius: 0.45rem; color: #071411; background: #89f0cd; cursor: pointer; }
+  button:disabled { opacity: 0.55; cursor: progress; }
+  button:focus-visible, textarea:focus-visible { outline: 2px solid #f6dc9d; outline-offset: 4px; }
+  #status { font-weight: 700; color: #9af3d6; min-height: 1.5em; margin: 1.4rem 0 0.2rem; }
+  #summary { margin-top: 0; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: clamp(0.76rem, 3.3vw, 1rem); }
+  th, td { padding: 0.6rem 0.15rem; text-align: left; border-bottom: 1px solid #2a3735; }
+  #evidence { margin-top: 1.5rem; }
+  textarea { width: 100%; box-sizing: border-box; min-height: 7rem; margin: 0.45rem 0; background: #111719; color: #eef4f2; padding: 0.55rem; border: 1px solid #536460; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Spectral phone simulator check</h1>
+  <p>Run the two frozen transient circuits on this device. The check uses ngspice in WebAssembly and works offline.</p>
+  <button id="run" type="button">Run checks</button>
+  <p id="status" role="status">Ready.</p>
+  <p id="summary"></p>
+  <table aria-label="Transient voltage measurements in volts">
+    <thead><tr><th scope="col">Circuit</th><th scope="col">Time</th><th scope="col">Expected V</th><th scope="col">Measured V</th></tr></thead>
+    <tbody id="measurements"></tbody>
+  </table>
+  <div id="evidence" hidden>
+    <label for="result">Test result</label>
+    <textarea id="result" readonly></textarea>
+    <button id="copy" type="button">Copy result</button>
+  </div>
+</main>
+<!-- ENGINE_LICENSE -->
+<script>
+/* PAGE_SCRIPT */
+</script>
+</body>
+</html>

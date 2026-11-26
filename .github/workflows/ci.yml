@@ -39,6 +39,15 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ngspice
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
+      - name: Build and verify the offline phone simulator check
+        run: npm run build:phone-check && npm run test:phone-check
+      - name: Save the verified diagnostic HTML
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spectral_Phone_Check
+          path: bench/phone-check/dist/Spectral_Phone_Check.html
+          if-no-files-found: error
+          retention-days: 14
       - name: Build single-file UI
         run: cd prototype && bun build.mjs
       - name: e2e v2/v3/v4/v5 + a11y audit (vision API is a local fake; no key used)
