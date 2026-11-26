@@ -95,11 +95,11 @@ PASS  no page errors
 
 25/25 checks passed
 PASS  engine card offers a native cross-check, naming the version  — Cross-check with ngspice 26
-PASS  RC transient: preview and ngspice agree  — ✓ Engines agree ngspice 26 · max difference 4.4e-4 · 32 ms
+PASS  RC transient: preview and ngspice agree  — ✓ Engines agree ngspice 26 · max difference 4.4e-4 · 46 ms
 PASS  title block shows ngspice ✓ after agreement
 PASS  grading note says the reference was cross-checked
 PASS  an edit clears the earlier cross-check  — 1
-PASS  bridge DC op: preview and ngspice agree  — ✓ Engines agree ngspice 26 · max difference 2.9e-8 · 21 ms
+PASS  bridge DC op: preview and ngspice agree  — ✓ Engines agree ngspice 26 · max difference 2.9e-8 · 13 ms
 PASS  no native engine: says so, offers no button  — The server has no native ngspice installed.
 PASS  locked server: status asks for passcode  — Live: your photo is sent to the Spectral server and to the vision provider (Anthropic) to be read. Location data is removed first; Spectral doesn't store the photo. This 
 PASS  unlock form shown with a labelled password field
@@ -109,7 +109,7 @@ PASS  correct passcode unlocks (server ready, form gone)  — Live: your photo i
 PASS  session cookie is HttpOnly + SameSite=Strict, path /api  — {"httpOnly":true,"sameSite":"Strict","path":"/api"}
 PASS  page JS cannot read the session token
 PASS  after unlocking, live recognition runs (fake vision API)  — h1=Your circuit upstream=1
-PASS  live reading cross-checks with ngspice too  — ✓ Engines agree ngspice 26 · max difference 6.7e-8 · 14 ms
+PASS  live reading cross-checks with ngspice too  — ✓ Engines agree ngspice 26 · max difference 6.7e-8 · 12 ms
 PASS  file:// preview: explains the cross-check needs the server  — Native ngspice cross-check needs the Spectral server (this preview has none).
 PASS  mobile 320px: no horizontal scroll after cross-check  — scrollWidth=320
 PASS  mobile 320px: cross-check button ≥ 44px tall  — 44px
@@ -205,7 +205,7 @@ PASS  honest status: mock recognition, live untested, no accuracy figures
 PASS  no invented metrics or endorsements (no % claims, no 'trusted by', no testimonials)
 PASS  no Kiro usage claims on the page (only a pointer to the log)
 PASS  no external links or trackers on the landing
-PASS  landing (served, under CSP) makes no requests to the server beyond the page itself  — http://127.0.0.1:45239/
+PASS  landing (served, under CSP) makes no requests to the server beyond the page itself  — http://127.0.0.1:44413/
 PASS  landing renders under the server's CSP
 PASS  workspace (served) then checks the server as before
 PASS  no page errors
@@ -236,8 +236,8 @@ PASS  no page errors
 21/21 passed
 PASS  playback starts by itself on the probe step
 PASS  signal pulses run along the wires while it plays
-PASS  every replayed reading equals the solver's value at the displayed time  — 12 frames, 12 instants; mismatches: [] e.g. [{"t":0.00026000000000000003,"vin":"in 0 V","vout":"out 0 V"},{"t":0.0008100000000000001,"vin":"in 5.00 V","vout":"out 1.29 V"
-PASS  simulated time only moves forward during playback  — 0.00026000000000000003,0.0008100000000000001,0.00124,0.00164,0.00195,0.0022,0.0024300000000000003,0.0026000000000000003,0.0027300000000000002,0.00283,0.0029,0.00295000000
+PASS  every replayed reading equals the solver's value at the displayed time  — 12 frames, 12 instants; mismatches: [] e.g. [{"t":0.0005300000000000001,"vin":"in 5.00 V","vout":"out 147 mV"},{"t":0.00099,"vin":"in 5.00 V","vout":"out 1.84 V"},{"t":0.
+PASS  simulated time only moves forward during playback  — 0.0005300000000000001,0.00099,0.00139,0.00177,0.0020499999999999997,0.00231,0.0025,0.00265,0.00278,0.00287,0.0029300000000000003,0.00296
 PASS  playback comes to rest at t = 3 ms with out = 3.92 V
 PASS  signal pulses stop when the simulation rests
 PASS  hero probes use mint and violet (coral stays reserved for doubt)  — rgb(62, 230, 180) rgb(157, 140, 255)
@@ -263,9 +263,22 @@ PASS  320px landing: no horizontal scroll  — scrollWidth=320
 PASS  320px #/workspace: no horizontal scroll  — scrollWidth=320
 PASS  390px landing: no horizontal scroll  — scrollWidth=390
 PASS  390px #/workspace: no horizontal scroll  — scrollWidth=390
+PASS  Home shows the landing while the workspace is kept, hidden
+PASS  keyboard focus never enters the hidden workspace
+PASS  returning to the workspace keeps the user's edit (R1 = 2.2 kΩ)  — 2.2k
+PASS  'Try the sample circuit' on the same sample keeps the edit too
+PASS  an uploaded photo survives Back/Forward (kept in memory)
+PASS  nothing is written to browser storage (no photo, no draft)  — 0 chars
+PASS  a link to a different sample opens that sample
+PASS  a reload starts clean (nothing persisted)  — 1k
+PASS  trust copy: verified grade needs agreement; offline grades are unverified
+PASS  recognition copy is qualified, no absolutes
+PASS  footer states Kiro hasn't been used yet
+PASS  closing call to action: two links, ≥ 44 px on a phone  — 52,52
+PASS  closing CTA works from the keyboard
 PASS  no page errors
 
-30/30 passed
+43/43 passed
 names: 0
 unreachable: 0
 noFocusRing: 0

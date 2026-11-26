@@ -108,7 +108,7 @@ export function Landing() {
             <a className="lp-btn lp-primary" href="#/workspace">Launch Spectral</a>
             <a className="lp-btn lp-ghost" href="#/workspace/sample/rc">Try the sample circuit</a>
           </div>
-          <p className="lp-fine">The sample runs in your browser: no sign-in, no paid API calls.</p>
+          <p className="lp-fine">The sample runs in your browser: no sign-in, no paid API calls. Reading your own photos needs the Spectral server and hasn't been tested live yet.</p>
         </section>
 
         <figure className="lp-blueprint" aria-labelledby="lp-cap">
@@ -143,8 +143,8 @@ export function Landing() {
         <section className="lp-how" id="how" ref={howRef} tabIndex={-1} aria-labelledby="lp-how-h">
           <h2 id="lp-how-h">How it works</h2>
           <ol className="lp-steps">
-            <li><span className="lp-n" aria-hidden="true">1</span><h3>Upload or choose a sample</h3><p>Photograph a circuit you drew, or start from a built-in sample. Spectral reads parts, values and wires into a circuit you can edit.</p></li>
-            <li><span className="lp-n" aria-hidden="true">2</span><h3>Confirm uncertain parts</h3><p>Anything it isn't sure about is marked, with one-tap alternatives that show the answer each would give. Nothing is guessed silently.</p></li>
+            <li><span className="lp-n" aria-hidden="true">1</span><h3>Upload or choose a sample</h3><p>Start from a built-in sample, or photograph a circuit you drew. With the Spectral server, photo reading proposes parts, values and wires for you to confirm; it hasn't been tested live yet.</p></li>
+            <li><span className="lp-n" aria-hidden="true">2</span><h3>Confirm uncertain parts</h3><p>Readings it isn't sure about are flagged, with one-tap alternatives that show the answer each would give. Review flagged uncertainties before simulating.</p></li>
             <li><span className="lp-n" aria-hidden="true">3</span><h3>Simulate and verify</h3><p>Touch any wire to probe it, scrub the waveform, then check your answer against the simulation.</p></li>
           </ol>
         </section>
@@ -152,9 +152,9 @@ export function Landing() {
         <section className="lp-trust" aria-labelledby="lp-trust-h">
           <div className="lp-trust-copy">
             <h2 id="lp-trust-h">Two engines. One verdict, or none.</h2>
-            <p>Spectral solves your circuit twice: instantly in your browser, and with <b>ngspice</b>, the Berkeley SPICE engine, on the Spectral server. A grade is given only when they agree.</p>
+            <p>With the Spectral server, your circuit is solved twice: instantly in your browser, and with <b>ngspice</b>, the Berkeley SPICE engine. A verified grade needs both to agree.</p>
             <p>If they disagree, if a reading is still unconfirmed, or if anything else is in doubt, it says <b>“Not judging yet”</b> and tells you why. It never gives a confident verdict on a circuit it isn't sure about.</p>
-            <p className="lp-fine">Without the server (offline, or this preview), grades come from the browser solver alone and are labelled “not cross-checked”.</p>
+            <p className="lp-fine">Without the server (offline, or this preview), grades come from the browser solver alone and are labelled “not cross-checked”: useful, but unverified.</p>
           </div>
           <div className="lp-engines" aria-hidden="true">
             <div className="lp-lanes">
@@ -163,7 +163,7 @@ export function Landing() {
             </div>
             <svg className="lp-merge" viewBox="0 0 100 120" preserveAspectRatio="none"><path className="m" d="M0 30 C50 30 50 60 100 60" /><path className="v" d="M0 90 C50 90 50 60 100 60" /></svg>
             <ul className="lp-outcomes">
-              <li className="ok">They agree: graded</li>
+              <li className="ok">They agree, no open doubts: graded</li>
               <li className="hold">Anything in doubt: “Not judging yet”</li>
               <li className="bad">They disagree: grading paused</li>
             </ul>
@@ -179,11 +179,19 @@ export function Landing() {
             <div className="no"><dt>Not measured yet</dt><dd>No accuracy figures. They'll be published only after the 30-photo benchmark runs.</dd></div>
           </dl>
         </section>
+
+        <section className="lp-end" aria-labelledby="lp-end-h">
+          <h2 id="lp-end-h">See it on a real circuit.</h2>
+          <div className="lp-ctas">
+            <a className="lp-btn lp-primary" href="#/workspace">Open Spectral</a>
+            <a className="lp-btn lp-ghost" href="#/workspace/sample/rc">Start with the sample circuit</a>
+          </div>
+        </section>
       </main>
 
       <footer className="lp-foot">
         <p><b>Spectral</b>, a Kiroween 2026 entry (Frankenstein category). Prototype.</p>
-        <p>Engineering assisted by Claude (Anthropic). Kiro's part is recorded in the project's KIRO_LOG. No trackers, no cookies on this page.</p>
+        <p>Engineering assisted by Claude (Anthropic). Kiro hasn't been used on this project yet; Kiro work will be recorded in the project's KIRO_LOG. No trackers, no cookies on this page.</p>
       </footer>
     </div>
   );

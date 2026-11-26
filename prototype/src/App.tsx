@@ -73,7 +73,7 @@ function doubtsOf(sample: Sample, comps: PlacedComponent[]): Doubt[] {
   }).sort((a, b) => b.impact - a.impact);
 }
 
-export function App({ initialSample }: { initialSample?: string } = {}) {
+export function App({ initialSample, sampleRequest = 0 }: { initialSample?: string; sampleRequest?: number } = {}) {
   const [sampleKey, setSampleKey] = useState(SAMPLES[0].key);
   const sample = SAMPLES.find((s) => s.key === sampleKey)!;
   const [comps, setComps] = useState<PlacedComponent[]>(() => clone(SAMPLES[0]));
@@ -143,7 +143,8 @@ export function App({ initialSample }: { initialSample?: string } = {}) {
     setAnswer(""); setBornKey((k) => k + 1); setCursor(0);
   };
   // V6 landing: #/workspace/sample/<key> opens that sample (RC is already the default)
-  useEffect(() => { if (initialSample && initialSample !== sampleKey && SAMPLES.some((x) => x.key === initialSample)) loadSample(initialSample); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // A sample link opens that sample; asking for the sample already open keeps the user's edits.
+  useEffect(() => { if (initialSample && initialSample !== sampleKey && SAMPLES.some((x) => x.key === initialSample)) loadSample(initialSample); }, [initialSample, sampleRequest]); // eslint-disable-line react-hooks/exhaustive-deps
 
 
   const edit = useCallback((id: string, patch: Partial<PlacedComponent>, countsAsTap = true) => {

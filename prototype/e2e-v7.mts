@@ -133,6 +133,49 @@ for (const w of [320, 390]) {
   }
 }
 
+// F. ChatGPT review (issue #1): navigation keeps work, copy is qualified, closing CTA
+{
+  const sharp = (await import("sharp")).default;
+  const photo = await sharp({ create: { width: 800, height: 600, channels: 3, background: "#f4f1ea" } }).jpeg().toBuffer();
+  const p = await open(FILE + "#/workspace", 1440, 900, true);
+  await p.waitForTimeout(500);
+  await p.getByRole("tab", { name: "Parts list" }).click();
+  const r1 = p.getByLabel(/R1 value in/); await r1.fill("2.2k"); await r1.press("Enter"); await p.waitForTimeout(200);
+  await p.locator(".app a.brand").click(); await p.waitForTimeout(300);
+  const tabbedIntoHidden = await p.evaluate(async () => !!document.querySelector(".app")?.closest("[hidden]"));
+  check("Home shows the landing while the workspace is kept, hidden", (await p.locator(".landing h1").isVisible()) && tabbedIntoHidden);
+  let leaked = false;
+  for (let i = 0; i < 16; i++) { await p.keyboard.press("Tab"); if (await p.evaluate(() => !!document.activeElement?.closest(".app"))) leaked = true; }
+  check("keyboard focus never enters the hidden workspace", !leaked);
+  await p.getByRole("link", { name: "Launch Spectral" }).click(); await p.waitForTimeout(300);
+  check("returning to the workspace keeps the user's edit (R1 = 2.2 kΩ)", /^2\.2\s?k/.test(await p.getByLabel(/R1 value in/).inputValue()), await p.getByLabel(/R1 value in/).inputValue());
+  await p.goto(FILE + "#/"); await p.waitForTimeout(200);
+  await p.getByRole("link", { name: "Try the sample circuit" }).click(); await p.waitForTimeout(300);
+  check("'Try the sample circuit' on the same sample keeps the edit too", /^2\.2\s?k/.test(await p.getByLabel(/R1 value in/).inputValue()));
+  await p.setInputFiles("#photo", { name: "c.jpg", mimeType: "image/jpeg", buffer: photo }); await p.waitForSelector(".photonote", { timeout: 8000 }).catch(() => {});
+  await p.goBack(); await p.waitForTimeout(200); await p.goForward(); await p.waitForTimeout(300);
+  check("an uploaded photo survives Back/Forward (kept in memory)", (await p.locator(".photonote img").count()) === 1);
+  const stored = await p.evaluate(() => { const all = (s: Storage) => { try { return Object.keys(s).map((k) => s.getItem(k) || "").join(""); } catch { return ""; } }; return (all(localStorage) + all(sessionStorage)); });
+  check("nothing is written to browser storage (no photo, no draft)", !/data:image|base64/.test(stored) && stored.length < 200, `${stored.length} chars`);
+  await p.goto(FILE + "#/workspace/sample/bridge"); await p.waitForTimeout(400);
+  check("a link to a different sample opens that sample", /bridge/i.test(await p.locator(".app h1").textContent() ?? ""));
+  await p.goto(FILE + "#/workspace"); await p.reload(); await p.waitForTimeout(500);
+  await p.getByRole("tab", { name: "Parts list" }).click();
+  check("a reload starts clean (nothing persisted)", /^1\s?k/.test(await p.getByLabel(/R1 value in/).inputValue()) && (await p.locator(".photonote").count()) === 0, await p.getByLabel(/R1 value in/).inputValue());
+  await p.close();
+  const q = await open(FILE, 390, 844, true); await q.waitForTimeout(300);
+  const body = ((await q.locator(".landing").textContent()) ?? "").replace(/\s+/g, " ");
+  check("trust copy: verified grade needs agreement; offline grades are unverified", /A verified grade needs both to agree/.test(body) && /labelled “not cross-checked”: useful, but unverified/.test(body) && /They agree, no open doubts: graded/.test(body));
+  check("recognition copy is qualified, no absolutes", /hasn't been tested live yet/.test(body) && /Review flagged uncertainties before simulating/.test(body) && !/Nothing is guessed silently|Spectral reads parts/.test(body));
+  check("footer states Kiro hasn't been used yet", /Kiro hasn't been used on this project yet/.test(body));
+  const end = q.locator(".lp-end");
+  const hs = await end.locator("a").evaluateAll((as) => as.map((a) => Math.round(a.getBoundingClientRect().height)));
+  check("closing call to action: two links, ≥ 44 px on a phone", hs.length === 2 && hs.every((h) => h >= 44), hs.join(","));
+  await end.getByRole("link", { name: "Start with the sample circuit" }).focus(); await q.keyboard.press("Enter"); await q.waitForTimeout(300);
+  check("closing CTA works from the keyboard", (await q.evaluate(() => location.hash)) === "#/workspace/sample/rc");
+  await q.close();
+}
+
 check("no page errors", errs.length === 0, errs.join(" | "));
 await b.close();
 const pass = results.filter((r) => r.ok).length;

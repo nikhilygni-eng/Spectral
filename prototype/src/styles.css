@@ -569,3 +569,8 @@ h2{font:600 15px/1.3 var(--sans);letter-spacing:-.01em}
   .lp-stages button .n{display:none}
   .lp-read{gap:2px 12px}
 }
+
+/* closing call to action (ChatGPT review #4): the long phone page ends with a way in */
+.lp-end{padding-top:clamp(56px,7vw,96px);padding-bottom:clamp(16px,3vw,32px)}
+.lp-end h2{margin-bottom:24px}
+.lp-end .lp-ctas{justify-content:flex-start}
