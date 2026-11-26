@@ -18,7 +18,8 @@
     "test:kit": "cd bench-integration && tsx --test --test-concurrency=1 test/*.test.ts",
     "bench:intake": "tsx bench-integration/src/intake.ts",
     "bench:kit": "tsx recognition/bench/kit.ts",
-    "bench:recognition:v111": "node --import tsx recognition/bench/v111-preflight.ts"
+    "bench:recognition:v111": "node --import tsx recognition/bench/v111-preflight.ts",
+    "bench:score-answers:v111": "node --import tsx recognition/bench/v111-answer-score.ts"
   },
   "dependencies": {
     "sharp": "^0.35.4",

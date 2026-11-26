@@ -29,25 +29,31 @@ interface LabelId {
   photo_id: string;
   question_id: string;
 }
-type Box = [number, number, number, number];
+export type Box = [number, number, number, number];
 
-function protocol(archive: string): { photos: Photo[]; labels: LabelId[] } {
+export function readV111Archive<T>(archive: string, projection: string): T {
   const bytes = readFileSync(archive);
   if (hash(bytes) !== KIT_V111_ZIP_SHA256) throw new Error("Frozen v1.1.1 archive SHA-256 mismatch.");
-  const data = JSON.parse(execFileSync("python3", ["-I", "-c", `
-import io, json, sys, zipfile
-with zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())) as kit:
-    manifest = json.loads(kit.read("manifest.json"))
-    answer_key = json.loads(kit.read("ground_truth/answer_key.json"))
-    circuits = {
-        cid: {"student_answers": {
-            drafter: [row["q"] for row in rows or []]
-            for drafter, rows in circuit["student_answers"].items()
-        }}
-        for cid, circuit in answer_key["circuits"].items()
-    }
-    print(json.dumps(dict(photos=manifest["photos"], circuits=circuits)))
-`], { input: bytes, encoding: "utf8" })) as ArchivedProtocol;
+  return JSON.parse(execFileSync("python3", ["-I", "-c", `
+import hashlib, io, json, sys, zipfile
+kit = zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()))
+${projection}
+`], { input: bytes, encoding: "utf8" })) as T;
+}
+
+function protocol(archive: string): { photos: Photo[]; labels: LabelId[] } {
+  const data = readV111Archive<ArchivedProtocol>(archive, `
+manifest = json.loads(kit.read("manifest.json"))
+answer_key = json.loads(kit.read("ground_truth/answer_key.json"))
+circuits = {
+    cid: {"student_answers": {
+        drafter: [row["q"] for row in rows or []]
+        for drafter, rows in circuit["student_answers"].items()
+    }}
+    for cid, circuit in answer_key["circuits"].items()
+}
+print(json.dumps(dict(photos=manifest["photos"], circuits=circuits)))
+`);
   const labels = data.photos.filter(p => p.split === "test").flatMap(p => {
     const answers = data.circuits[p.circuit].student_answers[p.drafter];
     if (answers.length !== p.answer_count) throw new Error(`Frozen answer count differs for ${p.photo_id}.`);
@@ -71,7 +77,7 @@ function reason(error: unknown): string {
   return e.code === "ENOENT" ? "file missing" : e.message;
 }
 
-function isBox(box: unknown): box is Box {
+export function isBox(box: unknown): box is Box {
   return Array.isArray(box) && box.length === 4 &&
     box.every(v => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1) &&
     box[0] < box[2] && box[1] < box[3];
@@ -79,6 +85,7 @@ function isBox(box: unknown): box is Box {
 
 function readLabels(root: string, expected: LabelId[], problems: string[]) {
   const required = new Set(expected.map(x => `${x.photo_id}/${x.question_id}`));
+  const boxes = new Map<string, Box>();
   let bytes: Buffer | undefined;
   let rows: unknown;
   try {
@@ -86,34 +93,33 @@ function readLabels(root: string, expected: LabelId[], problems: string[]) {
     rows = JSON.parse(bytes.toString("utf8"));
   } catch (e) {
     problems.push(`${LABELS_FILE}: ${reason(e)}`);
-    return { valid: 0, required: required.size };
+    return { summary: { valid: 0, required: required.size }, boxes };
   }
   if (!Array.isArray(rows)) {
     problems.push(`${LABELS_FILE}: expected an array of label objects`);
-    return { valid: 0, required: required.size };
+    return { summary: { valid: 0, required: required.size }, boxes };
   }
   const seen = new Set<string>();
-  const valid = new Set<string>();
   for (const [index, row] of rows.entries()) {
     const id = row && typeof row.photo_id === "string" && typeof row.question_id === "string"
       ? `${row.photo_id}/${row.question_id}` : "";
     if (!required.has(id)) {
       problems.push(`Label row ${index + 1}: unexpected photo or question ID`);
     } else if (seen.has(id)) {
-      valid.delete(id);
+      boxes.delete(id);
       problems.push(`${id}: duplicate answer box`);
     } else if (isBox(row.box)) {
-      valid.add(id);
+      boxes.set(id, row.box);
     } else {
       problems.push(`${id}: box must be ordered [x0, y0, x1, y1] coordinates in [0,1]`);
     }
     if (required.has(id)) seen.add(id);
   }
   for (const id of required) if (!seen.has(id)) problems.push(`${id}: missing answer box`);
-  return { valid: valid.size, required: required.size, sha256: hash(bytes) };
+  return { summary: { valid: boxes.size, required: required.size, sha256: hash(bytes) }, boxes };
 }
 
-export async function preflightV111(inputs: string, archive = ORIGINAL_ARCHIVE) {
+export async function checkV111Inputs(inputs: string, archive = ORIGINAL_ARCHIVE) {
   const { photos, labels } = protocol(archive);
   const root = realpathSync(inputs);
   const problems: string[] = [];
@@ -133,12 +139,12 @@ export async function preflightV111(inputs: string, archive = ORIGINAL_ARCHIVE) 
       problems.push(`${p.photo_id} (${p.file}): ${reason(e)}`);
     }
   }
-  const answerBoxes = readLabels(root, labels, problems);
+  const { summary: answerBoxes, boxes } = readLabels(root, labels, problems);
   const counts = (split: Split) => ({
     valid: checked.filter(p => p.split === split).length,
     required: photos.filter(p => p.split === split).length,
   });
-  return {
+  const report = {
     inputsValid: problems.length === 0,
     archiveSha256: KIT_V111_ZIP_SHA256,
     dev: counts("dev"),
@@ -147,6 +153,11 @@ export async function preflightV111(inputs: string, archive = ORIGINAL_ARCHIVE) 
     photos: checked,
     problems,
   };
+  return { report, boxes };
+}
+
+export async function preflightV111(inputs: string, archive = ORIGINAL_ARCHIVE) {
+  return (await checkV111Inputs(inputs, archive)).report;
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
