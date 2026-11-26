@@ -1,0 +1,87 @@
+// Audits dist-release/Spectral_Judge_Release.zip (authored by Claude). Run from the repository.
+// - It opens (Python CRC test) and every file matches RELEASE_MANIFEST.txt.
+// - Required pieces are present: .kiro at the root, app, server, demo test, and fonts with their OFL texts.
+// - Nothing excluded is present, checked by path and by content:
+//   - the frozen archive, answer-key fields, frozen netlist lines and answer lines;
+//   - photos and images, credentials, internal reports, private preview links.
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const NAME = "Spectral_Judge_Release";
+const zipPath = process.argv[2] ?? join(repo, "dist-release", `${NAME}.zip`);
+const problems = [];
+const ok = (c, m) => { if (!c) problems.push(m); };
+const sha = (b) => createHash("sha256").update(b).digest("hex");
+const py = (code, ...a) => execFileSync("python3", ["-I", "-c", code, ...a], { maxBuffer: 128 << 20, encoding: "utf8" });
+
+const z = JSON.parse(py(`
+import base64, json, sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as z:
+    print(json.dumps({"bad": z.testzip(), "files": {i.filename: base64.b64encode(z.read(i)).decode() for i in z.infolist() if not i.is_dir()}}))
+`, zipPath));
+ok(z.bad === null, `CRC failure in ${z.bad}`);
+const files = new Map();
+for (const [n, b] of Object.entries(z.files)) {
+  ok(n.startsWith(`${NAME}/`), `entry outside ${NAME}/: ${n}`);
+  files.set(n.slice(NAME.length + 1), Buffer.from(b, "base64"));
+}
+
+// Manifest integrity.
+const manifest = files.get("RELEASE_MANIFEST.txt")?.toString() ?? "";
+const listed = manifest.split("\n").filter((l) => /^[0-9a-f]{64}  /.test(l));
+ok(listed.length === files.size - 1, `manifest lists ${listed.length} files, ZIP has ${files.size - 1} besides it`);
+for (const l of listed) { const [h, n] = [l.slice(0, 64), l.slice(66)]; ok(files.has(n) && sha(files.get(n)) === h, `manifest mismatch: ${n}`); }
+
+// Required content.
+for (const r of ["README.md", "THIRD_PARTY_NOTICES.md", "package.json", "prototype/src/main.tsx", "prototype/build.mjs", "recognition/server/server.ts",
+  "sim/src/ngspice.ts", "core/src/grade.ts", "prototype/e2e-demo.mts", "prototype/demo-bridge.mts", ".kiro/settings/mcp.json", "tools/spectral-bench-mcp/server.mjs"])
+  ok(files.has(r), `missing ${r}`);
+for (const d of [".kiro/steering/", ".kiro/specs/", ".kiro/hooks/"]) ok([...files.keys()].some((n) => n.startsWith(d)), `missing ${d}`);
+for (const w of [...files.keys()].filter((n) => n.endsWith(".woff"))) {
+  const family = w.split("/").pop().split("-")[0];
+  ok(files.has(`prototype/fonts/${family}-OFL.txt`), `font ${w} has no OFL text`);
+}
+const pkg = JSON.parse(files.get("package.json"));
+ok(pkg.license === "UNLICENSED", `package.json license is ${pkg.license}; the owner has not chosen one`);
+ok(/SPECTRAL_VISION_API_KEY= ANTHROPIC_API_KEY= /.test(pkg.scripts.server), "server script must blank the vision keys");
+
+// Excluded paths.
+const FORBIDDEN = [/^bench\//, /^bench-integration\//, /ground_truth/i, /answer_key/i, /netlists?\//i, /\.zip$/i, /\.(jpe?g|png|heic|webp|gif|mp4|webm|pdf)$/i,
+  /(^|\/)\.env/, /HANDOFF_REPORT|TEST_RESULTS|test-results|KIROWEEN_STATUS|KIRO_LOG|DEVPOST|JUDGE_QA/i, /^docs\//, /^kiro-drafts\//, /node_modules/, /(^|\/)dist\//,
+  /^recognition\/(bench|test)\//, /shots/, /^deploy\//, /\.github\//];
+for (const n of files.keys()) for (const f of FORBIDDEN) ok(!f.test(n), `excluded path present: ${n} (${f})`);
+
+// Excluded content (text files).
+const text = [...files].filter(([n]) => !n.endsWith(".woff")).map(([n, b]) => [n, b.toString("utf8")]);
+const KIT = join(repo, "bench/incoming/Spectral_benchmark_kit_v1.1.1.zip");
+let kitLines = [];
+if (existsSync(KIT)) {
+  kitLines = JSON.parse(py(`
+import json, sys, zipfile
+k = zipfile.ZipFile(sys.argv[1]); out = []
+for n in k.namelist():
+    if n.endswith(".cir"):
+        out += [l.strip() for l in k.read(n).decode().splitlines() if l[:1] in "RCVLI" and len(l.split()) >= 4]
+key = json.loads(k.read("ground_truth/answer_key.json"))
+for c in key["circuits"].values():
+    for rows in (c.get("student_answers") or {}).values():
+        out += [r["write_exactly"] for r in rows or []]
+print(json.dumps(sorted(set(out))))
+`, KIT));
+  ok(kitLines.length > 50, "could not read the frozen kit for the content check");
+} else problems.push("frozen kit not found in this checkout: the content check needs it (run from the repository)");
+for (const [n, t] of text) {
+  ok(!/"(expected_verdict|closed_form_si|write_exactly|student_answers|netlist_file)"\s*:/.test(t), `${n}: answer-key fields`);
+  ok(!/sk-ant-[A-Za-z0-9_-]{10,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY/.test(t), `${n}: credential-like string`);
+  ok(!/claude\.ai\/artifact\//.test(t), `${n}: private preview link`);
+  ok(!/97f5e87757895acb3c4ed79bb43402cc163c6d6a8214fed6b23c1d09fc57328a|df50ad10047e30e70a00132fbaa2790ee94305817f7fcffbbf6939dc64a20ff0/.test(t) || n.startsWith(".kiro/"), `${n}: frozen-kit hash outside .kiro`);
+  for (const l of kitLines) ok(!t.includes(l), `${n}: frozen benchmark line "${l}"`);
+}
+
+console.log(`${zipPath}: ${files.size} files, ${text.length} scanned as text, ${kitLines.length} frozen-kit lines checked.`);
+console.log(problems.length ? `FAILED:\n- ${problems.join("\n- ")}` : "VERIFIED: opens; manifest matches; required pieces present; no excluded paths or content.");
+if (problems.length) process.exit(1);

@@ -45,3 +45,6 @@ prototype/shots-v7/
 prototype/demo-video/
 *.mp4
 *.webm
+
+# --- judge release bundle: built locally/CI, never committed ---
+dist-release/

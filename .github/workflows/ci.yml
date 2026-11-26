@@ -201,3 +201,62 @@ jobs:
           test "$code" = 0; test "$took" -lt 8
       - if: failure()
         run: docker logs app || true; docker logs fakevision || true
+
+  release-bundle:
+    name: judge release bundle (clean install, native ngspice, no vision key)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: oven-sh/setup-bun@v2
+      - run: sudo apt-get update && sudo apt-get install -y ngspice
+      - name: Build and audit the bundle (allowlist; exclusions checked by path and content; negative tests)
+        run: node scripts/release/build-bundle.mjs && node scripts/release/verify-bundle.mjs && node scripts/release/verify-bundle.test.mjs
+      - name: Unpack only the ZIP in a clean directory outside the checkout
+        run: mkdir -p "$RUNNER_TEMP/clean" && cp dist-release/Spectral_Judge_Release.zip "$RUNNER_TEMP/clean/" && cd "$RUNNER_TEMP/clean" && unzip -q Spectral_Judge_Release.zip && ls -a Spectral_Judge_Release
+      - name: Clean install, build and tests (native ngspice required, no vision key)
+        working-directory: ${{ runner.temp }}/clean/Spectral_Judge_Release
+        env: { NGSPICE_BIN: /usr/bin/ngspice, REQUIRE_NGSPICE: "1" }
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm run build:ui
+          if grep -q "claude.ai/artifact" prototype/dist/index.html; then echo "private preview link in the build"; exit 1; fi
+          npm run test:core
+          npm run test:sim
+          npm run test:demo
+      - name: Server smoke from the bundle (vision keys in the shell must not switch recognition on)
+        working-directory: ${{ runner.temp }}/clean/Spectral_Judge_Release
+        env: { ANTHROPIC_API_KEY: dummy-not-a-key, SPECTRAL_VISION_API_KEY: dummy-not-a-key, PORT: "8799", NGSPICE_BIN: /usr/bin/ngspice }
+        run: |
+          (npm run server > server.log 2>&1 &)
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8799/api/health && break; sleep 1; done
+          h=$(curl -fsS http://127.0.0.1:8799/api/health); echo "$h"
+          echo "$h" | grep -q '"configured":false'
+          echo "$h" | grep -q '"ngspice":"ngspice'
+          r=$(curl -s -X POST -H 'content-type: image/jpeg' --data-binary x http://127.0.0.1:8799/api/recognize); echo "$r"
+          echo "$r" | grep -q '"NOT_CONFIGURED"'
+          curl -fsS -X POST http://127.0.0.1:8799/api/simulate -H 'content-type: application/json' \
+            -d '{"circuit":{"title":"div","components":[{"id":"V1","kind":"V","nodes":["a","0"],"wave":{"type":"dc","value":5}},{"id":"R1","kind":"R","nodes":["a","b"],"value":1000},{"id":"R2","kind":"R","nodes":["b","0"],"value":1000}]},"analysis":{"type":"op"}}' \
+            | tee /dev/stderr | grep -q '"agrees":true'
+          curl -fsS http://127.0.0.1:8799/ | grep -q 'Spectral'
+          if grep -q dummy-not-a-key server.log; then echo "key text reached the log"; exit 1; fi
+      - name: License inventory of the clean install
+        working-directory: ${{ runner.temp }}/clean/Spectral_Judge_Release
+        run: node "$GITHUB_WORKSPACE/scripts/release/license-inventory.mjs" . "$GITHUB_WORKSPACE/dist-release/LICENSE_INVENTORY.md" && sed -n 1,12p "$GITHUB_WORKSPACE/dist-release/LICENSE_INVENTORY.md"
+      - name: Save the verified bundle (private artifact; GitHub downloads it as Spectral_Judge_Release.zip)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spectral_Judge_Release
+          path: dist-release/Spectral_Judge_Release/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save the license inventory (private artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spectral_Judge_Release_License_Inventory
+          path: dist-release/LICENSE_INVENTORY.md
+          if-no-files-found: error
+          retention-days: 30
