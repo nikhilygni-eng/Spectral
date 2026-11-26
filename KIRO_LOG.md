@@ -2,7 +2,7 @@
 
 A dated record of Kiro activity on Spectral. **Authorship must be exact.**
 
-## Status (2026-11-25)
+## Status (2026-11-26)
 **No Kiro session has been run on this repository.** Claude (Anthropic) wrote every file so far in a cloud session, and the files were imported. Everything in the `.kiro/` directory is a Claude-authored draft, and each file says so.
 
 ## Imported Claude-authored work (not Kiro)
@@ -12,6 +12,7 @@ A dated record of Kiro activity on Spectral. **Authorship must be exact.**
 | 2026-11-25 | 1c98e3a | V5 native ngspice backend (`sim/`) |
 | 2026-11-25 | 2c8dafc | V5 passcode auth, `/api/simulate`, frozen-kit interface |
 | 2026-11-25 | V5 Kiro milestone | `.kiro/` steering, specs, hooks, MCP config, and this log |
+| 2026-11-26 | v6-dev (merged to main) | V6: engine-agreement grading gate, stale-result protection, simulate auth, validator injection fix, CSP, hardened-compose CI, UI banner and probe peek, `.kiro` spec updates, presentation docs |
 
 ## Kiro sessions
 _None yet._ Use this template for each entry:
