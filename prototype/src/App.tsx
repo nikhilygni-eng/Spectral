@@ -597,7 +597,7 @@ export function App() {
                 <p className={`verdict ${({ correct: "good", close: "near", incorrect: "bad" } as const)[verdict.kind]}`} role="status">{verdict.message}</p>
               )}
             </div>
-            <EngineCheck version={ngspiceVersion} serverState={liveStatus} verify={verifyNow} onRun={runVerify} disabled={!result.ok || grading} locked={serverLocked} onUnlocked={refreshHealth} unlockShownElsewhere={PROVIDERS[providerKey].live && liveStatus === "locked"} />
+            <EngineCheck version={ngspiceVersion} serverState={liveStatus} verify={verifyNow} onRun={runVerify} disabled={!result.ok || grading} locked={serverLocked} onUnlocked={refreshHealth} unlockShownElsewhere={!!PROVIDERS[providerKey].live && liveStatus === "locked"} />
             <p className="muted small">Graded by the shared core rule: any doubt means no verdict. The reference value comes from the in-browser preview solver{verifyNow.state === "done" && verifyNow.agrees ? `, cross-checked against native ${verifyNow.version}` : requireAgreement ? "; with ngspice available, Check cross-checks first and withholds if the engines disagree" : ngspiceVersion && serverLocked ? "; not cross-checked (unlock the server to use ngspice)" : "; no second engine here, so it is not cross-checked"}.</p>
           </section>
 
