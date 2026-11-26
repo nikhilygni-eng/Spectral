@@ -43,6 +43,11 @@ export interface V111Provider {
   readonly temperature: 0;
   /** True only for the offline fixture provider. Its results are synthetic. */
   readonly synthetic: boolean;
+  /**
+   * The output-token limit this provider puts in every request it sends; null if it sends no request
+   * (fixtures). Recorded as parameters.max_tokens and part of the scored test configuration.
+   */
+  readonly maxTokens: number | null;
   read(request: V111Request, signal: AbortSignal): Promise<V111Reply>;
 }
 
@@ -94,6 +99,9 @@ export async function runV111Capture(inputs: string, captureDir: string, provide
   if (!provider.model.trim()) throw new Error("A pinned model identifier is required.");
   if (provider.synthetic !== provider.model.startsWith(FIXTURE_MODEL_PREFIX))
     throw new Error(`Synthetic providers must use a model ID starting with "${FIXTURE_MODEL_PREFIX}", and real ones must not.`);
+  const maxTokens = provider.maxTokens;
+  if (maxTokens === undefined || (maxTokens === null ? !provider.synthetic : !Number.isInteger(maxTokens) || maxTokens < 1))
+    throw new Error("The provider must declare the max_tokens it sends (a positive integer); only fixture providers may declare null.");
 
   const frozen = opts.modelInputs ?? readModelSideInputs();
   const metadata = {
@@ -101,7 +109,7 @@ export async function runV111Capture(inputs: string, captureDir: string, provide
     prompt_sha256: frozen.promptSha256,
     schema_sha256: frozen.schemaSha256,
     synthetic: provider.synthetic,
-    parameters: { temperature: 0, max_attempts: MAX_ATTEMPTS, attempt_timeout_ms: timeoutMs },
+    parameters: { temperature: 0, max_attempts: MAX_ATTEMPTS, attempt_timeout_ms: timeoutMs, max_tokens: maxTokens },
   };
   const validate = new Ajv2020({ strict: true }).compile(parseUtf8Json(frozen.schema) as object);
   // Read every photo before the first call, so a missing file costs nothing.

@@ -135,7 +135,8 @@ test("construction: pinned model, dummy-only credentials from the environment, l
   assert.throws(() => claudeV111Provider({ apiKey: DUMMY_KEY, model: MODEL, baseUrl: BASE, maxTokens: 99 }), /maxTokens/);
   assert.throws(() => claudeV111ProviderFromEnv({ SPECTRAL_VISION_API_KEY: DUMMY_KEY, SPECTRAL_VISION_MODEL: MODEL }), /live vision calls need the owner's approval/);
   const p = claudeV111ProviderFromEnv({ SPECTRAL_VISION_API_KEY: DUMMY_KEY, SPECTRAL_VISION_MODEL: MODEL, SPECTRAL_VISION_BASE_URL: BASE });
-  assert.deepEqual([p.model, p.temperature, p.synthetic, p.id], [MODEL, 0, false, `${PROVIDER_ID}/max_tokens=4096`]);
+  assert.deepEqual([p.model, p.temperature, p.synthetic, p.id, p.maxTokens], [MODEL, 0, false, PROVIDER_ID, 4096]);
+  assert.equal(claudeV111ProviderFromEnv({ SPECTRAL_VISION_API_KEY: DUMMY_KEY, SPECTRAL_VISION_MODEL: MODEL, SPECTRAL_VISION_BASE_URL: BASE, SPECTRAL_MAX_OUTPUT_TOKENS: "2048" }).maxTokens, 2048);
 });
 
 test("adapter's import graph has no path to truth loaders", () => {
@@ -182,7 +183,8 @@ test("runner + adapter (synthetic replies): exact bytes saved; retries, timeouts
   assert.equal(seen.length, 18 + 2 + 2, "photo 1 retried once after the 529; photo 2 timed out twice; no third attempt");
   assert.equal(aborted, 2, "both timed-out requests were aborted on the wire");
   const capture = JSON.parse(readFileSync(join(cap, "capture.json"), "utf8"));
-  assert.deepEqual([capture.model, capture.provider, capture.parameters], [MODEL, `${PROVIDER_ID}/max_tokens=4096`, { temperature: 0, max_attempts: MAX_ATTEMPTS, attempt_timeout_ms: 300 }]);
+  assert.deepEqual([capture.model, capture.provider, capture.parameters], [MODEL, PROVIDER_ID, { temperature: 0, max_attempts: MAX_ATTEMPTS, attempt_timeout_ms: 300, max_tokens: 4096 }]);
+  assert.ok(seen.every((s) => s.body.max_tokens === capture.parameters.max_tokens), "the recorded limit is the one on the wire");
   const rows = new Map(capture.photos.map((p: any) => [p.photo_id, p]));
   const timedOut: any = rows.get(frozen.photos[1].photo_id);
   assert.deepEqual([timedOut.completed_ms, timedOut.response_sha256, timedOut.attempts], [null, null, 2]);

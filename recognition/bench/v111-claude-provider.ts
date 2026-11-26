@@ -106,10 +106,16 @@ export function claudeV111Provider(cfg: ClaudeV111Config): V111Provider {
   const url = `${base.href.replace(/\/$/, "")}/v1/messages`;
   const f = cfg.fetchImpl ?? fetch;
   return {
-    id: `${PROVIDER_ID}/max_tokens=${maxTokens}`,
+    id: PROVIDER_ID,
     model, temperature: 0, synthetic: false,
+    // The one value used both to build every request and to record parameters.max_tokens.
+    maxTokens,
     async read(request: V111Request, signal: AbortSignal): Promise<V111Reply> {
-      const body = JSON.stringify(buildV111Body({ model, maxTokens }, request));
+      const built = buildV111Body({ model, maxTokens }, request);
+      // The recorded setting and the request can't drift: refuse to send anything else.
+      if (built.max_tokens !== maxTokens || built.temperature !== 0 || built.model !== model)
+        throw new Error("Request parameters differ from the recorded configuration; nothing was sent.");
+      const body = JSON.stringify(built);
       let res: Response;
       try {
         res = await f(url, { method: "POST", signal, headers: { "content-type": "application/json", "x-api-key": cfg.apiKey, "anthropic-version": "2023-06-01" }, body });

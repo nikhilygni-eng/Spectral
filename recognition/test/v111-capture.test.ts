@@ -194,7 +194,7 @@ test("scoring binds a configuration to one saved run and blocks another capture 
   // This in-process fake exercises the registry path used by non-fixture providers.
   const model = "local-registry-test-double-v1";
   const provider: V111Provider = {
-    id: "test-double", model, temperature: 0, synthetic: false,
+    id: "test-double", model, temperature: 0, synthetic: false, maxTokens: 4096,
     async read() { return { bytes: Buffer.from("{}"), model }; },
   };
   const cap = join(dir, "first-capture"), run = join(dir, "first-run");
@@ -213,9 +213,12 @@ test("scoring binds a configuration to one saved run and blocks another capture 
   const result = JSON.parse(readFileSync(join(dir, "answers", "report.json"), "utf8"));
   assert.equal(result.answerReading.passed, false);
   assert.deepEqual(result.testConfiguration.parameters, JSON.parse(saved.toString()).parameters);
+  assert.equal(JSON.parse(saved.toString()).parameters.max_tokens, 4096);
+  assert.equal(result.testConfiguration.parameters.max_tokens, 4096);
   const entries = readdirSync(registryDir);
-  assert.equal(entries.length, 1);
-  assert.equal(readFileSync(join(registryDir, entries[0]), "utf8").trim(), sha(saved));
+  assert.deepEqual(entries.filter(e => !e.endsWith(".sha256")), ["families"], "one exact entry plus its family marker");
+  assert.equal(entries.filter(e => e.endsWith(".sha256")).length, 1);
+  assert.equal(readFileSync(join(registryDir, entries.find(e => e.endsWith(".sha256"))!), "utf8").trim(), sha(saved));
   const circuits = runScore("circuit", savedPath, "circuits");
   assert.equal(circuits.status, 0, circuits.stderr);
   assert.deepEqual(readdirSync(registryDir), entries);

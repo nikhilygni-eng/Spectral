@@ -15,7 +15,7 @@ export function fixtureProvider(dir: string, model = FIXTURE_MODEL_PREFIX): V111
   const root = resolve(dir);
   const attempts = new Map<string, number>();
   return {
-    id: "offline-fixture", model, temperature: 0, synthetic: true,
+    id: "offline-fixture", model, temperature: 0, synthetic: true, maxTokens: null, // sends no request
     async read(request) {
       const key = createHash("sha256").update(request.photo).digest("hex");
       const n = (attempts.get(key) ?? 0) + 1;
