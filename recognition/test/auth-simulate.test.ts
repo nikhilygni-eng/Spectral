@@ -9,7 +9,7 @@ import sharp from "sharp";
 import { makeServer, type ServerConfig } from "../server/server.ts";
 import { Sessions } from "../server/auth.ts";
 import { ngspiceVersion } from "../../sim/src/ngspice.ts";
-import { WIRE_RC, apiResponse } from "./vision-claude.test.ts";
+import { WIRE_RC, apiResponse } from "./fixtures.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const JPEG = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="#eee"/><path d="M100 100 H1000 V600 H100Z" stroke="#222" stroke-width="6" fill="none"/></svg>`)).jpeg().toBuffer();

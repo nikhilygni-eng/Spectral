@@ -1,0 +1,58 @@
+# Authored by Claude (V8). The REAL 30-photo recognition benchmark. Manual only; it spends money.
+# It runs only when the owner starts it, types the exact spend confirmation, and has set the
+# SPECTRAL_VISION_API_KEY secret on the protected "benchmark" environment (add yourself as a required reviewer).
+# The server runs on 127.0.0.1 inside the job: nothing is exposed publicly.
+name: recognition-benchmark
+on:
+  workflow_dispatch:
+    inputs:
+      kit:
+        description: "Frozen kit folder in the repo (contains manifest.json)"
+        required: true
+        default: bench/photos-v1
+      reads:
+        description: "Reads per photo (1, or 2 for a double read with consensus)"
+        required: true
+        default: "1"
+      confirm:
+        description: "Type I-APPROVE-PAID-VISION-CALLS to spend"
+        required: true
+permissions: { contents: read }
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    environment: benchmark
+    timeout-minutes: 60
+    steps:
+      - name: Spend gate
+        if: inputs.confirm != 'I-APPROVE-PAID-VISION-CALLS'
+        run: |
+          echo "Confirmation text does not match. Nothing was sent."; exit 1
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update && sudo apt-get install -y ngspice
+      - run: npm install --no-audit --no-fund
+      - name: Check the kit offline (hashes, sizes, references) and state the number of paid calls
+        run: npx tsx recognition/bench/kit.ts check "${{ inputs.kit }}" --reads "${{ inputs.reads }}"
+      - name: Start the server on loopback
+        env:
+          SPECTRAL_VISION_API_KEY: ${{ secrets.SPECTRAL_VISION_API_KEY }}
+          SPECTRAL_VISION_READS: ${{ inputs.reads }}
+          SPECTRAL_DAILY_CAP: "200"
+          HOST: 127.0.0.1
+          PORT: "8787"
+          NGSPICE_BIN: /usr/bin/ngspice
+        run: |
+          if [ -z "$SPECTRAL_VISION_API_KEY" ]; then echo "SPECTRAL_VISION_API_KEY secret is not set"; exit 1; fi
+          nohup npm run server > /tmp/server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8787/api/health && break; sleep 1; done
+      - name: Run the benchmark
+        run: npx tsx recognition/bench/run.ts --manifest "${{ inputs.kit }}/manifest.json" --out bench/results/recognition --endpoint http://127.0.0.1:8787/api/recognize --confirm-spend
+      - name: The key never reaches the logs
+        if: always()
+        env: { K: "${{ secrets.SPECTRAL_VISION_API_KEY }}" }
+        run: '[ -z "$K" ] || ! grep -qF "$K" /tmp/server.log'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: recognition-benchmark, path: bench/results/recognition, if-no-files-found: ignore }

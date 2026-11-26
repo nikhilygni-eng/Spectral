@@ -137,3 +137,40 @@ jobs:
         run: docker compose -f deploy/docker-compose.yml logs
       - if: always()
         run: docker compose -f deploy/docker-compose.yml down -v
+
+  cloud:
+    name: cloud-hosting contract (production env, fake vision API)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f deploy/Dockerfile -t spectral:ci .
+      - name: Start a fake vision API and the app exactly as a cloud platform would (no real key, no spend)
+        run: |
+          docker network create cn
+          docker run -d --name fakevision --network cn -v "$PWD/deploy/ci:/ci:ro" node:22-bookworm-slim node /ci/fake-vision.mjs
+          docker run -d --name app --network cn -p 127.0.0.1:8080:8080 \
+            --read-only --tmpfs /tmp:size=64m,mode=1777 --cap-drop ALL --security-opt no-new-privileges \
+            -e PORT=8080 -e NODE_ENV=production -e SPECTRAL_TRUST_PROXY=1 -e SPECTRAL_COOKIE_SECURE=1 \
+            -e SPECTRAL_ACCESS_PASSCODE=ci-passcode-1234 -e SPECTRAL_SESSION_SECRET="$(openssl rand -hex 32)" \
+            -e SPECTRAL_VISION_API_KEY=sk-ci-fake-not-a-key -e SPECTRAL_VISION_BASE_URL=http://fakevision:9000 \
+            -e SPECTRAL_DAILY_CAP=3 -e SPECTRAL_DAILY_BUDGET_USD=1 -e SPECTRAL_PRICE_INPUT_PER_MTOK=5 -e SPECTRAL_PRICE_OUTPUT_PER_MTOK=25 \
+            spectral:ci
+          docker run -d --name fvport --network cn -p 127.0.0.1:9000:9000 alpine/socat tcp-listen:9000,fork,reuseaddr tcp-connect:fakevision:9000
+          for i in $(seq 1 40); do curl -fsS http://127.0.0.1:8080/api/health && break; sleep 1; done
+      - name: Contract checks (auth, Secure cookie, recognition via fake API, daily cap)
+        run: cd "$RUNNER_TEMP" && bash "$GITHUB_WORKSPACE/deploy/ci/contract-checks.sh" http://127.0.0.1:8080 http://127.0.0.1:9000
+      - name: The API key never appears in logs
+        run: if docker logs app 2>&1 | grep -q 'sk-ci-fake-not-a-key'; then echo "key leaked into logs"; exit 1; fi
+      - name: Refuses to start in production without a session secret
+        run: |
+          set +e; docker run --rm -e NODE_ENV=production -e HOST=0.0.0.0 -e SPECTRAL_VISION_API_KEY=x -e SPECTRAL_ACCESS_PASSCODE=ci-passcode-1234 spectral:ci > out.txt 2>&1; code=$?; set -e
+          cat out.txt; test "$code" = 2; grep -q SPECTRAL_SESSION_SECRET out.txt
+      - name: SIGTERM stops the container cleanly and promptly
+        run: |
+          start=$(date +%s); docker stop -t 15 app; took=$(( $(date +%s) - start ))
+          code=$(docker inspect app --format '{{.State.ExitCode}}'); echo "exit=$code took=${took}s"
+          docker logs app 2>&1 | tail -3
+          test "$code" = 0; test "$took" -lt 8
+      - if: failure()
+        run: docker logs app || true; docker logs fakevision || true

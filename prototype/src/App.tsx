@@ -25,6 +25,8 @@ type Tab = "wave" | "values" | "parts" | "netlist";
 /** Build-time: where the standalone copy of this page lives (set in build.mjs); "" = none. */
 declare const __STANDALONE_URL__: string;
 const STANDALONE_URL = typeof __STANDALONE_URL__ === "string" ? __STANDALONE_URL__ : "";
+/** claude.ai artifact links may reopen the same app or ask the viewer to sign in; a real deployment URL won't. */
+const STANDALONE_NOTE = /^https:\/\/claude\.ai\//.test(STANDALONE_URL) ? " (you may need to sign in to Claude there)" : "";
 const EMBEDDED = (() => { try { return window.self !== window.top; } catch { return true; } })();
 
 /** Test providers. None of these is recognition: they return fixed data or fail on purpose. */
@@ -120,6 +122,8 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
     try { input.value = ""; input.click(); } catch { cleanup(); setPickerIssue(true); }
   };
   const photoSeq = useRef(0);
+  /** Remove the photo and invalidate any decode still in flight for it. */
+  const clearPhoto = () => { photoSeq.current++; setPhoto(null); };
   const [rec, setRec] = useState<RecRun>({ phase: "idle" });
   const [elapsed, setElapsed] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -168,7 +172,7 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
 
   const loadSample = (key: string) => {
     const s = SAMPLES.find((x) => x.key === key)!;
-    setSampleKey(key); setComps(clone(s)); setHistory([]); setTaps(0); setVerdict(null); setPhoto(null);
+    setSampleKey(key); setComps(clone(s)); setHistory([]); setTaps(0); setVerdict(null); clearPhoto();
     setAmbiguous([]); setUnsupported([]); setAckKey(""); setSource("sample"); setRec({ phase: "idle" });
     setDetections(null); setRecDoubts([]); setQualityWarnings([]); setDoubtsAck(false); abortRef.current?.abort();
     setSelected(doubtsOf(s, clone(s))[0]?.id ?? null);
@@ -334,6 +338,7 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
     const prov = PROVIDERS[providerKey];
     const started = performance.now();
     setRec({ phase: "running", stage: "checking-image", started, provider: prov.label });
+    try {
     let bytes: Uint8Array;
     try { bytes = new Uint8Array(await file.arrayBuffer()); }
     catch {
@@ -384,6 +389,11 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
     setAmbiguous(out.candidate.ambiguousJunctions); setUnsupported(out.candidate.unsupported); setAckKey("");
     setSource("mock"); setRec({ phase: "idle" }); setBornKey((k) => k + 1); setLayer("both");
     setSelected(doubtsOf(s, placed)[0]?.id ?? null);
+    } catch {
+      // unexpected failure: say so, but only if this is still the current request
+      if (abortRef.current !== ctl) return;
+      setRec({ phase: "error", outcome: { ok: false, provider: prov.label, durationMs: performance.now() - started, error: { code: "PROVIDER_ERROR", message: "Something went wrong while reading the photo. Nothing was changed; try again, use a sample, or enter parts by hand.", retryable: true } } as unknown as Extract<RecognitionOutcome, { ok: false }> });
+    }
   };
 
   useEffect(() => {
@@ -410,12 +420,12 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
           cv.width = Math.round(bmp.width * scale); cv.height = Math.round(bmp.height * scale);
           const ctx = cv.getContext("2d");
           if (!ctx) throw new Error("no 2d context");
-          ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+          try { ctx.drawImage(bmp, 0, 0, cv.width, cv.height); } finally { bmp.close?.(); } // release decoded pixels
           show(cv.toDataURL("image/jpeg", 0.85));
         }).catch(viaReader);
       }
     }
-    void runRecognition(f).catch(() => setRec({ phase: "idle" }));
+    void runRecognition(f); // never rejects: failures become a visible error for the current request
   };
 
   const layoutStale = comps.some((c) => { const o = sample.components.find((x) => x.id === c.id); return !o || o.nodes[0] !== c.nodes[0] || o.nodes[1] !== c.nodes[1]; });
@@ -472,7 +482,7 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
                   ? "This preview has no recognizer connected, so the mock provider returned the built-in RC sketch. The circuit below is that sample, not your drawing."
                   : "It wasn't turned into a circuit (see the message below); the circuit shown is still the sample."}</p>
                 <p className="small muted">To read your own drawing, run Spectral with its server and pick <b>Live</b> as the provider.</p>
-                <button type="button" className="ghostbtn sm" onClick={() => setPhoto(null)}>Dismiss</button>
+                <button type="button" className="ghostbtn sm" onClick={clearPhoto}>Dismiss</button>
               </div>
             </div>
           )}
@@ -537,10 +547,11 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
             <p id="uploadhint" className="uploadhint small">{PROVIDERS[providerKey].live
               ? "Your photo is read by the Spectral server."
               : "No recognizer here: your photo is shown, not read. Use a sample or enter parts by hand."}
-              {EMBEDDED && STANDALONE_URL && <> <a href={STANDALONE_URL} target="_blank" rel="noopener noreferrer">Upload not opening? Open in your browser</a></>}</p>
+              {EMBEDDED && STANDALONE_URL && <> <a href={STANDALONE_URL} target="_blank" rel="noopener noreferrer">Upload not opening? Open in your browser</a>{STANDALONE_NOTE}</>}</p>
             {pickerIssue && (
               <div className="pickerissue" role="alert">
                 <p><b>No file picker opened.</b> {EMBEDDED ? "The app showing this page may not allow choosing files here." : "Your browser didn't open a file picker."} You can still continue:</p>
+                {STANDALONE_URL && <p className="small muted">“Open in your browser” opens this page in a separate browser such as Chrome, where photo pickers normally work{STANDALONE_NOTE}. If it opens the same app again, copy the link into Chrome.</p>}
                 <div className="recactions">
                   {STANDALONE_URL && <a className="ghostbtn" href={STANDALONE_URL} target="_blank" rel="noopener noreferrer">Open in your browser</a>}
                   <button type="button" className="ghostbtn" onClick={() => { setPickerIssue(false); loadSample("rc"); }}>Use the sample circuit</button>
@@ -561,7 +572,7 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
             )}
             {PROVIDERS[providerKey].live && liveStatus === "locked" && <Unlock onDone={refreshHealth} />}
             {photo
-              ? <span className="muted small">{source === "live" ? "Boxes show where each part was read. Tap one to check it." : "Your photo is shown for reference only; mock providers don't read it."} {source !== "live" && <button className="link" onClick={() => setPhoto(null)}>Remove photo</button>}</span>
+              ? <span className="muted small">{source === "live" ? "Boxes show where each part was read. Tap one to check it." : "Your photo is shown for reference only; mock providers don't read it."} {source !== "live" && <button className="link" onClick={clearPhoto}>Remove photo</button>}</span>
               : <span className="muted small">Tap a part to inspect it, tap a wire to probe it. Pinch or Ctrl+scroll to zoom, drag to pan.</span>}
             <span className="status" data-ok={result.ok}>
               {result.ok ? `Simulated in ${ms.toFixed(1)} ms` : `Not simulated: ${result.error.code.replace("_", " ").toLowerCase()}`}

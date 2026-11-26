@@ -148,13 +148,29 @@ if (process.argv[1]?.endsWith("run.ts")) {
   const a = process.argv.slice(2);
   const get = (k: string) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
   const manifestPath = get("--manifest"), endpoint = get("--endpoint") ?? "http://localhost:8787/api/recognize", outDir = get("--out");
-  if (!manifestPath || !outDir) { console.error("usage: run.ts --manifest <manifest.json> --out <dir> [--endpoint url] [--allow-partial]"); process.exit(2); }
+  if (!manifestPath || !outDir) { console.error("usage: run.ts --manifest <manifest.json> --out <dir> [--endpoint url] [--allow-partial] [--passcode-env VAR] --confirm-spend"); process.exit(2); }
   const allowPartial = a.includes("--allow-partial");
+  const passcodeVar = get("--passcode-env");
   (async () => {
+    // V8: refuse before any network call if the manifest isn't valid (counts, real-photo attestation, checksums)
+    const { manifest } = loadManifest(manifestPath, { allowPartial });
     let health: any = {};
-    try { health = await (await fetch(endpoint.replace(/\/api\/recognize$/, "/api/health"))).json(); } catch { /* reported below */ }
+    const base = endpoint.replace(/\/api\/recognize$/, "");
+    try { health = await (await fetch(`${base}/api/health`)).json(); } catch { /* reported below */ }
     if (!health.configured) { console.error(`Recognition server at ${endpoint} is not reachable or has no vision key. Live benchmark is blocked.`); process.exit(3); }
-    const r = await runBenchmark({ manifestPath, provider: httpProvider(endpoint), allowPartial });
+    const calls = manifest.entries.length * (health.reads ?? 1);
+    console.error(`This run makes ${calls} paid vision call(s) (${manifest.entries.length} photos × ${health.reads ?? 1} read(s)) with model ${health.model}.`);
+    if (!a.includes("--confirm-spend")) { console.error("Nothing was sent. Re-run with --confirm-spend once the owner has approved the cost."); process.exit(4); }
+    const headers: Record<string, string> = {};
+    if (health.authRequired) {
+      const pass = passcodeVar ? process.env[passcodeVar] : undefined;
+      if (!pass) { console.error("This server needs the access passcode: pass --passcode-env <ENV_VAR_NAME> (the passcode itself never goes on the command line)."); process.exit(5); }
+      const lr = await fetch(`${base}/api/session`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passcode: pass, wantToken: true }) });
+      const lj: any = await lr.json().catch(() => ({}));
+      if (!lr.ok || !lj.token) { console.error(`Sign-in failed (${lr.status}).`); process.exit(5); }
+      headers.authorization = `Bearer ${lj.token}`;
+    }
+    const r = await runBenchmark({ manifestPath, provider: httpProvider(endpoint, "spectral-server", { headers }), allowPartial });
     mkdirSync(outDir, { recursive: true });
     const provenance = { date: new Date().toISOString(), endpoint, model: health.model, reads: health.reads, manifestSha256: sha(readFileSync(manifestPath)) };
     writeFileSync(join(outDir, "report.json"), JSON.stringify({ provenance, ...r }, null, 2));

@@ -56,15 +56,23 @@ async function ctxOpen(opts: Parameters<typeof b.newContext>[0], url: string, in
   const p = await ctx.newPage(); p.on("pageerror", (e) => errs.push(e.message)); await p.goto(url); await p.waitForTimeout(600); return { ctx, p };
 }
 const upBtn = (p: Page) => p.getByRole("button", { name: "Upload a photo" });
-const choosers = async (p: Page, act: () => Promise<void>, ms = 1200) => { let n = 0; const h = () => { n++; }; p.on("filechooser", h); await act(); await p.waitForTimeout(ms); p.off("filechooser", h); return n; };
+// Count choosers: wait up to 5 s for the first (a loaded CI box can be slow), then 800 ms more to catch a duplicate.
+const choosers = async (p: Page, act: () => Promise<void>, ms = 800) => {
+  let n = 0; const h = () => { n++; }; p.on("filechooser", h);
+  const first = p.waitForEvent("filechooser", { timeout: 5000 }).catch(() => null);
+  await act(); await first; await p.waitForTimeout(ms); p.off("filechooser", h); return n;
+};
 
 // G. activation: mouse, Android touch, keyboard; exactly one picker; target size
 {
   let { ctx, p } = await ctxOpen({ viewport: { width: 1366, height: 900 } }, URL);
   check("upload control is a real button (role, name, focusable)", (await upBtn(p).count()) === 1 && (await upBtn(p).evaluate((e) => e.tagName)) === "BUTTON");
   check("mouse click opens exactly one native file chooser", (await choosers(p, () => upBtn(p).click())) === 1);
-  await upBtn(p).focus(); check("keyboard Enter opens exactly one file chooser", (await choosers(p, () => p.keyboard.press("Enter"))) === 1);
-  await upBtn(p).focus(); check("keyboard Space opens exactly one file chooser", (await choosers(p, () => p.keyboard.press(" "))) === 1);
+  // Fresh page per activation: headless Chromium can drop a second chooser while an earlier intercepted one is
+  // still unresolved (seen once in 5 runs). A real user can't press a key while a native picker is open.
+  const fresh = async () => { await p.reload(); await p.waitForTimeout(600); };
+  await fresh(); await upBtn(p).focus(); { const n = await choosers(p, () => p.keyboard.press("Enter")); check("keyboard Enter opens exactly one file chooser", n === 1, `${n} chooser(s); focus on ${await p.evaluate(() => document.activeElement?.textContent?.slice(0, 30))}`); }
+  await fresh(); await upBtn(p).focus(); { const n = await choosers(p, () => p.keyboard.press(" ")); check("keyboard Space opens exactly one file chooser", n === 1, `${n} chooser(s)`); }
   await ctx.close();
   ({ ctx, p } = await ctxOpen({ ...devices["Pixel 7"] }, URL));
   check("Android (Pixel 7 profile): a touch tap opens exactly one file chooser", (await choosers(p, () => upBtn(p).tap())) === 1);
@@ -120,6 +128,26 @@ const choosers = async (p: Page, act: () => Promise<void>, ms = 1200) => { let n
   await ctx.close();
 }
 
+// H2. ChatGPT review on PR #2: request guard on failures, stale decode on reset, bitmaps released
+{
+  // an older upload that fails late must never overwrite a newer upload's result
+  let { ctx, p } = await ctxOpen({ viewport: { width: 1366, height: 900 } }, URL, "const o = File.prototype.arrayBuffer; File.prototype.arrayBuffer = function () { return this.name === 'slow-bad.jpg' ? new Promise((_, rej) => setTimeout(() => rej(new Error('late failure')), 1200)) : o.call(this); };");
+  await p.setInputFiles("#photo", { name: "slow-bad.jpg", mimeType: "image/jpeg", buffer: wide }); await p.waitForTimeout(100);
+  await p.setInputFiles("#photo", { name: "good.jpg", mimeType: "image/jpeg", buffer: tall });
+  await p.waitForTimeout(4000);
+  check("an older upload failing late never overwrites the newer upload", (await p.locator(".recpanel.err").count()) === 0 && (await p.locator(".photonote").count()) === 1, await p.locator(".recpanel").textContent().catch(() => "none") ?? "");
+  await ctx.close();
+  // a slow decode must not bring a photo back after the user loads a sample
+  ({ ctx, p } = await ctxOpen({ viewport: { width: 1366, height: 900 } }, URL, "const o = window.createImageBitmap; window.__closed = 0; window.createImageBitmap = (...a) => o(...a).then((b) => { const c = b.close.bind(b); b.close = () => { window.__closed++; c(); }; return new Promise((r) => setTimeout(() => r(b), window.__slow ? 1500 : 0)); });"));
+  await p.setInputFiles("#photo", { name: "a.jpg", mimeType: "image/jpeg", buffer: wide }); await p.waitForSelector(".photonote img", { timeout: 8000 }).catch(() => {});
+  check("decoded photo bitmaps are released after use", (await p.evaluate(() => (window as unknown as { __closed: number }).__closed)) >= 1);
+  await p.evaluate(() => { (window as unknown as { __slow: boolean }).__slow = true; });
+  await p.setInputFiles("#photo", { name: "b.jpg", mimeType: "image/jpeg", buffer: tall }); await p.waitForTimeout(150);
+  await p.selectOption("#sample", "bridge"); await p.waitForTimeout(3500);
+  check("loading a sample cancels a pending photo decode (no photo reappears)", (await p.locator(".photonote").count()) === 0 && /sample sketch/.test(await p.locator(".titleblk").textContent() ?? ""), await p.locator(".titleblk").textContent() ?? "");
+  await ctx.close();
+}
+
 // I. embedded viewers: (1) a sandboxed iframe like an artifact viewer; (2) a host that ignores file inputs
 {
   const dir = mkdtempSync(join(tmpdir(), "spectral-embed-"));
@@ -142,6 +170,7 @@ const choosers = async (p: Page, act: () => Promise<void>, ms = 1200) => { let n
   await f2.locator(".pickerissue").waitFor({ timeout: 4000 }).catch(() => {});
   const issue = (await f2.locator(".pickerissue").textContent().catch(() => "")) ?? "";
   check("blocked picker is detected and explained (no more silent nothing)", /No file picker opened/.test(issue) && /may not allow choosing files here/.test(issue), issue.slice(0, 120));
+  check("blocked picker: honest about the claude.ai fallback (may need sign-in; copy into Chrome)", /may need to sign in to Claude/.test(issue + ((await f2.locator(".pickerissue").textContent().catch(() => "")) ?? "")) && /copy the link into Chrome/.test((await f2.locator(".pickerissue").textContent()) ?? ""));
   check("blocked picker: offers Open in your browser, the sample, and manual entry", (await f2.getByRole("link", { name: "Open in your browser", exact: true }).count()) === 1 && (await f2.getByRole("button", { name: "Use the sample circuit" }).count()) === 1 && (await f2.getByRole("button", { name: "Enter parts by hand" }).count()) === 1);
   await p.screenshot({ path: join(out, "upload-blocked-picker-android.png"), fullPage: false });
   await f2.getByRole("button", { name: "Enter parts by hand" }).tap(); await p.waitForTimeout(300);

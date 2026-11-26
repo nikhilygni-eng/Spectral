@@ -8,7 +8,7 @@ import { makeServer, type ServerConfig } from "../server/server.ts";
 import { validateRecognition } from "../src/schema.ts";
 import { recognizeCircuit } from "../src/adapter.ts";
 import { httpProvider } from "../src/http-provider.ts";
-import { WIRE_RC, apiResponse } from "./vision-claude.test.ts";
+import { WIRE_RC, apiResponse } from "./fixtures.ts";
 
 const SKETCH = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="1600" height="900" fill="#f2efe8"/><g fill="none" stroke="#222" stroke-width="7"><path d="M200 250 H1300 V700 H200 Z"/><path d="M600 250 l20 -40 l40 80 l40 -80 l20 40"/></g></svg>`;
 const JPEG = await sharp(Buffer.from(SKETCH)).withExif({ IFD3: { GPSLatitudeRef: "N", GPSLatitude: "13/1 5/1 0/1" } }).jpeg().toBuffer();

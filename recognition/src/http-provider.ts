@@ -2,7 +2,7 @@
 // Authored by Claude. The browser never sees the vision API key.
 import type { RecognitionProvider } from "./adapter.ts";
 
-export function httpProvider(endpoint: string, id = "spectral-server"): RecognitionProvider {
+export function httpProvider(endpoint: string, id = "spectral-server", opts: { headers?: Record<string, string> } = {}): RecognitionProvider {
   return {
     id,
     async recognize(image, { signal }) {
@@ -11,7 +11,7 @@ export function httpProvider(endpoint: string, id = "spectral-server"): Recognit
         throw new Error("The recognition server can't be reached from this preview (no server). Use a sample or enter the circuit by hand.");
       let res: Response;
       try {
-        res = await fetch(endpoint, { method: "POST", body: image.bytes as BodyInit, headers: { "content-type": image.mime || "application/octet-stream" }, signal });
+        res = await fetch(endpoint, { method: "POST", body: image.bytes as BodyInit, headers: { ...opts.headers, "content-type": image.mime || "application/octet-stream" }, signal });
       } catch (e) {
         if (signal.aborted) throw e;
         throw new Error("The recognition server can't be reached. Check the connection, or use a sample / enter the circuit by hand.");

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { combineReads } from "../server/consensus.ts";
 import { wireToSchema } from "../server/vision-claude.ts";
 import { toCandidate } from "../src/adapter.ts";
-import { WIRE_RC } from "./vision-claude.test.ts";
+import { WIRE_RC } from "./fixtures.ts";
 
 const read = (w: unknown) => wireToSchema(w, { width: 800, height: 450 }).result;
 

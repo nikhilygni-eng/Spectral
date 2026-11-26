@@ -16,7 +16,8 @@
     "bench": "tsx recognition/bench/run.ts",
     "test:sim": "cd sim && tsx --test --test-concurrency=1 test/*.test.ts",
     "test:kit": "cd bench-integration && tsx --test --test-concurrency=1 test/*.test.ts",
-    "bench:intake": "tsx bench-integration/src/intake.ts"
+    "bench:intake": "tsx bench-integration/src/intake.ts",
+    "bench:kit": "tsx recognition/bench/kit.ts"
   },
   "dependencies": {
     "sharp": "^0.35.4",
