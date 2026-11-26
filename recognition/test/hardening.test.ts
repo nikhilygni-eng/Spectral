@@ -167,3 +167,22 @@ real("simulate error text is truncated (no unbounded echo of request content)", 
   if (!r.native.ok) assert.ok(r.native.error.message.length <= 300);
   for (const w of r.native.warnings ?? []) assert.ok(w.length <= 300);
 });
+
+test("CSP: inline scripts allowed only by the hash of the file actually served", async () => {
+  const { createHash } = await import("node:crypto");
+  const { contentSecurityPolicy } = await import("../server/server.ts");
+  const body = "console.log('app')";
+  const html = `<!doctype html><html><head><script>${body}</script><script src="/x.js"></script></head><body></body></html>`;
+  const csp = contentSecurityPolicy(html);
+  const want = `'sha256-${createHash("sha256").update(body).digest("base64")}'`;
+  assert.ok(csp.includes(`script-src ${want}`), csp);
+  assert.ok(!/unsafe-inline[^;]*;?\s*$/.test(csp.split(";").find((d) => d.trim().startsWith("script-src"))!), "no unsafe-inline for scripts");
+  for (const d of ["default-src 'none'", "connect-src 'self'", "frame-ancestors 'none'", "object-src 'none'", "base-uri 'none'"]) assert.ok(csp.includes(d), d);
+  // served with the page
+  const dir = mkdtempSync(join(tmpdir(), "csp-")); const f = join(dir, "index.html"); writeFileSync(f, html);
+  const base = await start({ staticFile: f });
+  const r = await fetch(`${base}/`, T());
+  assert.equal(r.headers.get("content-security-policy"), csp);
+  assert.equal(r.headers.get("x-frame-options"), "DENY");
+  assert.equal(r.headers.get("x-content-type-options"), "nosniff");
+});

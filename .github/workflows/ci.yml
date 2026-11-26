@@ -90,3 +90,47 @@ jobs:
         run: |
           set +e; docker run --rm -e SPECTRAL_VISION_API_KEY=fake spectral:ci; code=$?; set -e
           test "$code" = "2"
+
+  compose:
+    name: hardened compose (read-only, no caps, passcode)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Throwaway .env (no vision key; passcode on; random secret)
+        run: printf 'SPECTRAL_ACCESS_PASSCODE=ci-passcode-123\nSPECTRAL_SESSION_SECRET=%s\n' "$(openssl rand -hex 32)" > .env
+      - name: Up (waits for the image healthcheck)
+        run: docker compose -f deploy/docker-compose.yml up -d --build --wait --wait-timeout 180
+      - name: Verify hardening from inside and outside the container
+        run: |
+          set -eu
+          C=$(docker compose -f deploy/docker-compose.yml ps -q spectral)
+          ex() { docker exec "$C" sh -c "$1"; }
+          echo "--- published only on 127.0.0.1"; docker port "$C" | tee /dev/stderr | grep -qx '8787/tcp -> 127.0.0.1:8787'
+          echo "--- non-root";        test "$(ex 'id -u')" != "0"
+          echo "--- caps dropped";    ex 'grep CapEff /proc/1/status' | grep -q '0000000000000000'
+          echo "--- no-new-privs";    ex 'grep NoNewPrivs /proc/1/status' | grep -q '1$'
+          echo "--- root fs read-only"; if ex 'touch /app/x 2>/dev/null'; then echo "writable!"; exit 1; fi
+          echo "--- /tmp writable";   ex 'touch /tmp/ok && rm /tmp/ok'
+          echo "--- limits";          docker inspect "$C" --format '{{.HostConfig.Memory}} {{.HostConfig.PidsLimit}} {{.HostConfig.ReadonlyRootfs}}' | tee /dev/stderr | grep -qx '805306368 128 true'
+          B=http://127.0.0.1:8787
+          echo "--- health";          curl -fsS $B/api/health | tee /dev/stderr | grep -q '"authRequired":true'
+          curl -fsS $B/api/health | grep -q '"ngspice":"ngspice'
+          D='{"circuit":{"title":"div","components":[{"id":"V1","kind":"V","nodes":["a","0"],"wave":{"type":"dc","value":5}},{"id":"R1","kind":"R","nodes":["a","b"],"value":1000},{"id":"R2","kind":"R","nodes":["b","0"],"value":1000}]},"analysis":{"type":"op"}}'
+          echo "--- simulate locked";  test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/simulate -H 'content-type: application/json' -d "$D")" = "401"
+          echo "--- recognize locked"; test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/recognize -H 'content-type: image/jpeg' --data-binary 'x')" = "401"
+          echo "--- wrong passcode";   test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/session -H 'content-type: application/json' -d '{"passcode":"wrong-wrong"}')" = "401"
+          echo "--- login";            curl -fsS -c jar -X POST $B/api/session -H 'content-type: application/json' -d '{"passcode":"ci-passcode-123"}' >/dev/null
+          grep -q spectral_session jar
+          echo "--- simulate with session (ngspice runs in the tmpfs)"
+          curl -fsS -b jar -X POST $B/api/simulate -H 'content-type: application/json' -d "$D" | tee /dev/stderr | grep -q '"agrees":true'
+          echo "--- injection attempt refused before ngspice"
+          J='{"circuit":{"title":"x","components":[{"id":"V1","kind":"V","nodes":["a","0"],"wave":{"type":"dc","value":"1\n.control\nshell touch /tmp/pwn\n.endc"}},{"id":"R1","kind":"R","nodes":["a","0"],"value":1}]},"analysis":{"type":"op"}}'
+          curl -fsS -b jar -X POST $B/api/simulate -H 'content-type: application/json' -d "$J" | grep -q '"INVALID_CIRCUIT"'
+          if ex 'test -e /tmp/pwn'; then echo "injection ran!"; exit 1; fi
+          echo "--- CSP on the app"; curl -fsSI $B/ | tr -d '\r' | grep -i '^content-security-policy:' | grep -q "script-src 'sha256-"
+          echo "ALL HARDENING CHECKS PASSED"
+      - if: failure()
+        run: docker compose -f deploy/docker-compose.yml logs
+      - if: always()
+        run: docker compose -f deploy/docker-compose.yml down -v

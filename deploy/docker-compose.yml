@@ -1,4 +1,4 @@
-# Local / single-host deployment (authored by Claude, V5; not run in the authoring sandbox).
+# Local / single-host deployment (authored by Claude, V5/V6; verified by the CI "compose" job).
 # Binds to 127.0.0.1 only. Put a TLS proxy (deploy/Caddyfile.example) in front before exposing it.
 services:
   spectral:

@@ -66,6 +66,7 @@ export function makeServer(cfg: ServerConfig): Server {
   let inFlight = 0;
   const daily = { day: "", count: 0 };
   const staticHtml = cfg.staticFile ? readFileSync(cfg.staticFile) : null;
+  const staticCsp = staticHtml ? contentSecurityPolicy(staticHtml.toString("utf8")) : "";
   const sessions = cfg.auth ? new Sessions(cfg.auth, now) : null;
   const loginRate = { capacity: 5, refillPerSec: 1 / 180 }; // 5 tries, then 1 per 3 min
   const loginBuckets = new Map<string, { tokens: number; at: number }>();
@@ -145,7 +146,7 @@ export function makeServer(cfg: ServerConfig): Server {
       } finally { simInFlight--; }
     }
     if ((url === "/" || url === "/index.html") && req.method === "GET" && staticHtml) {
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" }).end(staticHtml);
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", "content-security-policy": staticCsp }).end(staticHtml);
       return done(200);
     }
     if (url !== "/api/recognize") { fail(res, 404, { code: "NOT_FOUND", message: "Not found.", retryable: false }); return done(404); }
@@ -271,6 +272,25 @@ function readBody(req: IncomingMessage, max: number, timeoutMs: number): Promise
     req.on("end", () => { clearTimeout(timer); resolve(Buffer.concat(chunks)); });
     req.on("error", (e) => { clearTimeout(timer); reject(e); });
   });
+}
+
+/**
+ * V6: CSP for the single-file app. Inline scripts are allowed by hash only (computed from the
+ * file actually served), so injected script can't run; connections go to this server only.
+ * Styles stay 'unsafe-inline' (React style attributes); fonts come from Google Fonts.
+ */
+export function contentSecurityPolicy(html: string): string {
+  const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)]
+    .map((m) => `'sha256-${createHash("sha256").update(m[1], "utf8").digest("base64")}'`);
+  return [
+    "default-src 'none'",
+    `script-src ${hashes.length ? hashes.join(" ") : "'none'"}`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src https://fonts.gstatic.com",
+    "img-src 'self' data: blob:",
+    "connect-src 'self'",
+    "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'", "object-src 'none'",
+  ].join("; ");
 }
 
 function securityHeaders(res: ServerResponse, id: string) {
