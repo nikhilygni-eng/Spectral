@@ -40,7 +40,7 @@ R4 is the one reading the sample marks as uncertain: "1k or 10k (smudged)". Choo
 - it is H.264, 1280×720, between 90 and 120 s, and every frame decodes;
 - at each caption's midpoint, OCR reads back the caption, the label, and the caption's key value from the app area.
 
-The [demo-video workflow](../.github/workflows/demo-video.yml) does both with ngspice installed, and saves the MP4, captions (`.srt`), caption log and verification report as a private artifact. The video is never committed. To record locally: `npm run build:ui && npm run demo:video`. That needs ffmpeg and tesseract; without ngspice it records the offline version.
+The [demo-video workflow](../.github/workflows/demo-video.yml) does both with ngspice installed, and saves the MP4, captions (`.srt`), caption log and verification report as a private artifact. The video is never committed. The verified recording from CI is linked from [KIROWEEN_STATUS.md](../KIROWEEN_STATUS.md). To record locally: `npm run build:ui && npm run demo:video`. That needs ffmpeg and tesseract; without ngspice it records the offline version.
 
 ## Rehearse
 ```sh
