@@ -21,7 +21,8 @@ const cases = [
   ["internal report", "HANDOFF_REPORT_V9.md", "x", /excluded path present: HANDOFF_REPORT_V9\.md/],
   ["answer-key fields", "core/src/leak.ts", '{"expected_verdict": "correct"}', /answer-key fields/],
   ["frozen netlist line", "core/src/leak2.ts", `// ${kitLine}`, /frozen benchmark line/],
-  ["key-shaped secret", "core/src/leak3.ts", "const k = 'sk-ant-api03-abcdefghijklmnop';", /credential-like string/],
+  // Assembled at run time, so no key-shaped literal sits in the repository (CI greps for them).
+  ["key-shaped secret", "core/src/leak3.ts", `const k = '${["sk", "ant", "api03"].join("-")}-${"x".repeat(24)}';`, /credential-like string/],
   ["private preview link", "core/src/leak4.ts", "// https://claude.ai/artifact/abc", /private preview link/],
 ];
 const dir = mkdtempSync(join(tmpdir(), "bundle-neg-"));
