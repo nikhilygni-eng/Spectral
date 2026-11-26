@@ -1,8 +1,12 @@
 // Builds the prototype into ONE self-contained HTML file (dist/index.html).
 // Usage: bun build.mjs   (requires bun; React resolved from node_modules)
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+// Where the standalone copy of the preview lives (the owner's private artifact page). Shown only
+// when the app runs embedded in another app's viewer, as a way out if file pickers are blocked there.
+// Override with SPECTRAL_STANDALONE_URL ("" to disable).
+const STANDALONE_DEFAULT = "https://claude.ai/artifact/A8GrtxBrb4x68TQTQdX46D";
 
-const out = await Bun.build({ entrypoints: ["./src/main.tsx"], minify: true, target: "browser", define: { "process.env.NODE_ENV": '"production"' } });
+const out = await Bun.build({ entrypoints: ["./src/main.tsx"], minify: true, target: "browser", define: { "process.env.NODE_ENV": '"production"', __STANDALONE_URL__: JSON.stringify(process.env.SPECTRAL_STANDALONE_URL ?? STANDALONE_DEFAULT) } });
 if (!out.success) { console.error(out.logs); process.exit(1); }
 const js = await out.outputs[0].text();
 // V7: fonts are self-hosted (OFL, subset to the characters Spectral uses) and embedded, so the page

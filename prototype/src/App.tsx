@@ -22,6 +22,10 @@ const DEFAULT_VALUE: Record<"R" | "C" | "L", number> = { R: 1e3, C: 1e-6, L: 1e-
 const DEFAULT_PROBES: Record<string, string[]> = { rc: ["in", "out"], bridge: ["a", "b"] };
 
 type Tab = "wave" | "values" | "parts" | "netlist";
+/** Build-time: where the standalone copy of this page lives (set in build.mjs); "" = none. */
+declare const __STANDALONE_URL__: string;
+const STANDALONE_URL = typeof __STANDALONE_URL__ === "string" ? __STANDALONE_URL__ : "";
+const EMBEDDED = (() => { try { return window.self !== window.top; } catch { return true; } })();
 
 /** Test providers. None of these is recognition: they return fixed data or fail on purpose. */
 const PROVIDERS: Record<string, { label: string; make: () => RecognitionProvider; timeoutMs: number; live?: boolean }> = {
@@ -92,6 +96,30 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
   const setVerdict = (v: null) => { if (v === null) setGraded(null); };
   const [grading, setGrading] = useState(false);
   const [providerKey, setProviderKey] = useState("fixture");
+  const userChoseProvider = useRef(false);
+  // Upload: one hidden input, opened by an explicit button inside the user's tap
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [pickerIssue, setPickerIssue] = useState(false);
+  const pickerWatch = useRef<() => void>(() => {});
+  const openPicker = () => {
+    const input = fileRef.current;
+    if (!input || rec.phase === "running") return;
+    pickerWatch.current();
+    setPickerIssue(false);
+    // Some in-app browsers (notably Android WebViews whose host app doesn't support file choosers)
+    // silently ignore file inputs. A real picker makes the page lose focus or visibility, or ends
+    // in change/cancel; if none of that happens in 2 s, say so and offer a way out.
+    let reacted = false;
+    const react = () => { reacted = true; cleanup(); };
+    const onVis = () => { if (document.visibilityState === "hidden") react(); };
+    const timer = window.setTimeout(() => { if (!reacted) setPickerIssue(true); cleanup(); }, 2000);
+    const cleanup = () => { clearTimeout(timer); removeEventListener("blur", react); document.removeEventListener("visibilitychange", onVis); input.removeEventListener("cancel", react); input.removeEventListener("change", react); };
+    pickerWatch.current = cleanup;
+    addEventListener("blur", react); document.addEventListener("visibilitychange", onVis);
+    input.addEventListener("cancel", react); input.addEventListener("change", react);
+    try { input.value = ""; input.click(); } catch { cleanup(); setPickerIssue(true); }
+  };
+  const photoSeq = useRef(0);
   const [rec, setRec] = useState<RecRun>({ phase: "idle" });
   const [elapsed, setElapsed] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -121,6 +149,11 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
   }, [healthTick]);
   const liveStatus: "checking" | "ready" | "locked" | "not-configured" | "no-server" =
     health === "checking" ? "checking" : !health ? "no-server" : !health.configured ? "not-configured" : health.authRequired && !health.authenticated ? "locked" : "ready";
+  // Server mode: when a recognition server is configured here, use it (locked → its unlock form shows).
+  // Never overrides a provider the user picked; a static preview keeps the labelled mock.
+  useEffect(() => {
+    if (!userChoseProvider.current && health && health !== "checking" && health.configured && providerKey !== "live") setProviderKey("live");
+  }, [health]); // eslint-disable-line react-hooks/exhaustive-deps
   const ngspiceVersion = health && health !== "checking" ? health.ngspice ?? null : null;
   // V6: the passcode protects every server endpoint, whether or not a vision key is configured
   const serverLocked = !!health && health !== "checking" && !!health.authRequired && !health.authenticated;
@@ -301,7 +334,13 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
     const prov = PROVIDERS[providerKey];
     const started = performance.now();
     setRec({ phase: "running", stage: "checking-image", started, provider: prov.label });
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    let bytes: Uint8Array;
+    try { bytes = new Uint8Array(await file.arrayBuffer()); }
+    catch {
+      if (abortRef.current !== ctl) return;
+      setRec({ phase: "error", outcome: { ok: false, provider: prov.label, durationMs: performance.now() - started, error: { code: "INPUT_INVALID", message: "Couldn't read that file from your device. Try another photo, or save it to your gallery first.", retryable: true } } as unknown as RecognitionOutcome });
+      return;
+    }
     const out = await recognizeCircuit(prov.make(), { bytes, mime: file.type || "application/octet-stream" }, {
       timeoutMs: prov.timeoutMs, signal: ctl.signal,
       onStage: (stage) => setRec((r) => (r.phase === "running" ? { ...r, stage } : r)),
@@ -355,21 +394,28 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
 
   const onFile = (f: File | undefined) => {
     if (!f) return;
-    if (f.type.startsWith("image/")) {
+    setPickerIssue(false);
+    const seq = ++photoSeq.current; // a slower decode of an older photo must never replace a newer one
+    const show = (url: string | null) => { if (photoSeq.current === seq) setPhoto(url); };
+    if (f.type.startsWith("image/") || !f.type) {
+      const viaReader = () => { try { const r = new FileReader(); r.onload = () => show(String(r.result)); r.onerror = () => show(null); r.readAsDataURL(f); } catch { show(null); } };
       // decode with EXIF orientation applied (as the server does), so overlay boxes line up
-      createImageBitmap(f, { imageOrientation: "from-image" }).then((bmp) => {
-        const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-        const cv = document.createElement("canvas");
-        cv.width = Math.round(bmp.width * scale); cv.height = Math.round(bmp.height * scale);
-        cv.getContext("2d")!.drawImage(bmp, 0, 0, cv.width, cv.height);
-        setPhoto(cv.toDataURL("image/jpeg", 0.85));
-      }).catch(() => {
-        const r = new FileReader();
-        r.onload = () => setPhoto(String(r.result));
-        r.readAsDataURL(f);
-      });
+      if (typeof createImageBitmap !== "function") viaReader();
+      else {
+        let p: Promise<ImageBitmap>;
+        try { p = createImageBitmap(f, { imageOrientation: "from-image" }); } catch { p = Promise.reject(new Error("createImageBitmap threw")); }
+        p.then((bmp) => {
+          const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+          const cv = document.createElement("canvas");
+          cv.width = Math.round(bmp.width * scale); cv.height = Math.round(bmp.height * scale);
+          const ctx = cv.getContext("2d");
+          if (!ctx) throw new Error("no 2d context");
+          ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+          show(cv.toDataURL("image/jpeg", 0.85));
+        }).catch(viaReader);
+      }
     }
-    void runRecognition(f);
+    void runRecognition(f).catch(() => setRec({ phase: "idle" }));
   };
 
   const layoutStale = comps.some((c) => { const o = sample.components.find((x) => x.id === c.id); return !o || o.nodes[0] !== c.nodes[0] || o.nodes[1] !== c.nodes[1]; });
@@ -470,7 +516,7 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
                 {rec.outcome.error.issues && <details><summary>{rec.outcome.error.issues.length} schema problem{rec.outcome.error.issues.length > 1 ? "s" : ""}</summary><ul className="mono small">{rec.outcome.error.issues.slice(0, 8).map((i, k) => <li key={k}>{i.path}: {i.message}</li>)}</ul></details>}
                 <p className="muted small">Nothing was changed. Code {rec.outcome.error.code} · {rec.outcome.provider} · {(rec.outcome.durationMs / 1000).toFixed(1)} s</p>
                 <div className="recactions">
-                  {rec.outcome.error.retryable && <label className="upload"><input type="file" accept="image/*" onChange={(e) => onFile(e.target.files?.[0])} /><span>Try another photo</span></label>}
+                  {rec.outcome.error.retryable && <button type="button" className="upload" onClick={openPicker}><span>Try another photo</span></button>}
                   <button className="ghostbtn" onClick={() => { setRec({ phase: "idle" }); setTab("parts"); }}>Enter parts by hand</button>
                   <button className="ghostbtn" onClick={() => setRec({ phase: "idle" })}>Keep current circuit</button>
                 </div>
@@ -483,13 +529,29 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
             </div>
           </div>
           <div className="canvasfoot">
-            <label className="upload">
-              <input type="file" accept="image/*" id="photo" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} disabled={rec.phase === "running"} />
+            <input ref={fileRef} type="file" accept="image/*" id="photo" className="fileinput" tabIndex={-1} aria-hidden="true" aria-label="Choose a circuit photo"
+              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; onFile(f); }} />
+            <button type="button" className="upload" onClick={openPicker} disabled={rec.phase === "running"} aria-describedby="uploadhint">
               <span>Upload a photo</span>
-            </label>
+            </button>
+            <p id="uploadhint" className="uploadhint small">{PROVIDERS[providerKey].live
+              ? "Your photo is read by the Spectral server."
+              : "No recognizer here: your photo is shown, not read. Use a sample or enter parts by hand."}
+              {EMBEDDED && STANDALONE_URL && <> <a href={STANDALONE_URL} target="_blank" rel="noopener noreferrer">Upload not opening? Open in your browser</a></>}</p>
+            {pickerIssue && (
+              <div className="pickerissue" role="alert">
+                <p><b>No file picker opened.</b> {EMBEDDED ? "The app showing this page may not allow choosing files here." : "Your browser didn't open a file picker."} You can still continue:</p>
+                <div className="recactions">
+                  {STANDALONE_URL && <a className="ghostbtn" href={STANDALONE_URL} target="_blank" rel="noopener noreferrer">Open in your browser</a>}
+                  <button type="button" className="ghostbtn" onClick={() => { setPickerIssue(false); loadSample("rc"); }}>Use the sample circuit</button>
+                  <button type="button" className="ghostbtn" onClick={() => { setPickerIssue(false); setTab("parts"); }}>Enter parts by hand</button>
+                  <button type="button" className="ghostbtn" onClick={() => setPickerIssue(false)}>Dismiss</button>
+                </div>
+              </div>
+            )}
             <label className="provpick">
               <span className="small muted">Test provider</span>
-              <select id="provider" value={providerKey} onChange={(e) => setProviderKey(e.target.value)}>
+              <select id="provider" value={providerKey} onChange={(e) => { userChoseProvider.current = true; setProviderKey(e.target.value); }}>
                 {Object.entries(PROVIDERS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
               </select>
             </label>

@@ -2,7 +2,10 @@
 // working"). In a preview with no recognizer, an upload must visibly do something honest: open
 // the picker, show progress, then say the photo was received but NOT read, with the photo itself.
 // Usage: bun build.mjs && npx tsx e2e-upload.mts
-import { chromium, devices, type Page } from "playwright";
+import { chromium, devices, type Page, type BrowserContext } from "playwright";
+import { createServer, type Server } from "node:http";
+import { mkdtempSync } from "node:fs"; import { tmpdir } from "node:os";
+import { makeServer } from "../recognition/server/server.ts";
 import { fileURLToPath, pathToFileURL } from "node:url"; import { dirname, join } from "node:path"; import { mkdirSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
 
@@ -44,6 +47,142 @@ for (const [name, opts] of [["iPhone 13", devices["iPhone 13"]], ["desktop", { v
   check(`${name}: uploading the same photo again works`, !!c2 && (await p.locator(".photonote").count()) === 1);
   await ctx.close();
 }
+// ===================== V7 release blocker: real activation, file handling, embedded viewers =====================
+const png = await sharp({ create: { width: 640, height: 480, channels: 3, background: "#ffffff" } }).png().toBuffer();
+const tall = await sharp({ create: { width: 400, height: 900, channels: 3, background: "#ddeeff" } }).jpeg().toBuffer();
+const wide = await sharp({ create: { width: 800, height: 600, channels: 3, background: "#ffeedd" } }).jpeg().toBuffer();
+async function ctxOpen(opts: Parameters<typeof b.newContext>[0], url: string, init?: string): Promise<{ ctx: BrowserContext; p: Page }> {
+  const ctx = await b.newContext(opts); if (init) await ctx.addInitScript({ content: init });
+  const p = await ctx.newPage(); p.on("pageerror", (e) => errs.push(e.message)); await p.goto(url); await p.waitForTimeout(600); return { ctx, p };
+}
+const upBtn = (p: Page) => p.getByRole("button", { name: "Upload a photo" });
+const choosers = async (p: Page, act: () => Promise<void>, ms = 1200) => { let n = 0; const h = () => { n++; }; p.on("filechooser", h); await act(); await p.waitForTimeout(ms); p.off("filechooser", h); return n; };
+
+// G. activation: mouse, Android touch, keyboard; exactly one picker; target size
+{
+  let { ctx, p } = await ctxOpen({ viewport: { width: 1366, height: 900 } }, URL);
+  check("upload control is a real button (role, name, focusable)", (await upBtn(p).count()) === 1 && (await upBtn(p).evaluate((e) => e.tagName)) === "BUTTON");
+  check("mouse click opens exactly one native file chooser", (await choosers(p, () => upBtn(p).click())) === 1);
+  await upBtn(p).focus(); check("keyboard Enter opens exactly one file chooser", (await choosers(p, () => p.keyboard.press("Enter"))) === 1);
+  await upBtn(p).focus(); check("keyboard Space opens exactly one file chooser", (await choosers(p, () => p.keyboard.press(" "))) === 1);
+  await ctx.close();
+  ({ ctx, p } = await ctxOpen({ ...devices["Pixel 7"] }, URL));
+  check("Android (Pixel 7 profile): a touch tap opens exactly one file chooser", (await choosers(p, () => upBtn(p).tap())) === 1);
+  const [ch] = await Promise.all([p.waitForEvent("filechooser"), upBtn(p).tap()]);
+  await ch.setFiles({ name: "board.png", mimeType: "image/png", buffer: png });
+  await p.waitForSelector(".photonote img", { timeout: 8000 }).catch(() => {});
+  check("Android: a PNG from the picker is received and shown", await p.locator(".photonote img").evaluate((i: HTMLImageElement) => i.naturalWidth > 0).catch(() => false));
+  await ctx.close();
+  for (const w of [320, 390]) {
+    ({ ctx, p } = await ctxOpen({ viewport: { width: w, height: 800 }, hasTouch: true, isMobile: true }, URL));
+    const bb = await upBtn(p).boundingBox();
+    check(`${w}px: upload button is ≥ 44 × 44 px and inside the screen`, !!bb && bb.height >= 44 && bb.width >= 44 && bb.x >= 0 && bb.x + bb.width <= w, JSON.stringify(bb));
+    await ctx.close();
+  }
+}
+
+// H. file handling robustness
+{
+  let { ctx, p } = await ctxOpen({ viewport: { width: 1366, height: 900 } }, URL);
+  // cancel: the picker closes with no file → nothing changes, no warning, button usable
+  const [ch] = await Promise.all([p.waitForEvent("filechooser"), upBtn(p).click()]);
+  await ch.element().dispatchEvent("cancel"); await p.waitForTimeout(2600);
+  check("cancelling the picker changes nothing and shows no warning", (await p.locator(".pickerissue").count()) === 0 && (await p.locator(".recpanel").count()) === 0 && await upBtn(p).isEnabled());
+  // unsupported file
+  await p.setInputFiles("#photo", { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("not an image") });
+  await p.waitForTimeout(3500);
+  const st = await p.evaluate(() => ({ running: !!document.querySelector(".recpanel:not(.err)"), err: document.querySelector(".recpanel.err h2")?.textContent ?? "" }));
+  check("unsupported file: clear error, never stuck 'running'", !st.running && /Can't use this file|No circuit|failed|malformed/i.test(st.err), JSON.stringify(st));
+  await p.getByRole("button", { name: "Keep current circuit" }).click().catch(() => {});
+  // malformed JPEG
+  await p.setInputFiles("#photo", { name: "broken.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff, 0x00, 1, 2, 3, 4]) });
+  await p.waitForTimeout(3500);
+  check("malformed JPEG: finishes (error or mock result), never stuck, button usable", (await p.locator(".recpanel:not(.err)").count()) === 0 && await upBtn(p).isEnabled());
+  await ctx.close();
+  // no createImageBitmap (older WebViews): FileReader fallback still shows the photo
+  ({ ctx, p } = await ctxOpen({ viewport: { width: 1366, height: 900 } }, URL, "delete window.createImageBitmap;"));
+  await p.setInputFiles("#photo", { name: "a.png", mimeType: "image/png", buffer: png }); await p.waitForSelector(".photonote img", { timeout: 8000 }).catch(() => {});
+  check("without createImageBitmap the photo is still shown (FileReader fallback)", await p.locator(".photonote img").evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0).catch(() => false));
+  await ctx.close();
+  // arrayBuffer() fails (file revoked, cloud file not downloaded …)
+  ({ ctx, p } = await ctxOpen({ viewport: { width: 1366, height: 900 } }, URL, "File.prototype.arrayBuffer = function () { return Promise.reject(new Error('NotReadableError')); };"));
+  await p.setInputFiles("#photo", { name: "a.jpg", mimeType: "image/jpeg", buffer: wide }); await p.waitForTimeout(800);
+  check("unreadable file: explained error, running state cleared", /Couldn't read that file from your device/.test(await p.locator(".recpanel.err").textContent().catch(() => "") ?? "") && await upBtn(p).isEnabled());
+  await ctx.close();
+  // stale decode race: the first photo decodes slowly; the second must win
+  ({ ctx, p } = await ctxOpen({ viewport: { width: 1366, height: 900 } }, URL, "const o = window.createImageBitmap; let n = 0; window.createImageBitmap = (...a) => { const first = n++ === 0; return o(...a).then((b) => new Promise((r) => setTimeout(() => r(b), first ? 1500 : 0))); };"));
+  await p.setInputFiles("#photo", { name: "first.jpg", mimeType: "image/jpeg", buffer: wide });
+  await p.waitForTimeout(150);
+  await p.setInputFiles("#photo", { name: "second.jpg", mimeType: "image/jpeg", buffer: tall });
+  await p.waitForTimeout(4500);
+  const dims = await p.locator(".photonote img").evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight]).catch(() => [0, 0]);
+  check("a slow decode of an older photo never replaces the newer one", dims[0] === 400 && dims[1] === 900, dims.join("x"));
+  await ctx.close();
+}
+
+// I. embedded viewers: (1) a sandboxed iframe like an artifact viewer; (2) a host that ignores file inputs
+{
+  const dir = mkdtempSync(join(tmpdir(), "spectral-embed-"));
+  const wrap = join(dir, "viewer.html");
+  writeFileSync(wrap, `<!doctype html><title>viewer</title><style>html,body,iframe{margin:0;border:0;width:100%;height:100%}</style><iframe sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms" src="${URL}"></iframe>`);
+  let { ctx, p } = await ctxOpen({ ...devices["Pixel 7"] }, pathToFileURL(wrap).href);
+  const fr = p.frameLocator("iframe");
+  await p.waitForTimeout(800);
+  let n = 0; p.on("filechooser", () => n++);
+  await fr.getByRole("button", { name: "Upload a photo" }).tap(); await p.waitForTimeout(1200);
+  check("inside a sandboxed iframe (artifact-viewer-like), a tap still opens the chooser", n === 1, String(n));
+  const hint = fr.locator(".uploadhint a");
+  check("embedded: an 'Open in your browser' way out is offered next to Upload", (await hint.count()) === 1 && /^https:\/\/claude\.ai\/artifact\//.test((await hint.getAttribute("href")) ?? "") && (await hint.getAttribute("target")) === "_blank");
+  await ctx.close();
+  // host that silently ignores file inputs (what an Android WebView without a file-chooser handler does)
+  const ignore = "HTMLInputElement.prototype.click = function () { if (this.type !== 'file') return HTMLElement.prototype.click.call(this); };";
+  ({ ctx, p } = await ctxOpen({ ...devices["Pixel 7"] }, pathToFileURL(wrap).href, ignore));
+  const f2 = p.frameLocator("iframe"); await p.waitForTimeout(800);
+  await f2.getByRole("button", { name: "Upload a photo" }).tap();
+  await f2.locator(".pickerissue").waitFor({ timeout: 4000 }).catch(() => {});
+  const issue = (await f2.locator(".pickerissue").textContent().catch(() => "")) ?? "";
+  check("blocked picker is detected and explained (no more silent nothing)", /No file picker opened/.test(issue) && /may not allow choosing files here/.test(issue), issue.slice(0, 120));
+  check("blocked picker: offers Open in your browser, the sample, and manual entry", (await f2.getByRole("link", { name: "Open in your browser", exact: true }).count()) === 1 && (await f2.getByRole("button", { name: "Use the sample circuit" }).count()) === 1 && (await f2.getByRole("button", { name: "Enter parts by hand" }).count()) === 1);
+  await p.screenshot({ path: join(out, "upload-blocked-picker-android.png"), fullPage: false });
+  await f2.getByRole("button", { name: "Enter parts by hand" }).tap(); await p.waitForTimeout(300);
+  check("blocked picker: 'Enter parts by hand' opens the parts list", (await f2.getByRole("tab", { name: "Parts list" }).getAttribute("aria-selected")) === "true");
+  await ctx.close();
+  // top level, not embedded: no "open in browser" hint; a normal pick never shows the warning
+  ({ ctx, p } = await ctxOpen({ viewport: { width: 1366, height: 900 } }, URL));
+  check("top level: no 'open in browser' hint (already standalone)", (await p.locator(".uploadhint a").count()) === 0);
+  const [c3] = await Promise.all([p.waitForEvent("filechooser"), upBtn(p).click()]); await c3.setFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: wide });
+  await p.waitForTimeout(2600);
+  check("a picker that delivers a file never shows the warning", (await p.locator(".pickerissue").count()) === 0);
+  check("static preview: the hint says photos are shown, not read", /No recognizer here: your photo is shown, not read/.test(await p.locator("#uploadhint").textContent() ?? ""));
+  await ctx.close();
+}
+
+// J. server mode: Live is chosen automatically when the server has recognition; locked → unlock shown
+{
+  const WIRE = { parts: [{ id: "V1", kind: "V", terminals: ["V1.1", "V1.2"], bbox: [140, 300, 120, 240], confidence: 0.95, value_text: "5V", value_confidence: 0.92, polarity_confidence: 0.95, alternatives: [] }, { id: "R1", kind: "R", terminals: ["R1.1", "R1.2"], bbox: [520, 170, 300, 110], confidence: 0.94, value_text: "1k", value_confidence: 0.9, polarity_confidence: 1, alternatives: [] }, { id: "R2", kind: "R", terminals: ["R2.1", "R2.2"], bbox: [1180, 330, 110, 260], confidence: 0.94, value_text: "2k", value_confidence: 0.9, polarity_confidence: 1, alternatives: [] }], nets: [{ id: "a", terminals: ["V1.1", "R1.1"], confidence: 0.95 }, { id: "b", terminals: ["R1.2", "R2.1"], confidence: 0.9 }, { id: "g", terminals: ["V1.2", "R2.2"], confidence: 0.93 }], junctions: [], ground_net: "g", ground_confidence: 0.9, image_quality_notes: "" };
+  const up: Server = createServer((req, res) => { req.resume(); req.on("end", () => { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ stop_reason: "tool_use", content: [{ type: "tool_use", id: "t", name: "report_circuit", input: WIRE }] })); }); });
+  await new Promise<void>((r) => up.listen(0, "127.0.0.1", r));
+  const servers: Server[] = [];
+  const srv = async (cfg = {}) => { const s2 = makeServer({ apiKey: "sk-fake-not-a-key", baseUrl: `http://127.0.0.1:${(up.address() as { port: number }).port}`, staticFile: join(here, "dist/index.html"), log: () => {}, ngspiceBin: null, ...cfg }); servers.push(s2); await new Promise<void>((r) => s2.listen(0, "127.0.0.1", r)); return `http://127.0.0.1:${(s2.address() as { port: number }).port}/#/workspace`; };
+  let { ctx, p } = await ctxOpen({ ...devices["Pixel 7"] }, await srv());
+  await p.waitForTimeout(600);
+  check("server with recognition: Live is selected automatically", (await p.locator("#provider").inputValue()) === "live" && /read by the Spectral server/.test(await p.locator("#uploadhint").textContent() ?? ""));
+  const big = await sharp({ create: { width: 1600, height: 900, channels: 3, background: "#f4f1ea" } }).jpeg().toBuffer(); // the fake reading's boxes need a 1600×900 photo
+  const [c4] = await Promise.all([p.waitForEvent("filechooser"), upBtn(p).tap()]); await c4.setFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: big });
+  await p.waitForFunction(() => /Your circuit/.test(document.querySelector(".app h1")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
+  check("server mode: the photo is read live (fake vision API), not replaced by a mock", /Your circuit/.test(await p.locator(".app h1").textContent() ?? "") && (await p.locator(".photonote").count()) === 0);
+  await ctx.close();
+  ({ ctx, p } = await ctxOpen({ ...devices["Pixel 7"] }, await srv({ auth: { passcode: "correct-horse-9", secret: "s".repeat(32) } })));
+  await p.waitForTimeout(600);
+  check("locked server: Live selected and the passcode form is shown", (await p.locator("#provider").inputValue()) === "live" && (await p.getByLabel("Access passcode").count()) >= 1);
+  await ctx.close();
+  ({ ctx, p } = await ctxOpen({ viewport: { width: 1366, height: 900 } }, await srv()));
+  await p.selectOption("#provider", "crossing"); await p.waitForTimeout(800);
+  check("a provider the user picks is never overridden", (await p.locator("#provider").inputValue()) === "crossing");
+  await ctx.close();
+  servers.forEach((x) => { x.closeAllConnections(); x.close(); }); up.close();
+}
+
 check("no page errors", errs.length === 0, errs.join(" | "));
 await b.close();
 const pass = results.filter((r) => r.ok).length;
