@@ -5,12 +5,16 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 const out = await Bun.build({ entrypoints: ["./src/main.tsx"], minify: true, target: "browser", define: { "process.env.NODE_ENV": '"production"' } });
 if (!out.success) { console.error(out.logs); process.exit(1); }
 const js = await out.outputs[0].text();
-const css = readFileSync("./src/styles.css", "utf8");
+// V7: fonts are self-hosted (OFL, subset to the characters Spectral uses) and embedded, so the page
+// renders the same offline, inside sandboxed viewers and under a strict CSP. Licences: fonts/*-OFL.txt
+const FONTS = [["Instrument Sans", 400, "InstrumentSans-Regular"], ["Instrument Sans", 700, "InstrumentSans-Bold"],
+  ["IBM Plex Mono", 400, "IBMPlexMono-Regular"], ["IBM Plex Mono", 700, "IBMPlexMono-Bold"], ["Nothing You Could Do", 400, "NothingYouCouldDo-Regular"]];
+const faces = FONTS.map(([fam, w, f]) => `@font-face{font-family:"${fam}";font-style:normal;font-weight:${w === 400 ? "400 500" : "600 800"};font-display:swap;src:url(data:font/woff;base64,${readFileSync(`./fonts/${f}.woff`).toString("base64")}) format("woff")}`).join("\n");
+const css = faces + "\n" + readFileSync("./src/styles.css", "utf8");
 const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Spectral: bring your circuits to life</title><meta name="description" content="Turn a hand-drawn circuit into an editable schematic, explore its signals, and verify your answers with SPICE.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Caveat:wght@500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#09090B">
 <style>${css}</style></head>
 <body><div id="root"></div><script>${js.replace(/<\/script/gi, "<\\/script")}</script></body></html>`;
 mkdirSync("./dist", { recursive: true });

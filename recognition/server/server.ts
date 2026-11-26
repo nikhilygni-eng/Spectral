@@ -277,7 +277,7 @@ function readBody(req: IncomingMessage, max: number, timeoutMs: number): Promise
 /**
  * V6: CSP for the single-file app. Inline scripts are allowed by hash only (computed from the
  * file actually served), so injected script can't run; connections go to this server only.
- * Styles stay 'unsafe-inline' (React style attributes); fonts come from Google Fonts.
+ * Styles stay 'unsafe-inline' (React style attributes); fonts are embedded as data: URIs.
  */
 export function contentSecurityPolicy(html: string): string {
   const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)]
@@ -285,8 +285,8 @@ export function contentSecurityPolicy(html: string): string {
   return [
     "default-src 'none'",
     `script-src ${hashes.length ? hashes.join(" ") : "'none'"}`,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src data:", // V7: fonts are embedded in the page; no third-party font hosts
     "img-src 'self' data: blob:",
     "connect-src 'self'",
     "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'", "object-src 'none'",

@@ -83,9 +83,10 @@ const onWorkspace = async (p: Page) => (await p.locator(".app h1").count()) === 
   const iLaunch = order.findIndex((x) => x === "A:Launch Spectral"), iSample = order.findIndex((x) => x === "A:Try the sample circuit"), iStep = order.findIndex((x) => /^BUTTON:1?Sketch/.test(x));
   check("Tab order: brand → nav → Launch Spectral → Try sample → hero steps", order[0] === "A:Spectral" && iLaunch > 0 && iSample === iLaunch + 1 && iStep === iSample + 1, order.join(" | "));
   check("no tab stop lands inside the hero drawing", !(await p.evaluate(() => !!document.activeElement?.closest(".lp-canvas"))));
-  const ring = await p.evaluate(() => { const a = document.activeElement as HTMLElement; return getComputedStyle(a).outlineStyle; });
-  check("keyboard focus is visible", ring !== "none", ring);
+  // V7: measure the ring on the keyboard-focused control itself (a 10th Tab now leaves the page: Replay added a stop)
   for (let i = 0; i < 20 && (await activeText(p)) !== "A:Launch Spectral"; i++) await p.keyboard.press("Shift+Tab");
+  const ring = await p.evaluate(() => { const a = document.activeElement as HTMLElement; return `${a.tagName}:${getComputedStyle(a).outlineStyle}`; });
+  check("keyboard focus is visible", ring === "A:solid", ring);
   await p.keyboard.press("Enter");
   await p.waitForFunction(() => location.hash === "#/workspace" && !!document.querySelector(".app h1"), null, { timeout: 5000 }).catch(() => {});
   await p.waitForTimeout(150);

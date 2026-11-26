@@ -16,7 +16,7 @@ import { PartsEditor } from "./PartsEditor.tsx";
 import { Schematic, valueText, type Probe, type SchematicHandle } from "./Schematic.tsx";
 import { WaveformPlot } from "./Waveform.tsx";
 
-const PROBE_COLORS = ["#ffd84a", "#ff7a63", "#7fe3c4", "#c8b2ff"];
+const PROBE_COLORS = ["#3EE6B4", "#9D8CFF", "#F2C14E", "#7CC4FF"]; // V7: mint, violet, amber, sky (coral stays reserved for doubt)
 const KIND_NAME: Record<Component["kind"], string> = { R: "Resistor", C: "Capacitor", L: "Inductor", V: "Voltage source", I: "Current source" };
 const DEFAULT_VALUE: Record<"R" | "C" | "L", number> = { R: 1e3, C: 1e-6, L: 1e-3 };
 const DEFAULT_PROBES: Record<string, string[]> = { rc: ["in", "out"], bridge: ["a", "b"] };

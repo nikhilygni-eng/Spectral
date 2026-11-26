@@ -1,7 +1,8 @@
-// Spectral landing page (V6) — authored by Claude, design direction from ChatGPT (issue #1).
-// "From pencil to pulse": the hero is the REAL renderer (Schematic) on the RC sample, and every
-// number shown is computed by core/solve() — nothing is typed in. Recognition is labelled a demo.
-// No network requests: nothing here talks to /api.
+// Spectral landing page (V7) — authored by Claude; direction agreed with ChatGPT in issue #1.
+// One orchestrated moment: the stage. Pencil sketch → a scan resolves ink over it (with the
+// sample's real low-confidence readings) → corrections → the transient plays back: probe readings
+// and the scope cursor show core/solve() output AT EACH INSTANT, coming to rest at t = 3 ms.
+// Nothing is typed in or tweened. Recognition here is a labelled demonstration. No network calls.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { solve, formatSI, type Circuit } from "../../core/src/index.ts";
 import { SAMPLES, type PlacedComponent } from "./samples.ts";
@@ -10,69 +11,86 @@ import { Schematic, type Probe } from "./Schematic.tsx";
 type Stage = 1 | 2 | 3;
 const STAGES: Array<{ n: Stage; label: string; caption: string }> = [
   { n: 1, label: "Sketch", caption: "A pencil sketch of an RC low-pass filter. Demonstration: this is the built-in sample, not a live photo reading." },
-  { n: 2, label: "Schematic", caption: "Spectral inks a schematic over the sketch and marks the two readings it isn't sure about (C1 and R2) in coral." },
-  { n: 3, label: "Probe", caption: "After two taps (C1 is a 1 µF capacitor, R2 is 4.7 kΩ) the circuit is simulated. The ghost probe and scope show the solver's result." },
+  { n: 2, label: "Schematic", caption: "Spectral resolves the sketch into a schematic and marks the two readings it isn't sure about (C1 and R2) in coral." },
+  { n: 3, label: "Probe", caption: "After two taps (C1 is a 1 µF capacitor, R2 is 4.7 kΩ) the circuit is simulated. Probes and scope replay the solver's result up to t = 3 ms." },
 ];
+const T_REST = 3e-3; // the sample's homework question: voltage across R2 at t = 3 ms
+const PLAY_MS = 2400;
+const MINT = "#3EE6B4", VIOLET = "#9D8CFF";
 const NONE = new Set<string>();
-const T_PROBE = 3e-3; // matches the sample's homework question: voltage across R2 at t = 3 ms
-
 const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** The RC sample, before and after the two documented one-tap corrections. */
+function interp(time: number[], ys: number[] | undefined, t: number): number | null {
+  if (!ys) return null;
+  if (t <= time[0]) return ys[0];
+  for (let i = 1; i < time.length; i++) if (time[i] >= t) { const f = (t - time[i - 1]) / (time[i] - time[i - 1]); return ys[i - 1] + f * (ys[i] - ys[i - 1]); }
+  return ys[ys.length - 1];
+}
+
+/** The RC sample, before and after the two documented one-tap corrections, solved once. */
 function useRcDemo() {
   return useMemo(() => {
     const sample = SAMPLES.find((s) => s.key === "rc")!;
     const raw: PlacedComponent[] = sample.components.map((c) => ({ ...c, nodes: [...c.nodes] as [string, string] }));
-    const fixed: PlacedComponent[] = raw.map((c) => {
-      if (c.id === "C1") return { ...c, kind: "C", value: 1e-6, confirmed: true };
-      if (c.id === "R2") return { ...c, value: 4.7e3, confirmed: true };
-      return { ...c, confirmed: true };
-    });
-    const circuit: Circuit = { title: sample.title, components: fixed };
-    const r = solve(circuit, sample.analysis);
-    const at = (series: number[] | undefined, time: number[]) => {
-      if (!series) return null;
-      const i = time.findIndex((t) => t >= T_PROBE);
-      if (i <= 0) return series[0];
-      const f = (T_PROBE - time[i - 1]) / (time[i] - time[i - 1]);
-      return series[i - 1] + f * (series[i] - series[i - 1]);
-    };
+    const fixed: PlacedComponent[] = raw.map((c) => (c.id === "C1" ? { ...c, kind: "C", value: 1e-6, confirmed: true } : c.id === "R2" ? { ...c, value: 4.7e3, confirmed: true } : { ...c, confirmed: true }));
+    const r = solve({ title: sample.title, components: fixed } as Circuit, sample.analysis);
     const tran = r.ok && r.type === "tran" ? r : null;
-    return {
-      sample, raw, fixed, tran,
-      vOut: tran ? at(tran.voltages.out, tran.time) : null,
-      vIn: tran ? at(tran.voltages.in, tran.time) : null,
-    };
+    return { sample, raw, fixed, tran, outRest: tran ? interp(tran.time, tran.voltages.out, T_REST) : null };
   }, []);
 }
 
 export function Landing() {
   const demo = useRcDemo();
   const [stage, setStage] = useState<Stage>(() => (reducedMotion() ? 3 : 1));
-  const [born, setBorn] = useState(0);
+  const [tNow, setTNow] = useState(T_REST);
+  const [playing, setPlaying] = useState(false);
+  const [scanKey, setScanKey] = useState(0);
   const timers = useRef<number[]>([]);
+  const raf = useRef(0);
   const howRef = useRef<HTMLElement>(null);
 
-  // plays once (~3 s) and stops on the probe stage; never loops, so no pause control is needed
-  useEffect(() => {
-    if (reducedMotion()) return;
-    timers.current = [window.setTimeout(() => go(2, false), 1300), window.setTimeout(() => go(3, false), 2900)];
-    return () => timers.current.forEach(clearTimeout);
-  }, []);
-  const go = (s: Stage, user = true) => {
-    if (user) timers.current.forEach(clearTimeout);
-    setStage(s); if (s === 2) setBorn((b) => b + 1);
+  const stopAll = () => { timers.current.forEach(clearTimeout); timers.current = []; cancelAnimationFrame(raf.current); };
+  const play = () => {
+    cancelAnimationFrame(raf.current);
+    if (reducedMotion()) { setTNow(T_REST); setPlaying(false); return; }
+    setPlaying(true); setTNow(0);
+    const t0 = performance.now();
+    const tick = (now: number) => {
+      const f = Math.min(1, (now - t0) / PLAY_MS);
+      // ease-out in wall-clock; sim time snapped to 10 µs so the time label (0.01 ms) and the readings
+      // always refer to the same instant; every value shown is the solver's at that instant
+      setTNow(Math.round(T_REST * (1 - (1 - f) ** 3) * 1e5) / 1e5);
+      if (f < 1) raf.current = requestAnimationFrame(tick); else setPlaying(false);
+    };
+    raf.current = requestAnimationFrame(tick);
   };
+  const go = (s: Stage, user = true) => {
+    if (user) stopAll();
+    setStage(s);
+    if (s === 2) setScanKey((k) => k + 1);
+    if (s === 3) play(); else { cancelAnimationFrame(raf.current); setPlaying(false); setTNow(T_REST); }
+  };
+  const sequence = () => {
+    stopAll(); go(1, false);
+    timers.current = [window.setTimeout(() => go(2, false), 900), window.setTimeout(() => go(3, false), 2500)];
+  };
+  // one orchestrated sequence (~5 s), played once; never loops
+  useEffect(() => { if (!reducedMotion()) sequence(); return stopAll; }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const probes: Probe[] = stage === 3 ? [{ node: "in", color: "#ffd84a" }, { node: "out", color: "#ff7a63" }] : [];
-  const probeValue = (node: string) => (node === "out" ? demo.vOut : node === "in" ? demo.vIn : null);
-  const comps = stage === 3 ? demo.fixed : demo.raw;
+  const vIn = demo.tran ? interp(demo.tran.time, demo.tran.voltages.in, tNow) : null;
+  const vOut = demo.tran ? interp(demo.tran.time, demo.tran.voltages.out, tNow) : null;
+  const probes: Probe[] = stage === 3 ? [{ node: "in", color: MINT }, { node: "out", color: VIOLET }] : [];
+  const probeValue = (node: string) => (node === "out" ? vOut : node === "in" ? vIn : null);
+  const sketch = useMemo(() => (
+    <Schematic sample={demo.sample} comps={demo.raw} layer="sketch" selected={null} problemIds={NONE} problemNodes={NONE} probes={[]}
+      probeValue={() => null} currentOf={() => null} onSelect={() => {}} onProbe={() => {}} photo={null} bornKey={0} detections={null} trust={null} />
+  ), [demo]);
 
   return (
     <div className="landing">
       <header className="lp-top">
         <a className="lp-brand" href="#/" aria-label="Spectral home">
-          <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M6 26V13a10 10 0 0 1 20 0v13l-3.3-2.4-3.4 2.4-3.3-2.4-3.3 2.4-3.4-2.4Z" className="logo" /><circle cx="12.5" cy="13" r="1.8" className="logoeye" /><circle cx="19.5" cy="13" r="1.8" className="logoeye" /></svg>
+          <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M6 26V13a10 10 0 0 1 20 0v13l-3.3-2.4-3.4 2.4-3.3-2.4-3.3 2.4-3.4-2.4Z" className="logo" /><circle cx="12.5" cy="13" r="1.8" className="logoeye" /><circle cx="19.5" cy="13" r="1.8" className="logoeye" /></svg>
           <span className="word">Spectral</span>
         </a>
         <nav className="lp-nav" aria-label="Primary">
@@ -83,59 +101,51 @@ export function Landing() {
 
       <main>
         <section className="lp-hero" aria-labelledby="lp-title">
-          <div className="lp-copy">
-            <p className="lp-eyebrow"><span className="lp-dot" aria-hidden="true" />Kiroween 2026 · Frankenstein</p>
-            <h1 id="lp-title" tabIndex={-1}>Bring your circuits <span className="lp-life">to life.<svg viewBox="0 0 200 18" preserveAspectRatio="none" aria-hidden="true"><path d="M2 12 H40 L48 12 L56 3 L64 15 L72 6 L80 12 H120 Q140 12 150 4 Q160 12 198 12" /></svg></span></h1>
-            <p className="lp-lede">Turn a hand-drawn circuit into an editable schematic, explore its signals, and verify your answers with SPICE.</p>
-            <div className="lp-ctas">
-              <a className="lp-btn lp-primary" href="#/workspace">Launch Spectral</a>
-              <a className="lp-btn lp-ghost" href="#/workspace/sample/rc">Try the sample circuit</a>
-            </div>
-            <p className="lp-fine">The sample runs in your browser: no sign-in, no paid API calls.</p>
+          <p className="lp-eyebrow">Kiroween 2026 · Frankenstein</p>
+          <h1 id="lp-title" tabIndex={-1}>Bring your circuits to life.</h1>
+          <p className="lp-lede">Turn a hand-drawn circuit into an editable schematic, explore its signals, and verify your answers with SPICE.</p>
+          <div className="lp-ctas">
+            <a className="lp-btn lp-primary" href="#/workspace">Launch Spectral</a>
+            <a className="lp-btn lp-ghost" href="#/workspace/sample/rc">Try the sample circuit</a>
           </div>
-
-          <figure className="lp-blueprint" aria-labelledby="lp-cap">
-            <div className="lp-sheet">
-              <div className="lp-stages" role="group" aria-label="Demonstration steps">
-                {STAGES.map((s) => (
-                  <button key={s.n} type="button" aria-pressed={stage === s.n} className={stage === s.n ? "on" : stage > s.n ? "done" : ""} onClick={() => go(s.n)}>
-                    <span className="n" aria-hidden="true">{s.n}</span>{s.label}
-                  </button>
-                ))}
-                <span className="lp-demo">Demo · sample sketch</span>
-              </div>
-              <div className={`lp-canvas stage-${stage}`} inert>
-                <Schematic sample={demo.sample} comps={comps} layer={stage === 1 ? "sketch" : "both"} selected={null}
-                  problemIds={NONE} problemNodes={NONE} probes={probes} probeValue={probeValue}
-                  currentOf={() => null} onSelect={() => {}} onProbe={() => {}} photo={null} bornKey={born} detections={null} trust={null} />
-                {stage === 1 && <p className="lp-pencil" aria-hidden="true">your sketch ↘</p>}
-                {stage === 2 && <p className="lp-flagnote" aria-hidden="true">2 readings to confirm</p>}
-              </div>
-              {stage === 3 && demo.tran && <MiniScope time={demo.tran.time} vin={demo.tran.voltages.in} vout={demo.tran.voltages.out} vAt={demo.vOut} />}
-              <div className="lp-titleblock" aria-hidden="true"><span>RC low-pass with load</span><span>sheet 1 / 1</span><span>engine: preview MNA</span></div>
-            </div>
-            <figcaption id="lp-cap" aria-live="polite"><b>Step {stage} of 3.</b> {STAGES[stage - 1].caption}</figcaption>
-          </figure>
+          <p className="lp-fine">The sample runs in your browser: no sign-in, no paid API calls.</p>
         </section>
+
+        <figure className="lp-blueprint" aria-labelledby="lp-cap">
+          <div className="lp-sheet">
+            <div className="lp-stages" role="group" aria-label="Demonstration steps">
+              {STAGES.map((s) => (
+                <button key={s.n} type="button" aria-pressed={stage === s.n} className={stage === s.n ? "on" : stage > s.n ? "done" : ""} onClick={() => go(s.n)}>
+                  <span className="n" aria-hidden="true">{s.n}</span>{s.label}
+                </button>
+              ))}
+              <button type="button" className="lp-replay" onClick={() => (reducedMotion() ? go(3) : sequence())}>Replay</button>
+              <span className="lp-demo">Demo · sample sketch</span>
+            </div>
+            <div className={`lp-canvas stage-${stage}${playing ? " playing" : ""}`} inert>
+              <div className="lp-layer lp-pencil-layer">{sketch}</div>
+              {stage >= 2 && (
+                <div className="lp-layer lp-ink-layer" key={scanKey}>
+                  <Schematic sample={demo.sample} comps={stage === 3 ? demo.fixed : demo.raw} layer="schematic" selected={null}
+                    problemIds={NONE} problemNodes={NONE} probes={probes} probeValue={probeValue}
+                    currentOf={() => null} onSelect={() => {}} onProbe={() => {}} photo={null} bornKey={scanKey} detections={null} trust={null} signal={playing} />
+                </div>
+              )}
+              {stage >= 2 && <span className="lp-scan" key={"scan" + scanKey} aria-hidden="true" />}
+              {stage === 1 && <p className="lp-pencil" aria-hidden="true">your sketch</p>}
+              {stage === 2 && <p className="lp-flagnote" aria-hidden="true">2 readings to confirm</p>}
+            </div>
+            {stage === 3 && demo.tran && <MiniScope time={demo.tran.time} vin={demo.tran.voltages.in} vout={demo.tran.voltages.out} tNow={tNow} vIn={vIn} vOut={vOut} outRest={demo.outRest} />}
+          </div>
+          <figcaption id="lp-cap" aria-live="polite"><b>Step {stage} of 3.</b> {STAGES[stage - 1].caption}</figcaption>
+        </figure>
 
         <section className="lp-how" id="how" ref={howRef} tabIndex={-1} aria-labelledby="lp-how-h">
           <h2 id="lp-how-h">How it works</h2>
           <ol className="lp-steps">
-            <li>
-              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 40 L12 28 L34 6 L42 14 L20 36 Z M30 10 L38 18 M8 40 L20 36" /></svg>
-              <h3>Upload or choose a sample</h3>
-              <p>Photograph a circuit you drew, or start from a built-in sample. Spectral reads parts, values and wires into a circuit you can edit.</p>
-            </li>
-            <li>
-              <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" strokeDasharray="5 4" /><path d="M15 25 L21 31 L33 17" /></svg>
-              <h3>Confirm uncertain parts</h3>
-              <p>Anything it isn't sure about is marked, with one-tap alternatives that show the answer each would give. Nothing is guessed silently.</p>
-            </li>
-            <li>
-              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 30 H12 L16 30 L20 12 L26 40 L31 22 L34 30 H44" /></svg>
-              <h3>Simulate and verify</h3>
-              <p>Touch any wire to probe it, scrub the waveform, then check your answer against the simulation.</p>
-            </li>
+            <li><span className="lp-n" aria-hidden="true">1</span><h3>Upload or choose a sample</h3><p>Photograph a circuit you drew, or start from a built-in sample. Spectral reads parts, values and wires into a circuit you can edit.</p></li>
+            <li><span className="lp-n" aria-hidden="true">2</span><h3>Confirm uncertain parts</h3><p>Anything it isn't sure about is marked, with one-tap alternatives that show the answer each would give. Nothing is guessed silently.</p></li>
+            <li><span className="lp-n" aria-hidden="true">3</span><h3>Simulate and verify</h3><p>Touch any wire to probe it, scrub the waveform, then check your answer against the simulation.</p></li>
           </ol>
         </section>
 
@@ -146,14 +156,16 @@ export function Landing() {
             <p>If they disagree, if a reading is still unconfirmed, or if anything else is in doubt, it says <b>“Not judging yet”</b> and tells you why. It never gives a confident verdict on a circuit it isn't sure about.</p>
             <p className="lp-fine">Without the server (offline, or this preview), grades come from the browser solver alone and are labelled “not cross-checked”.</p>
           </div>
-          <div className="lp-hearts" aria-hidden="true">
-            <div className="lp-engine"><span className="k">in your browser</span><b>Preview solver</b><span className="m">instant · drives probes</span></div>
-            <div className="lp-cmp"><span>compare</span><svg viewBox="0 0 80 24"><path d="M2 12 H24 L30 4 L36 20 L42 8 L48 12 H78" /></svg></div>
-            <div className="lp-engine"><span className="k">on the server</span><b>ngspice</b><span className="m">reference engine</span></div>
+          <div className="lp-engines" aria-hidden="true">
+            <div className="lp-lanes">
+              <div className="lp-lane mint"><b>Preview solver</b><span>in your browser, instant</span></div>
+              <div className="lp-lane violet"><b>ngspice</b><span>on the server, reference</span></div>
+            </div>
+            <svg className="lp-merge" viewBox="0 0 100 120" preserveAspectRatio="none"><path className="m" d="M0 30 C50 30 50 60 100 60" /><path className="v" d="M0 90 C50 90 50 60 100 60" /></svg>
             <ul className="lp-outcomes">
-              <li className="ok">✓ Agree → graded</li>
-              <li className="hold">Doubt → “Not judging yet”</li>
-              <li className="bad">⚠ Disagree → grading paused</li>
+              <li className="ok">They agree: graded</li>
+              <li className="hold">Anything in doubt: “Not judging yet”</li>
+              <li className="bad">They disagree: grading paused</li>
             </ul>
           </div>
         </section>
@@ -161,10 +173,10 @@ export function Landing() {
         <section className="lp-status" aria-labelledby="lp-status-h">
           <h2 id="lp-status-h">What's real today</h2>
           <dl>
-            <div><dt>Works now</dt><dd>Samples, correction, live probes and waveforms, answer checking, all offline in your browser.</dd></div>
-            <div><dt>Needs the Spectral server</dt><dd>The native ngspice cross-check and photo recognition. Both are passcode-protected whenever the server is reachable beyond your own machine.</dd></div>
-            <div><dt>Not tested live yet</dt><dd>Photo recognition is built and tested against a stand-in, but hasn't read a real photo with the real model yet. This preview's recognition options are labelled mocks.</dd></div>
-            <div><dt>Not measured yet</dt><dd>No accuracy figures. They'll be published only after the 30-photo benchmark runs.</dd></div>
+            <div className="ok"><dt>Works now</dt><dd>Samples, correction, live probes and waveforms, answer checking, all offline in your browser.</dd></div>
+            <div className="srv"><dt>Needs the Spectral server</dt><dd>The native ngspice cross-check and photo recognition. Both are passcode-protected whenever the server is reachable beyond your own machine.</dd></div>
+            <div className="no"><dt>Not tested live yet</dt><dd>Photo recognition is built and tested against a stand-in, but hasn't read a real photo with the real model yet. This preview's recognition options are labelled mocks.</dd></div>
+            <div className="no"><dt>Not measured yet</dt><dd>No accuracy figures. They'll be published only after the 30-photo benchmark runs.</dd></div>
           </dl>
         </section>
       </main>
@@ -177,31 +189,34 @@ export function Landing() {
   );
 }
 
-/** Small read-only scope: in and out over the run, a cursor at 3 ms. Values come from core/solve(). */
-function MiniScope({ time, vin, vout, vAt }: { time: number[]; vin?: number[]; vout?: number[]; vAt: number | null }) {
-  const W = 560, H = 150, pad = 10;
-  const t1 = time[time.length - 1];
-  const vmax = 5.5;
+/** Read-only scope. Dim: the whole run. Bright: the run up to tNow. Every number is a solver sample. */
+function MiniScope({ time, vin, vout, tNow, vIn, vOut, outRest }: { time: number[]; vin?: number[]; vout?: number[]; tNow: number; vIn: number | null; vOut: number | null; outRest: number | null }) {
+  const W = 600, H = 140, pad = 8;
+  const t1 = time[time.length - 1], vmax = 5.5;
   const x = (t: number) => pad + (t / t1) * (W - 2 * pad);
   const y = (v: number) => H - pad - (v / vmax) * (H - 2 * pad);
   const path = (vs?: number[]) => {
     if (!vs) return "";
-    const step = Math.max(1, Math.floor(time.length / 400));
+    const step = Math.max(1, Math.floor(time.length / 500));
     let d = "";
     for (let i = 0; i < time.length; i += step) d += `${d ? "L" : "M"}${x(time[i]).toFixed(1)} ${y(vs[i]).toFixed(1)}`;
     return d;
   };
+  const dIn = useMemo(() => path(vin), [vin]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dOut = useMemo(() => path(vout), [vout]); // eslint-disable-line react-hooks/exhaustive-deps
+  const xc = x(tNow);
   return (
     <div className="lp-scope">
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Scope: input steps from 0 to 5 V at 0.5 ms; output charges to ${vAt === null ? "—" : formatSI(vAt, "V")} at 3 ms.`}>
-        {Array.from({ length: 11 }, (_, i) => <line key={"v" + i} x1={pad + (i * (W - 2 * pad)) / 10} x2={pad + (i * (W - 2 * pad)) / 10} y1={pad} y2={H - pad} className="g" />)}
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Scope: input steps from 0 to 5 V at 0.5 ms; output charges to ${outRest === null ? "—" : formatSI(outRest, "V")} at 3 ms.`}>
+        <defs><clipPath id="lp-upto"><rect x={0} y={0} width={xc} height={H} /></clipPath></defs>
+        {Array.from({ length: 13 }, (_, i) => <line key={"v" + i} x1={pad + (i * (W - 2 * pad)) / 12} x2={pad + (i * (W - 2 * pad)) / 12} y1={pad} y2={H - pad} className="g" />)}
         {Array.from({ length: 6 }, (_, i) => <line key={"h" + i} y1={pad + (i * (H - 2 * pad)) / 5} y2={pad + (i * (H - 2 * pad)) / 5} x1={pad} x2={W - pad} className="g" />)}
-        <path d={path(vin)} className="tin" />
-        <path d={path(vout)} className="tout" />
-        <line x1={x(T_PROBE)} x2={x(T_PROBE)} y1={pad} y2={H - pad} className="cur" />
-        {vAt !== null && <circle cx={x(T_PROBE)} cy={y(vAt)} r={4} className="dotout" />}
+        <path d={dIn} className="tin dim" /><path d={dOut} className="tout dim" />
+        <g clipPath="url(#lp-upto)"><path d={dIn} className="tin" /><path d={dOut} className="tout" /></g>
+        <line x1={xc} x2={xc} y1={pad} y2={H - pad} className="cur" />
+        {vOut !== null && <circle cx={xc} cy={y(vOut)} r={4.5} className="dotout" />}
       </svg>
-      <p className="lp-read"><span className="in">in</span> <span className="out">out {vAt === null ? "—" : formatSI(vAt, "V")}</span> at t = 3 ms · computed in your browser</p>
+      <p className="lp-read"><span className="in">in {vIn === null ? "—" : formatSI(vIn, "V")}</span><span className="out">out {vOut === null ? "—" : formatSI(vOut, "V")}</span><span className="t">at t = {Number((tNow * 1e3).toFixed(2))} ms, computed in your browser</span></p>
     </div>
   );
 }

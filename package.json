@@ -1,6 +1,6 @@
 {
   "name": "spectral",
-  "version": "0.6.0-dev",
+  "version": "0.7.0-dev",
   "private": true,
   "type": "module",
   "description": "Spectral (Kiroween 2026): hand-drawn circuit photo -> recognised, corrected, SPICE-simulated circuit with honest answer checking.",
@@ -11,7 +11,7 @@
     "test:mcp": "node --test tools/spectral-bench-mcp/server.test.mjs",
     "typecheck": "cd core && tsc -p tsconfig.json && cd ../recognition && tsc -p tsconfig.json && cd ../sim && tsc -p tsconfig.json && cd ../bench-integration && tsc -p tsconfig.json",
     "build:ui": "cd prototype && bun build.mjs",
-    "test:e2e": "cd prototype && node e2e-v2.mjs && node e2e-v3.mjs && tsx e2e-v4.mts && tsx e2e-v5.mts && tsx e2e-v6.mts && tsx e2e-landing.mts && tsx e2e-upload.mts && node audit-a11y.mjs",
+    "test:e2e": "cd prototype && node e2e-v2.mjs && node e2e-v3.mjs && tsx e2e-v4.mts && tsx e2e-v5.mts && tsx e2e-v6.mts && tsx e2e-landing.mts && tsx e2e-upload.mts && tsx e2e-v7.mts && node audit-a11y.mjs",
     "server": "tsx recognition/server/server.ts",
     "bench": "tsx recognition/bench/run.ts",
     "test:sim": "cd sim && tsx --test --test-concurrency=1 test/*.test.ts",
