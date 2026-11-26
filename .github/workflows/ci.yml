@@ -118,7 +118,8 @@ jobs:
           curl -fsS $B/api/health | grep -q '"ngspice":"ngspice'
           D='{"circuit":{"title":"div","components":[{"id":"V1","kind":"V","nodes":["a","0"],"wave":{"type":"dc","value":5}},{"id":"R1","kind":"R","nodes":["a","b"],"value":1000},{"id":"R2","kind":"R","nodes":["b","0"],"value":1000}]},"analysis":{"type":"op"}}'
           echo "--- simulate locked";  test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/simulate -H 'content-type: application/json' -d "$D")" = "401"
-          echo "--- recognize locked"; test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/recognize -H 'content-type: image/jpeg' --data-binary 'x')" = "401"
+          echo "--- recognize refused (no key here: 503 NOT_CONFIGURED; with a key: 401) — never 200"
+          RC=$(curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/recognize -H 'content-type: image/jpeg' --data-binary 'x'); echo "$RC"; case "$RC" in 401|503) ;; *) exit 1;; esac
           echo "--- wrong passcode";   test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/session -H 'content-type: application/json' -d '{"passcode":"wrong-wrong"}')" = "401"
           echo "--- login";            curl -fsS -c jar -X POST $B/api/session -H 'content-type: application/json' -d '{"passcode":"ci-passcode-123"}' >/dev/null
           grep -q spectral_session jar
