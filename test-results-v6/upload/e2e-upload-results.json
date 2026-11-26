@@ -1,0 +1,111 @@
+{
+  "pass": 21,
+  "total": 21,
+  "results": [
+    {
+      "name": "iPhone 13: 'Upload a photo' is visible and ≥ 44 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "iPhone 13: tapping the button opens the file picker",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "iPhone 13: picker accepts images",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "iPhone 13: progress is shown while it works",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "iPhone 13: result says the photo was received but not read",
+      "ok": true,
+      "detail": "Photo received, but not read. This preview has no recognizer connected, so the mock provider returned the built-in RC sketch. The circuit below is that sample, not your drawing.To read your own drawing, run Spectral with its server and pick Live as the provider.Dismiss"
+    },
+    {
+      "name": "iPhone 13: the user's own photo is shown in the notice",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "iPhone 13: subtitle labels the circuit as a mock result",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "iPhone 13: the photo is not laid under a circuit it doesn't match",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "iPhone 13: notice can be dismissed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "iPhone 13: uploading the same photo again works",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: 'Upload a photo' is visible and ≥ 44 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: tapping the button opens the file picker",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: picker accepts images",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: progress is shown while it works",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: result says the photo was received but not read",
+      "ok": true,
+      "detail": "Photo received, but not read. This preview has no recognizer connected, so the mock provider returned the built-in RC sketch. The circuit below is that sample, not your drawing.To read your own drawing, run Spectral with its server and pick Live as the provider.Dismiss"
+    },
+    {
+      "name": "desktop: the user's own photo is shown in the notice",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: subtitle labels the circuit as a mock result",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: the photo is not laid under a circuit it doesn't match",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: notice can be dismissed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: uploading the same photo again works",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

@@ -485,3 +485,10 @@ a.brand{color:inherit;text-decoration:none;border-radius:8px;min-height:44px}
   .lp-short{display:inline}
   .lp-stages button .n{display:none}
 }
+
+/* V6: an upload that wasn't read says so, next to the user's own photo (never as an underlay of another circuit) */
+.photonote{display:flex;gap:12px;align-items:flex-start;margin:0 0 10px;padding:10px 12px;border:1.5px dashed var(--warn);border-radius:12px;background:rgba(255,216,74,.07)}
+.photonote img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--edge);flex:none;background:#fff}
+.photonote p{margin:0 0 4px}
+.photonote b{color:var(--ink)}
+.photonote .ghostbtn{margin-top:4px;min-height:44px}

@@ -407,7 +407,7 @@ export function App({ initialSample }: { initialSample?: string } = {}) {
           <div className="canvasbar">
             <div className="titleblock">
               <h1 tabIndex={-1}>{source === "live" ? "Your circuit" : sample.title}</h1>
-              <p className="muted">{source === "live" ? "Live reading of your photo" : sample.course} · {comps.length} parts · {flagged.length ? `${flagged.length} to confirm` : "all confirmed"}</p>
+              <p className="muted">{source === "live" ? "Live reading of your photo" : source === "mock" && photo ? "Mock result: the built-in sample, not your photo" : sample.course} · {comps.length} parts · {flagged.length ? `${flagged.length} to confirm` : "all confirmed"}</p>
             </div>
             <div className="seg" role="radiogroup" aria-label="Layer">
               {(["sketch", "both", "schematic"] as const).map((l) => (
@@ -417,13 +417,25 @@ export function App({ initialSample }: { initialSample?: string } = {}) {
               ))}
             </div>
           </div>
+          {photo && source !== "live" && rec.phase !== "running" && (
+            <div className="photonote" role="status">
+              <img src={photo} alt="Your uploaded photo" />
+              <div>
+                <p><b>Photo received, but not read.</b> {source === "mock"
+                  ? "This preview has no recognizer connected, so the mock provider returned the built-in RC sketch. The circuit below is that sample, not your drawing."
+                  : "It wasn't turned into a circuit (see the message below); the circuit shown is still the sample."}</p>
+                <p className="small muted">To read your own drawing, run Spectral with its server and pick <b>Live</b> as the provider.</p>
+                <button type="button" className="ghostbtn sm" onClick={() => setPhoto(null)}>Dismiss</button>
+              </div>
+            </div>
+          )}
           <div className="board"
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files[0]); }}>
             <Schematic ref={schem} sample={sample} comps={comps} layer={layer} selected={selected}
               problemIds={problemIds} problemNodes={problemNodes} probes={probes}
               probeValue={vAt} currentOf={iAt} onSelect={setSelected} onProbe={toggleProbe}
-              photo={photo} bornKey={bornKey} trust={verifyNow.state === "done" && verifyNow.agrees ? "verified" : disputed ? "disputed" : null}
+              photo={source === "live" ? photo : null} bornKey={bornKey} trust={verifyNow.state === "done" && verifyNow.agrees ? "verified" : disputed ? "disputed" : null}
               detections={source === "live" && detections ? { ...detections, flagged: new Set(flagged.map((f) => f.id)) } : null} />
             <div className="zoomctl" role="group" aria-label="Zoom">
               <button onClick={() => schem.current?.zoomBy(1.5)} aria-label="Zoom in">+</button>
