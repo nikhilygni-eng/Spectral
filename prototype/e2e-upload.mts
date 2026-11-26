@@ -56,30 +56,50 @@ async function ctxOpen(opts: Parameters<typeof b.newContext>[0], url: string, in
   const p = await ctx.newPage(); p.on("pageerror", (e) => errs.push(e.message)); await p.goto(url); await p.waitForTimeout(600); return { ctx, p };
 }
 const upBtn = (p: Page) => p.getByRole("button", { name: "Upload a photo" });
-// Count choosers: wait up to 5 s for the first (a loaded CI box can be slow), then 800 ms more to catch a duplicate.
-const choosers = async (p: Page, act: () => Promise<void>, ms = 800) => {
-  let n = 0; const h = () => { n++; }; p.on("filechooser", h);
-  const first = p.waitForEvent("filechooser", { timeout: 5000 }).catch(() => null);
-  await act(); await first; await p.waitForTimeout(ms); p.off("filechooser", h); return n;
-};
+// Wait for the first chooser, then listen briefly for duplicate events from the same action.
+async function captureChooser(p: Page, activate: () => Promise<void>) {
+  let count = 0;
+  const record = () => { count++; };
+  p.on("filechooser", record);
+  try {
+    const [chooser] = await Promise.all([
+      p.waitForEvent("filechooser", { timeout: 5000 }).catch(() => null),
+      activate(),
+    ]);
+    if (chooser) await p.waitForTimeout(800);
+    return { chooser, count };
+  } finally {
+    p.off("filechooser", record);
+  }
+}
 
 // G. activation: mouse, Android touch, keyboard; exactly one picker; target size
 {
-  let { ctx, p } = await ctxOpen({ viewport: { width: 1366, height: 900 } }, URL);
-  check("upload control is a real button (role, name, focusable)", (await upBtn(p).count()) === 1 && (await upBtn(p).evaluate((e) => e.tagName)) === "BUTTON");
-  check("mouse click opens exactly one native file chooser", (await choosers(p, () => upBtn(p).click())) === 1);
-  // Fresh page per activation: headless Chromium can drop a second chooser while an earlier intercepted one is
-  // still unresolved (seen once in 5 runs). A real user can't press a key while a native picker is open.
-  const fresh = async () => { await p.reload(); await p.waitForTimeout(600); };
-  await fresh(); await upBtn(p).focus(); { const n = await choosers(p, () => p.keyboard.press("Enter")); check("keyboard Enter opens exactly one file chooser", n === 1, `${n} chooser(s); focus on ${await p.evaluate(() => document.activeElement?.textContent?.slice(0, 30))}`); }
-  await fresh(); await upBtn(p).focus(); { const n = await choosers(p, () => p.keyboard.press(" ")); check("keyboard Space opens exactly one file chooser", n === 1, `${n} chooser(s)`); }
-  await ctx.close();
-  ({ ctx, p } = await ctxOpen({ ...devices["Pixel 7"] }, URL));
-  check("Android (Pixel 7 profile): a touch tap opens exactly one file chooser", (await choosers(p, () => upBtn(p).tap())) === 1);
-  const [ch] = await Promise.all([p.waitForEvent("filechooser"), upBtn(p).tap()]);
-  await ch.setFiles({ name: "board.png", mimeType: "image/png", buffer: png });
-  await p.waitForSelector(".photonote img", { timeout: 8000 }).catch(() => {});
-  check("Android: a PNG from the picker is received and shown", await p.locator(".photonote img").evaluate((i: HTMLImageElement) => i.naturalWidth > 0).catch(() => false));
+  const viewport = { width: 1366, height: 900 };
+  const actions: Array<{ name: string; activate: (p: Page) => Promise<void> }> = [
+    { name: "mouse click opens exactly one native file chooser", activate: p => upBtn(p).click() },
+    { name: "keyboard Enter opens exactly one file chooser", activate: p => upBtn(p).press("Enter") },
+    { name: "keyboard Space opens exactly one file chooser", activate: p => upBtn(p).press("Space") },
+  ];
+  // Each context owns one intercepted picker. Closing it before the next action
+  // avoids carrying an unresolved picker across a reload.
+  for (const [index, { name, activate }] of actions.entries()) {
+    const { ctx, p } = await ctxOpen({ viewport }, URL);
+    try {
+      if (index === 0) check("upload control is a real button (role, name, focusable)", (await upBtn(p).count()) === 1 && (await upBtn(p).evaluate(e => e.tagName)) === "BUTTON");
+      const { count } = await captureChooser(p, () => activate(p));
+      check(name, count === 1, `${count} chooser(s)`);
+    } finally {
+      await ctx.close();
+    }
+  }
+
+  let { ctx, p } = await ctxOpen({ ...devices["Pixel 7"] }, URL);
+  const { chooser, count } = await captureChooser(p, () => upBtn(p).tap());
+  check("Android (Pixel 7 profile): a touch tap opens exactly one file chooser", count === 1);
+  await chooser?.setFiles({ name: "board.png", mimeType: "image/png", buffer: png });
+  if (chooser) await p.waitForSelector(".photonote img", { timeout: 8000 }).catch(() => {});
+  check("Android: a PNG from the picker is received and shown", !!chooser && await p.locator(".photonote img").evaluate((i: HTMLImageElement) => i.naturalWidth > 0, undefined, { timeout: 1000 }).catch(() => false));
   await ctx.close();
   for (const w of [320, 390]) {
     ({ ctx, p } = await ctxOpen({ viewport: { width: w, height: 800 }, hasTouch: true, isMobile: true }, URL));
