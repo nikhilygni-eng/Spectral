@@ -1,26 +1,32 @@
-# KIROWEEN_STATUS.md — Spectral
+# KIROWEEN_STATUS.md: Spectral
 
-**Updated:** 2026-11-26 (V6) by Claude (cloud session). See HANDOFF_REPORT_V6.md.
-**Deadline:** 2026-12-04 14:00 PT (2026-12-05 03:30 IST). Internal target 2026-12-03.
+**Updated:** 2026-11-26 by Claude (cloud session), on branch `chatgpt-cloud-handoff`. The repository is private; nothing is deployed publicly or submitted.
+**Deadline:** 2026-12-04 14:00 PT (2026-12-05 03:30 IST).
+
+## Links
+- **Latest passing CI:** [run 45808314706](https://github.com/nikhilygni-eng/Spectral/actions/runs/45808314706) on `4abe008`; all 6 jobs passed. [All runs on this branch](https://github.com/nikhilygni-eng/Spectral/actions?query=branch%3Achatgpt-cloud-handoff).
+- **Mobile intake ZIP (private, sign-in required, expires 2026-12-26):** [Spectral_Mobile_Intake](https://github.com/nikhilygni-eng/Spectral/actions/runs/45808314706/artifacts/15110976064).
+- **Judge demo script and rehearsal:** [docs/JUDGE_DEMO.md](docs/JUDGE_DEMO.md), automated by [prototype/e2e-demo.mts](prototype/e2e-demo.mts).
+- **Kiro evidence review:** [docs/KIRO_EVIDENCE.md](docs/KIRO_EVIDENCE.md).
+
+## Status
 
 | Area | Status | Evidence |
 |---|---|---|
-| Core (validate, netlist, preview solver, matcher, grader + V6 engine-agreement gate) | **DONE**, 110/110 | local + CI |
-| Native ngspice backend + engine comparison | **DONE**, 19/19 with REQUIRE_NGSPICE=1 on ngspice 26 (local), 42 (Ubuntu CI), 39 (Debian container smoke) | local + CI run 45676442804 |
-| Recognition server (Claude vision, preprocessing, consensus, limits, passcode sessions, /api/simulate) | **DONE against a fake vision API**, 124/124 (incl. V6 hardening). **Live: NOT TESTED (no key)** | local + CI |
-| UI prototype (+ V6 disagreement banner, grade-after-cross-check, stale protection, probe peek and trust marks) | **DONE as a prototype**. e2e 25 + 36 + 25 + 23 + 31 = 140/140; a11y 0 blocking; mobile 320/390 OK | local + CI |
-| Frozen 15-netlist kit v1.1.1 | `npm run bench:intake` **READY** (14 tests on synthetic kits). **Run BLOCKED: ZIP not received** | bench/results/README.md |
-| 30-photo recognition benchmark | Harness **READY**. **BLOCKED** on 30 real photos and an API key | — |
-| Kiro: steering, specs (7), hooks (6), MCP | **DRAFTED by Claude**, not yet loaded in Kiro. **No Kiro session yet** | KIRO_LOG.md |
-| Docker image + compose + CI | **DONE**. Image and **hardened compose** verified in CI (5 jobs green) | CI |
-| Security: secrets, auth, limits | Passcode for recognize **and simulate**, expiry, rate, concurrency, daily cap, upload limits, hash CSP; V6 fixed 5 findings; npm audit 0; gitleaks clean | CI |
-| Deployment (public) | **NOT DONE on purpose**: needs owner approval | — |
-| Tasks 0–3 on the laptop | **UNVERIFIED** (not merged here) | laptop |
-| Demo storyboard, Devpost, architecture, judge Q&A | **DRAFTED (V6)**; no fabricated numbers or Kiro claims. Video **NOT RECORDED** | docs/ |
+| Frozen kit v1.1.1 simulation (15 circuits, 42 reference values) | **42/42** with the kit's own ngspice 44.2 validator, the app's native ngspice runner, and the app's preview solver | [bench/results](bench/results/README.md): [validator report](bench/results/native-reference-2026-11-26.md), [app engines](bench/results/kit-intake-2026-11-26.md) |
+| Unit and integration tests | core 110/110, recognition 146/146, mcp 3/3, sim 19/19 (native ngspice), bench-integration 14/14; no skips | CI run 45808314706 |
+| Browser tests | e2e 25 + 36 + 25 + 23 + 31 + 57 + 51 + 43 checks, all passed; accessibility 0 blocking | CI run 45808314706 |
+| Judge demo (bridge sample) | Rehearsed: offline file on desktop and an emulated Pixel 7, 21/21. The server and ngspice beat runs in CI. | [docs/JUDGE_DEMO.md](docs/JUDGE_DEMO.md) |
+| Recognition pipeline (Claude vision adapter, capture runner, scorers, readiness check) | Built and tested **against local fakes only**. CLI is fixture-only; zero live vision calls. | [bench/RECOGNITION_V111.md](bench/RECOGNITION_V111.md) |
+| **Real-photo recognition benchmark** | **PENDING**: needs the 30 real photos, 54 hand-labelled boxes, owner approval for live calls, and an API key | [readiness check](bench/RECOGNITION_V111.md#check-readiness-before-approving-live-calls), [smoke-test runbook](bench/V111_SMOKE_TEST.md) |
+| Photo collection and labelling kit | Ready: verified ZIP with worksheets, checklist, blank labels, offline labeller | Mobile intake link above |
+| **Physical-phone results** (labeller, simulator check, upload) | **PENDING**: tested only in browser profiles (desktop Chromium, emulated Pixel 7) | [label tool test](bench/label-tool/browser.test.mjs), [phone check](bench/RECOGNITION_V111.md#run-the-phone-simulator-check) |
+| **Kiro** | **No Kiro session recorded.** `.kiro/` holds Claude-authored drafts: 8 steering files, 7 specs, 6 hooks, 1 MCP config. Two drafts don't match the real kit's layout yet. | [docs/KIRO_EVIDENCE.md](docs/KIRO_EVIDENCE.md), [KIRO_LOG.md](KIRO_LOG.md) |
+| Security and hosting | Passcode sessions, rate, concurrency and daily-cap limits, USD budget, hardened container; npm audit and gitleaks run in CI | CI; [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+| Public deployment, Devpost submission, demo video | **NOT DONE on purpose**: need the owner | — |
 
-**Submission blockers:**
-- Kiro must actually be used and logged.
-- The live recognition smoke test.
-- The frozen-kit run (both engines).
-- The 30-photo benchmark.
-- A demo recording.
+## Before submission
+1. Run Kiro on the laptop and log real sessions ([checklist](docs/KIRO_EXECUTION_CHECKLIST.md)).
+2. Collect the 30 photos and label the 54 boxes with the mobile intake kit. Record physical-phone results.
+3. With approval: run the API smoke test, then the 20-photo test capture and the offline scorers.
+4. Record the demo video following [docs/JUDGE_DEMO.md](docs/JUDGE_DEMO.md).

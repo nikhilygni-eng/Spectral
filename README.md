@@ -2,7 +2,7 @@
 
 Hand-drawn circuit photo → recognised, user-corrected, SPICE-simulated circuit, with answer checking that refuses to judge when anything is uncertain. Kiroween 2026 entry (Frankenstein category).
 
-> **Status (2026-11-26):** V8 cloud handoff. Frozen kit v1.1.1 passed for all 15 circuits and all 42 reference values with the original ngspice validator, the app's native runner and the browser preview solver. See [benchmark results](bench/results/README.md). Live photo recognition and on-device Android testing are still pending.
+> **Status (2026-11-26):** see **[KIROWEEN_STATUS.md](KIROWEEN_STATUS.md)** for the latest passing CI, the mobile intake ZIP and the judge demo ([docs/JUDGE_DEMO.md](docs/JUDGE_DEMO.md)). Frozen kit v1.1.1 passed for all 15 circuits and all 42 reference values with the original ngspice validator, the app's native runner and the browser preview solver ([benchmark results](bench/results/README.md)). **Pending:** real-photo recognition (no live vision call has been made) and physical-phone results.
 >
 > **Authorship:** Claude built the existing app and Kiro drafts. Codex added frozen-archive integration and cloud hosting hardening. No Kiro run is recorded in [KIRO_LOG.md](KIRO_LOG.md).
 
@@ -36,7 +36,7 @@ sim/                     native ngspice runner + engine comparison + 18 tests
 bench-integration/       frozen kit intake and dual-engine reference evaluation
 deploy/                  Dockerfile, docker-compose (localhost, hardened), Caddyfile example
 .github/workflows/       CI: tests + native SPICE, browser e2e + a11y, audit + gitleaks, docker smoke
-.kiro/                   steering, 7 specs, 6 hooks, MCP config (Claude drafts; KIRO_LOG.md)
+.kiro/                   8 steering files, 7 specs, 6 hooks, MCP config (Claude drafts; no Kiro session yet: docs/KIRO_EVIDENCE.md)
 tools/spectral-bench-mcp read-only MCP server for the frozen benchmark + 3 tests
 prototype/               React/TS UI prototype v3 (src/, build.mjs, dist/index.html, e2e-v2.mjs, e2e-v3.mjs, audit-a11y.mjs)
 kiro-drafts/.kiro/       older V1 drafts (superseded by .kiro/)
@@ -51,11 +51,10 @@ test-results-v6/         v6 raw outputs, CI logs + screenshots (current)
 
 ## Reproduce
 ```bash
-cd core && npx tsx --test test/*.test.ts          # expect 101 pass
-cd recognition && npx tsx --test --test-concurrency=1 test/*.test.ts   # expect 93 pass (needs sharp)
+npm test                                          # CI on 4abe008: core 110, recognition 146, mcp 3, sim 19, bench-integration 14 (all pass)
+npm run build:ui && npm run test:demo             # judge-demo rehearsal (docs/JUDGE_DEMO.md)
 SPECTRAL_VISION_API_KEY=… npx tsx recognition/server/server.ts         # live server (key required)
 cd core && npx tsc -p tsconfig.json               # needs @types/node
-node --test tools/spectral-bench-mcp/server.test.mjs   # expect 3 pass
-cd prototype && bun build.mjs && node e2e-v2.mjs && node e2e-v3.mjs && npx tsx e2e-v4.mts && node audit-a11y.mjs   # 25/25, 36/36, 25/25, 0 blocking
+npm run build:ui && npm run test:e2e              # all browser suites + demo rehearsal + a11y audit
 ```
 (`core/node_modules` and `prototype/node_modules` were symlinks in the cloud workspace and are excluded from the ZIP. Install `react`, `react-dom`, `tsx`, `typescript` and `@types/node` locally.)
