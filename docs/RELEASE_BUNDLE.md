@@ -13,6 +13,8 @@ node scripts/release/verify-bundle.mjs         # audit: integrity, required piec
 node scripts/release/verify-bundle.test.mjs    # the audit catches 9 kinds of planted leaks
 ```
 The CI job **"judge release bundle"** in [ci.yml](../.github/workflows/ci.yml) does all three. Then it copies only the ZIP to a clean directory outside the checkout, and there it:
+- executes every shipped `.kiro` command hook and the MCP handshake (`npm run check:kiro -- --run`). This reruns the 33-check Wheatstone demo with ngspice and saves the report as a private artifact;
+- tests the optional kit path. The private kit is copied in temporarily from the private checkout and is never packaged. The check must print `VERIFIED`, the MCP server must verify 37/37 files, and a modified copy must be rejected;
 - runs `npm install` and builds the UI;
 - runs `test:core`, `test:sim` and `test:demo` with native ngspice required;
 - smoke-tests the server with dummy vision keys in the shell: recognition must stay off, `/api/simulate` must agree with ngspice, and the keys must not reach the log;
@@ -27,6 +29,17 @@ The CI job **"judge release bundle"** in [ci.yml](../.github/workflows/ci.yml) d
   - `.env` and credential-like strings;
   - handoff and status reports, `docs/`, CI and deploy files, build output, `node_modules`;
   - private preview links.
+- **Release `.kiro` overlay:** the repo's `.kiro/hooks` and `.kiro/settings` drive the private benchmark workflow, and they stay unchanged in the repo. The bundle replaces them with [scripts/release/overlay/.kiro](../scripts/release/overlay/.kiro). Steering and specs ship unchanged.
+
+  | Hook | In the bundle |
+  |---|---|
+  | `core-and-sim-tests` | Unchanged |
+  | `ui-checks` | Runs `build:ui` plus the Wheatstone demo |
+  | `secret-scan` | Runs `check:secrets`, which needs no git repository |
+  | `frozen-kit-guard` | **Optional and disabled.** Runs `check:frozen-kit`, which compares the archive with its pinned SHA-256 and skips with instructions when the kit is absent |
+  | `recognition-tests` | Dropped: its tests don't ship |
+
+  The `spectral-bench` MCP server is **disabled** by default because it needs the private kit. `npm run check:kiro -- --run` executes every command hook and an MCP handshake. It doesn't run Kiro.
 - **Release-only changes:**
   - the bundle's `package.json` says `"license": "UNLICENSED"`;
   - its `server` script runs `serve.mjs`, which removes `SPECTRAL_VISION_API_KEY` and `ANTHROPIC_API_KEY` from the environment;
@@ -42,4 +55,4 @@ The CI job **"judge release bundle"** in [ci.yml](../.github/workflows/ci.yml) d
    - [THIRD_PARTY_NOTICES.md](../scripts/release/THIRD_PARTY_NOTICES.md) lists React (MIT), three OFL 1.1 fonts, sharp (Apache-2.0) with libvips (LGPL-3.0-or-later, installed by npm), ngspice (BSD-style, installed separately), and the development tools.
    - Review the CI license inventory's flagged list.
    - **Font check:** IBM Plex Mono carries the Reserved Font Name "Plex", and the app embeds *subset* WOFF files. Confirm that subsetting is acceptable under OFL 1.1, or ship the unmodified font files.
-5. **Kiro.** The bundled `.kiro/` drafts aren't evidence of Kiro use. Their frozen-kit guard and MCP server need the private archive, so they're inert in the bundle.
+5. **Kiro.** The bundled `.kiro/` drafts aren't evidence of Kiro use; no Kiro session has run. Their hooks now run only shipped commands, and the kit-dependent guard and MCP server are optional and off by default.

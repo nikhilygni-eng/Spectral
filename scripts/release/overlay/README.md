@@ -37,6 +37,13 @@ npx playwright install chromium && REQUIRE_NGSPICE=1 npm run test:demo
 ```
 `test:demo` replays steps 1–5 in a real browser, against the offline file and against this server with ngspice. It compares every displayed voltage with an independent nodal solve.
 
+## Check the Kiro hooks without Kiro
+```sh
+npm run check:kiro                                    # static: every hook and MCP command refers to files that ship
+NGSPICE_BIN=$(which ngspice) REQUIRE_NGSPICE=1 npm run check:kiro -- --run --report kiro-check
+```
+With `--run`, each command hook is executed as Kiro would execute it, the MCP server is started for a handshake, and a report is written. This does not run Kiro itself.
+
 ## What's here
 | Path | What |
 |---|---|
@@ -44,6 +51,7 @@ npx playwright install chromium && REQUIRE_NGSPICE=1 npm run test:demo
 | `core/` | Circuit model, validator, SPICE netlist emitter, preview MNA solver, matcher, grader, and their tests |
 | `sim/` | Native ngspice runner and engine comparison, with tests |
 | `recognition/server`, `recognition/src` | The server: static app, `/api/simulate` (ngspice), and the vision adapter, which is off without a key |
-| `.kiro/` | Steering, specs, hooks and MCP config: Claude-authored drafts. The frozen-kit guard hook and the `spectral-bench` MCP server read the private frozen benchmark archive, which isn't included, so they're inert here. Other hooks refer to scripts in the full development repository. |
+| `.kiro/` | Claude-authored steering, specs, hooks and MCP config. The hooks run commands that ship here: core and native-SPICE tests, the UI build plus the Wheatstone demo, and a secret scan. The frozen-kit guard and the `spectral-bench` MCP server need the private benchmark kit, so they're **optional and off by default**; see `.kiro/README.md`. No Kiro session has been recorded. |
+| `scripts/` | `check-kiro-config.mjs` (`npm run check:kiro`), `check-secrets.mjs`, and `frozen-kit-check.mjs` (optional, needs the private kit) |
 | `tools/spectral-bench-mcp/server.mjs` | The MCP server referenced by `.kiro/settings/mcp.json` (no benchmark data) |
 | `RELEASE_MANIFEST.txt` | SHA-256 of every file and the source commit |

@@ -227,6 +227,31 @@ jobs:
           npm run test:core
           npm run test:sim
           npm run test:demo
+      - name: Shipped .kiro hooks and MCP, executed (Node/npm, not Kiro; reruns the Wheatstone demo)
+        working-directory: ${{ runner.temp }}/clean/Spectral_Judge_Release
+        env: { NGSPICE_BIN: /usr/bin/ngspice, REQUIRE_NGSPICE: "1" }
+        run: |
+          set -o pipefail
+          npm run --silent check:kiro -- --run --report "$GITHUB_WORKSPACE/dist-release/kiro-check" | tee kiro.txt
+          grep -q "Demo rehearsal: 33/33 passed" kiro.txt
+          grep -q "core-and-sim-tests .*PASS; tests 110, pass 110, fail 0, skipped 0, tests 19, pass 19, fail 0, skipped 0" kiro.txt
+          grep -q "frozen-kit-guard | no (optional) .*optional check skipped: private kit absent" kiro.txt
+          grep -q "secret-scan | yes .*| PASS" kiro.txt
+          grep -q "archive not found (expected" kiro.txt
+          grep -q "evidence-log-on-stop .*not runnable outside Kiro" kiro.txt
+      - name: Optional private-kit path (kit copied in from this private checkout for the test only; never packaged)
+        working-directory: ${{ runner.temp }}/clean/Spectral_Judge_Release
+        run: |
+          set -o pipefail
+          npm run --silent check:frozen-kit -- --require && exit 1 || test $? -eq 2
+          mkdir -p bench/incoming && cp "$GITHUB_WORKSPACE/bench/incoming/Spectral_benchmark_kit_v1.1.1.zip" bench/incoming/
+          npm run --silent check:frozen-kit | tee kit.txt && grep -q "^VERIFIED" kit.txt
+          npm run --silent check:kiro -- --run --only mcp:spectral-bench | tee mcp.txt && grep -q "bench_verify 37/37 files verified" mcp.txt
+          cp bench/incoming/Spectral_benchmark_kit_v1.1.1.zip "$RUNNER_TEMP/modified.zip"
+          python3 -c "import sys; b=bytearray(open(sys.argv[1],'rb').read()); b[len(b)//2]^=1; open(sys.argv[1],'wb').write(b)" "$RUNNER_TEMP/modified.zip"
+          if SPECTRAL_FROZEN_KIT="$RUNNER_TEMP/modified.zip" npm run --silent check:frozen-kit; then echo "modified kit accepted"; exit 1; fi
+          rm -rf bench "$RUNNER_TEMP/modified.zip"
+          test ! -e "$GITHUB_WORKSPACE/dist-release/Spectral_Judge_Release/bench"
       - name: Server smoke from the bundle (vision keys in the shell must not switch recognition on)
         working-directory: ${{ runner.temp }}/clean/Spectral_Judge_Release
         env: { ANTHROPIC_API_KEY: dummy-not-a-key, SPECTRAL_VISION_API_KEY: dummy-not-a-key, PORT: "8799", NGSPICE_BIN: /usr/bin/ngspice }
@@ -251,6 +276,13 @@ jobs:
         with:
           name: Spectral_Judge_Release
           path: dist-release/Spectral_Judge_Release/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save the .kiro configuration check report (private artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spectral_Judge_Release_Kiro_Config_Check
+          path: dist-release/kiro-check/
           if-no-files-found: error
           retention-days: 30
       - name: Save the license inventory (private artifact)

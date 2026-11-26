@@ -50,6 +50,20 @@ ok(pkg.license === "UNLICENSED", `package.json license is ${pkg.license}; the ow
 const serve = files.get("serve.mjs")?.toString() ?? "";
 ok(pkg.scripts.server === "node serve.mjs" && /delete env\.SPECTRAL_VISION_API_KEY;/.test(serve) && /delete env\.ANTHROPIC_API_KEY;/.test(serve), "the server launcher must remove both vision-key variables");
 
+// .kiro hooks and MCP: every enabled command uses what ships here; kit-dependent ones are optional and off.
+const hooks = [...files].filter(([n]) => /^\.kiro\/hooks\/.+\.json$/.test(n)).flatMap(([n, b]) => JSON.parse(b).hooks.map((h) => ({ file: n, ...h })));
+ok(hooks.length >= 4, "too few hooks");
+for (const h of hooks.filter((x) => x.action.type === "command")) {
+  for (const m of h.action.command.matchAll(/npm run (?:--silent )?([\w:.-]+)/g)) ok(m[1] in pkg.scripts, `${h.file}: npm script ${m[1]} not in package.json`);
+  ok(!/(^|\s)git\s|e2e-v3|audit-a11y|test:recognition|bench:intake/.test(h.action.command), `${h.file}: command needs files that don't ship`);
+}
+const guard = hooks.find((h) => h.file.endsWith("frozen-kit-guard.json"));
+ok(guard && guard.enabled === false && /optional/i.test(guard.name), "frozen-kit guard must be optional and disabled");
+ok(!files.has(".kiro/hooks/recognition-tests.json"), "recognition-tests hook needs tests that don't ship");
+const mcpCfg = JSON.parse(files.get(".kiro/settings/mcp.json")).mcpServers["spectral-bench"];
+ok(mcpCfg.disabled === true, "spectral-bench MCP must be disabled by default (needs the private kit)");
+for (const s of ["check-secrets.mjs", "frozen-kit-check.mjs", "check-kiro-config.mjs"]) ok(files.has(`scripts/${s}`), `missing scripts/${s}`);
+
 // Excluded paths.
 const FORBIDDEN = [/^bench\//, /^bench-integration\//, /ground_truth/i, /answer_key/i, /netlists?\//i, /\.zip$/i, /\.(jpe?g|png|heic|webp|gif|mp4|webm|pdf)$/i,
   /(^|\/)\.env/, /HANDOFF_REPORT|TEST_RESULTS|test-results|KIROWEEN_STATUS|KIRO_LOG|DEVPOST|JUDGE_QA/i, /^docs\//, /^kiro-drafts\//, /node_modules/, /(^|\/)dist\//,
@@ -79,7 +93,10 @@ for (const [n, t] of text) {
   ok(!/"(expected_verdict|closed_form_si|write_exactly|student_answers|netlist_file)"\s*:/.test(t), `${n}: answer-key fields`);
   ok(!/sk-ant-[A-Za-z0-9_-]{10,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY/.test(t), `${n}: credential-like string`);
   ok(!/claude\.ai\/artifact\//.test(t), `${n}: private preview link`);
-  ok(!/97f5e87757895acb3c4ed79bb43402cc163c6d6a8214fed6b23c1d09fc57328a|df50ad10047e30e70a00132fbaa2790ee94305817f7fcffbbf6939dc64a20ff0/.test(t) || n.startsWith(".kiro/"), `${n}: frozen-kit hash outside .kiro`);
+  // The archive's pinned SHA-256 is public-safe and is what the optional checks compare against.
+  // The answer key's own hash has no use in the bundle.
+  ok(!/df50ad10047e30e70a00132fbaa2790ee94305817f7fcffbbf6939dc64a20ff0/.test(t), `${n}: answer-key hash`);
+  ok(!/97f5e87757895acb3c4ed79bb43402cc163c6d6a8214fed6b23c1d09fc57328a/.test(t) || [".kiro/settings/mcp.json", "scripts/frozen-kit-check.mjs"].includes(n), `${n}: archive pin outside the optional checks`);
   for (const l of kitLines) ok(!t.includes(l), `${n}: frozen benchmark line "${l}"`);
 }
 

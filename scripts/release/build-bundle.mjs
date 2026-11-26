@@ -39,8 +39,13 @@ for (const a of ALLOW) cpSync(join(repo, a), join(stage, a), { recursive: true }
   writeFileSync(p, src.replace(from, 'const STANDALONE_DEFAULT = ""; // judge release: no private preview link'));
 }
 
-// Release-only files (kept in scripts/release/, copied to the bundle root).
-for (const f of ["README.md", "THIRD_PARTY_NOTICES.md", "serve.mjs"]) cpSync(join(repo, "scripts/release", f), join(stage, f));
+// Release overlay (scripts/release/overlay/, mirrored into the bundle root): README, notices, the
+// server launcher, helper scripts, and the .kiro hooks and MCP settings adapted to what ships here.
+// The repository's own .kiro hooks and settings drive the private benchmark workflow, so they're
+// replaced (not merged) in the bundle. Steering and specs ship unchanged.
+rmSync(join(stage, ".kiro/hooks"), { recursive: true, force: true });
+rmSync(join(stage, ".kiro/settings"), { recursive: true, force: true });
+cpSync(join(repo, "scripts/release/overlay"), stage, { recursive: true });
 const pkg = {
   name: "spectral-judge-release",
   version: "0.7.0-judge",
@@ -55,6 +60,9 @@ const pkg = {
     "test:core": "cd core && tsx --test test/*.test.ts",
     "test:sim": "cd sim && tsx --test --test-concurrency=1 test/*.test.ts",
     "test:demo": "cd prototype && tsx e2e-demo.mts",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "check:frozen-kit": "node scripts/frozen-kit-check.mjs",
+    "check:kiro": "node scripts/check-kiro-config.mjs",
   },
   dependencies: { react: "^19.0.0", "react-dom": "^19.0.0", sharp: "^0.35.4" },
   devDependencies: { tsx: "^4.19.0", typescript: "^5.6.0", "@types/node": "^22.0.0", "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0", playwright: "^1.48.0" },

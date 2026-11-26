@@ -24,12 +24,15 @@ const cases = [
   // Assembled at run time, so no key-shaped literal sits in the repository (CI greps for them).
   ["key-shaped secret", "core/src/leak3.ts", `const k = '${["sk", "ant", "api03"].join("-")}-${"x".repeat(24)}';`, /credential-like string/],
   ["private preview link", "core/src/leak4.ts", "// https://claude.ai/artifact/abc", /private preview link/],
+  // .kiro regressions: a hook that needs unshipped tests, and the kit guard switched on by default.
+  ["unshipped-test hook", ".kiro/hooks/recognition-tests.json", JSON.stringify({ version: "v1", hooks: [{ name: "r", trigger: "PostFileSave", action: { type: "command", command: "npm run test:recognition" }, enabled: true }] }), /npm script test:recognition not in package\.json/],
+  ["kit guard enabled", ".kiro/hooks/frozen-kit-guard.json", JSON.stringify({ version: "v1", hooks: [{ name: "Frozen benchmark guard (OPTIONAL)", trigger: "PostFileSave", action: { type: "command", command: "npm run --silent check:frozen-kit" }, enabled: true }] }), /frozen-kit guard must be optional and disabled/],
 ];
 const dir = mkdtempSync(join(tmpdir(), "bundle-neg-"));
 try {
   for (const [name, path, body, expect] of cases) {
     const bad = join(dir, `${name.replace(/\W+/g, "-")}.zip`);
-    execFileSync("python3", ["-I", "-c", `
+    execFileSync("python3", ["-I", "-W", "ignore", "-c", `
 import sys, zipfile
 src, out, name, body = sys.argv[1:5]
 with zipfile.ZipFile(src) as a, zipfile.ZipFile(out, "w") as b:
