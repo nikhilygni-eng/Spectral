@@ -1,0 +1,45 @@
+# Judge release bundle (private, reviewable)
+
+`Spectral_Judge_Release.zip` holds what judges need to run Spectral:
+- the app source, its fonts and the root `.kiro/` configuration;
+- instructions for the built-in Wheatstone bridge demo with **native ngspice** and **no vision key**.
+
+Nothing has been published. The bundle is built in CI and saved as a **private** artifact. Its output folder `dist-release/` is git-ignored.
+
+## Build and verify
+```sh
+node scripts/release/build-bundle.mjs          # dist-release/Spectral_Judge_Release.zip (+ unpacked folder)
+node scripts/release/verify-bundle.mjs         # audit: integrity, required pieces, exclusions
+node scripts/release/verify-bundle.test.mjs    # the audit catches 9 kinds of planted leaks
+```
+The CI job **"judge release bundle"** in [ci.yml](../.github/workflows/ci.yml) does all three. Then it copies only the ZIP to a clean directory outside the checkout, and there it:
+- runs `npm install` and builds the UI;
+- runs `test:core`, `test:sim` and `test:demo` with native ngspice required;
+- smoke-tests the server with dummy vision keys in the shell: recognition must stay off, `/api/simulate` must agree with ngspice, and the keys must not reach the log;
+- writes a license inventory of the clean install.
+
+## What's in it, and what isn't
+- **Allowlist:** in [build-bundle.mjs](../scripts/release/build-bundle.mjs). It covers `.kiro/`, `core/`, `sim/`, `recognition/src` and `recognition/server`, the UI source, fonts and build, the demo test, and the MCP server script. It adds the bundle's own README, third-party notices, `package.json` and SHA-256 manifest.
+- **Excluded, and checked by path and content:**
+  - the frozen benchmark archive, answer key, netlists and answer lines;
+  - `bench/` and all benchmark tooling and reports;
+  - photos, labels and images;
+  - `.env` and credential-like strings;
+  - handoff and status reports, `docs/`, CI and deploy files, build output, `node_modules`;
+  - private preview links.
+- **Release-only changes:**
+  - the bundle's `package.json` says `"license": "UNLICENSED"`;
+  - its `server` script runs `serve.mjs`, which removes `SPECTRAL_VISION_API_KEY` and `ANTHROPIC_API_KEY` from the environment;
+  - the copied `build.mjs` drops the default link to the owner's private preview.
+
+## Needs the owner's approval
+1. **Project license.** There is no LICENSE file, and the bundle says `UNLICENSED`. The rules need an open-source license detectable on the public repo. Note that `core/`, `sim/` and `recognition/` `package.json` already declare `"license": "MIT"`. Claude wrote that earlier, without approval. Confirm MIT for the whole project or choose another, and add a LICENSE file. The bundle doesn't ship those `package.json` files.
+2. **Hosting / app URL.** Nothing is deployed. Options:
+   - GitHub Pages with the built single file (preview solver only);
+   - an approved server deployment (ngspice cross-check; configs in `deploy/`, which isn't in the bundle).
+3. **Public repository.** A separate public repo seeded from this bundle would meet the "public repo with `.kiro` at the root" rule without exposing the frozen benchmark kit. Making the current repo public would expose the kit, its answer key and the internal reports.
+4. **Third-party review.**
+   - [THIRD_PARTY_NOTICES.md](../scripts/release/THIRD_PARTY_NOTICES.md) lists React (MIT), three OFL 1.1 fonts, sharp (Apache-2.0) with libvips (LGPL-3.0-or-later, installed by npm), ngspice (BSD-style, installed separately), and the development tools.
+   - Review the CI license inventory's flagged list.
+   - **Font check:** IBM Plex Mono carries the Reserved Font Name "Plex", and the app embeds *subset* WOFF files. Confirm that subsetting is acceptable under OFL 1.1, or ship the unmodified font files.
+5. **Kiro.** The bundled `.kiro/` drafts aren't evidence of Kiro use. Their frozen-kit guard and MCP server need the private archive, so they're inert in the bundle.
