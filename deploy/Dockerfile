@@ -25,6 +25,8 @@ COPY core ./core
 COPY sim ./sim
 COPY recognition ./recognition
 COPY --from=ui /src/prototype/dist/index.html ./prototype/dist/index.html
+# The page embeds three OFL fonts: their license texts and sources travel with the image.
+COPY prototype/fonts/*-OFL.txt prototype/fonts/SOURCES.md ./licenses/fonts/
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=8787 \

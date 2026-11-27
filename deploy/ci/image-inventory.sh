@@ -59,6 +59,14 @@ const fs=require(\"fs\"),path=require(\"path\");const rows=[];
  const nm=path.join(p,\"node_modules\");if(fs.existsSync(nm))walk(nm);}})(\"node_modules\");
 console.log(rows.length+\" packages: \"+rows.sort().join(\"; \"))"'
 echo
+echo "## Fonts embedded in the served page"
+echo "- License texts in the image: $(run 'ls /app/licenses/fonts 2>/dev/null | paste -sd " " -' || echo none)"
+echo "- IBM Plex Mono WOFF2 embedded in \`/app/prototype/dist/index.html\` matches the pinned upstream SHA-256: $(docker run --rm --entrypoint node "$IMG" -e '
+const h=require("fs").readFileSync("/app/prototype/dist/index.html","utf8"),c=require("crypto");
+const want=["ba204497f16b6d334cee9d1e963a831b73e3a56e1d6300a8489d18df7214b350","ea576f38d05cc44cca48c45314984beb8cc1d2b886f58e1dce99f15dc344eb1d"];
+const got=[...h.matchAll(/data:font\/woff2;base64,([A-Za-z0-9+\/=]+)/g)].map(m=>c.createHash("sha256").update(Buffer.from(m[1],"base64")).digest("hex"));
+console.log(want.every(w=>got.includes(w))?"yes ("+got.length+" woff2 faces)":"NO: "+got.join(","))')"
+echo
 echo "## All Debian packages in the image"
 echo "Each package's verbatim \`/usr/share/doc/<pkg>/copyright\` is copied to \`licenses/debian/<pkg>/copyright\`."
 echo

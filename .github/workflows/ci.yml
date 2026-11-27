@@ -109,6 +109,7 @@ jobs:
           bash deploy/ci/image-inventory.sh spectral:ci dist-notices
           grep -q "^## ngspice" dist-notices/INVENTORY.md && test -s dist-notices/licenses/debian/ngspice/copyright
           test -s dist-notices/licenses/node/LICENSE
+          grep -q "matches the pinned upstream SHA-256: yes" dist-notices/INVENTORY.md
           ls dist-notices/licenses/npm/@img | grep -q sharp-libvips
           echo "license files copied: $(find dist-notices/licenses -type f | wc -l)"
       - name: Save the image inventory (private artifact)
