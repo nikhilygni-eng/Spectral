@@ -2,7 +2,7 @@
 # executed in the authoring sandbox except the commands themselves (locally, with ngspice 26).
 name: ci
 on:
-  push: { branches: ["**"] }
+  push: { branches: ["**", "!claude/live-judge-check"] }
   pull_request:
 permissions: { contents: read }
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
