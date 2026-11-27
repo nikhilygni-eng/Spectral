@@ -15,7 +15,8 @@ CHECK=0; [ "${1:-}" = "--check" ] && CHECK=1
 export PATH="$HOME/.local/bin:$PATH"
 
 TASK='Use the existing .kiro specs and Wheatstone demo to verify that editing a resistor clears the previous grade. Add a regression test if coverage is missing, fix any issue the test exposes, and rerun the relevant browser and ngspice checks.'
-OUT="kiro-session/$(date -u +%Y%m%dT%H%M%SZ)$([ $CHECK = 1 ] && echo -check)"
+OUT="kiro-session/$(date -u +%Y%m%dT%H%M%SZ)"
+if [ "$CHECK" = 1 ]; then OUT+="-check"; fi
 mkdir -p "$OUT"
 
 echo "== 1/6 Prerequisites (Node 22, Bun, ngspice, Chromium, deps, UI build)"
