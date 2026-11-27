@@ -69,7 +69,7 @@ Run one instance. The call count and budget are process-local and reset when the
 - Browser flow against the real server, with a fake vision API: passcode unlock, cookie flags, no spend while locked, and the ngspice cross-check (`prototype/e2e-v5.mts`, 23/23).
 
 ## Verified in GitHub Actions (run 45676442804, commit ec6d957, all 4 jobs green)
-- **`docker build`** of `deploy/Dockerfile`, then a smoke test of the container: `/api/health` reports `ngspice 39` (Debian bookworm), `/api/simulate` agrees, `/` serves the UI, and the container refuses a key without a passcode (exit 2).
+- **`docker build`** of `deploy/Dockerfile`, then a smoke test of the container: `/api/health` reports `ngspice 44.2` (Debian 13 trixie; the frozen kit's validator must pass 42/42 with the image's ngspice), `/api/simulate` agrees, `/` serves the UI, and the container refuses a key without a passcode (exit 2).
 - **Native SPICE on ngspice 42** (Ubuntu 24.04) with `REQUIRE_NGSPICE=1`: sim 18/18, no skips.
 - **`npm audit --audit-level=high`**: 0 vulnerabilities. **gitleaks** (full history): no leaks.
 

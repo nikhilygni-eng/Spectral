@@ -1,5 +1,7 @@
 # Frozen kit v1.1.1 with the ngspice inside the Docker release image (2026-11-27)
 
+> **Superseded the same day; kept as historical evidence.** The release image now uses `node:22-trixie-slim` with ngspice 44.2. CI now *requires* the unchanged validator to pass 42/42 on the actual release image, and the Debian 12 exception below was removed. In [run 45997888488](https://github.com/nikhilygni-eng/Spectral/actions/runs/45997888488) (commit `90cae25`), image `sha256:63743d476decab527e483b6c3e98c971dfda1726d94f8da16a4a5299bce50b9c` passed **42/42** with validator exit 0.
+
 **Result on the release image: 0/42 under the frozen validator.** All 15 circuits fail with
 "ngspice exited with code 1". The cause is diagnosed below as an exit-status behaviour of ngspice 39. All 42
 printed values match the answer key within the validator's own tolerance, but the frozen result is still
@@ -66,7 +68,7 @@ failure mode fails CI.
 `wrdata`, `quit`) around the circuit's analysis lines. That is why `/api/simulate` on this image agreed with
 the preview solver in the smoke and hosted checks.
 
-## Candidate for an engine change (proposal only; release image unchanged)
+## Candidate for an engine change (adopted later on 2026-11-27)
 The same Dockerfile with `--build-arg BASE=node:22-trixie-slim` (Debian 13, Debian package `ngspice 44.2+ds-1`,
 `ngspice-44.2`) was run against the **unmodified** frozen validator, in a non-blocking CI job of the same run
 (image `sha256:3cf86fdd112a7f789cc67eee40ec8c5fafc7a0a6f0d57367c5f992216f2fa857`): **42/42 PASS, exit 0**. On that

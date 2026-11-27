@@ -45,6 +45,22 @@ The CI job **"judge release bundle"** in [ci.yml](../.github/workflows/ci.yml) d
   - its `server` script runs `serve.mjs`, which removes `SPECTRAL_VISION_API_KEY` and `ANTHROPIC_API_KEY` from the environment;
   - the copied `build.mjs` drops the default link to the owner's private preview.
 
+## Checks that ran in CI (2026-11-27, Debian 13 release image)
+[Run 45997888488](https://github.com/nikhilygni-eng/Spectral/actions/runs/45997888488) on `90cae25`: all 8 jobs passed.
+
+**Bundle.** 103 files; the audit VERIFIED it (no frozen kit, answer key, photos, labels, credentials or internal reports); 13/13 planted items caught.
+
+**From a clean unpack:**
+- core 110/110 and sim 19/19;
+- demo **33/33** and first-time judge 31/31;
+- hosted server 13/13 and static 11/11, with vision off.
+
+**Docker release image** (Debian 13, ngspice 44.2):
+- frozen kit validator **42/42** (required);
+- hosted 13/13;
+- hardened compose and the cloud contract passed;
+- no kit content inside.
+
 ## Checks that ran in CI (2026-11-27, fonts and Docker notices)
 [Run 45934308261](https://github.com/nikhilygni-eng/Spectral/actions/runs/45934308261) on `75bf799`: all 8 jobs passed. Bundle: 103 files (362.6 KiB). The audit VERIFIED it: no frozen kit or answer key, photos, labels, credentials or internal reports, and the Plex hashes are pinned. All 13 planted items were caught. From a clean unpack: demo 33/33, first-time judge 31/31, hosted server 13/13 and static host 11/11, with vision off. The rebuilt Docker image passed hosted 13/13; its inventory is in [DOCKER_NOTICES.md](DOCKER_NOTICES.md).
 
