@@ -45,7 +45,18 @@ The CI job **"judge release bundle"** in [ci.yml](../.github/workflows/ci.yml) d
   - its `server` script runs `serve.mjs`, which removes `SPECTRAL_VISION_API_KEY` and `ANTHROPIC_API_KEY` from the environment;
   - the copied `build.mjs` drops the default link to the owner's private preview.
 
-## Checks that ran in CI
+## Checks that ran in CI (2026-11-27)
+[Run 45930854719](https://github.com/nikhilygni-eng/Spectral/actions/runs/45930854719) on `fd38032`: all 8 jobs passed. Bundle: 102 files (298.0 KiB), audit VERIFIED, 11/11 planted items caught. From a clean unpack:
+- core 110/110 and sim 19/19 (ngspice 42);
+- Wheatstone demo **33/33** and first-time judge checks **31/31**;
+- hosted server **13/13** (`npm run server`, dummy vision keys in the shell removed, "✓ Engines agree" on desktop and Pixel 7);
+- static host **11/11** (labelled "Preview mode");
+- `.kiro` hooks executed and the optional kit path checked, as in the run below;
+- license inventory of 23 packages, flagging the same two LGPL entries.
+
+The Docker image also passed the hosted check, 13/13, with Debian's ngspice 39.
+
+## Checks that ran in CI (2026-11-26)
 [Run 45832025561](https://github.com/nikhilygni-eng/Spectral/actions/runs/45832025561) on `eafa088`: all 7 jobs passed. The judge-release job ran these from a clean unpack of the 100-file bundle.
 
 | Check | Result |

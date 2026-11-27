@@ -32,7 +32,9 @@ Claude did not attempt the task itself, so Kiro can still do it. It is left for 
 - `kiro-cli login` has `--use-device-flow`, `--license free|pro` and `--social google|github`;
 - `kiro-cli chat` has `--no-interactive`, `--trust-all-tools` and `--trust-workspace`.
 
-**To pick it up.** Use any interactive terminal you control, with a browser reachable for sign-in. The script needs Node 22, bun and ngspice.
+**To pick it up from a phone (2026-11-27).** Open a GitHub Codespace on `chatgpt-cloud-handoff`. `.devcontainer/` installs every prerequisite on creation but doesn't sign in. Then follow [scripts/kiro/README.md](scripts/kiro/README.md). CI run 45930854719 built that exact devcontainer and ran the session script's `--check` mode, which installed kiro-cli 3.6.2. It confirmed "not signed in", passed core, sim, demo 33/33 and judge 31/31, and never started Kiro. **Still no Kiro session.**
+
+**To pick it up anywhere else.** Use any interactive terminal you control, with a browser reachable for sign-in. The script needs Node 22, bun and ngspice.
 ```
 git switch chatgpt-cloud-handoff && git pull
 bash scripts/kiro/wheatstone-regrade-session.sh
