@@ -11,7 +11,9 @@ interactive terminal where Kiro can do its task, `wheatstone-regrade-session.sh`
 
 1. Open GitHub in your phone's browser (desktop site works best), go to the repo, and switch to the
    `chatgpt-cloud-handoff` branch.
-2. **Code → Codespaces → Create codespace on chatgpt-cloud-handoff.** The 2-core machine is enough.
+2. **Code → Codespaces → ⋯ → New with options**, then choose branch `chatgpt-cloud-handoff` and machine
+   type **2-core**. The direct link is
+   <https://codespaces.new/nikhilygni-eng/Spectral?ref=chatgpt-cloud-handoff&machine=basicLinux32gb>.
    Creation runs `setup-dev.sh`, which installs Node 22, Bun, ngspice 42, Chromium, the npm deps, the UI
    build and the Kiro CLI binary. It does not sign you in. This takes a few minutes.
 3. In the Codespace terminal, run:
@@ -22,7 +24,14 @@ interactive terminal where Kiro can do its task, `wheatstone-regrade-session.sh`
    **in this terminal only**. Open the URL in another browser tab, enter the code, and approve.
 5. Watch Kiro work, and approve its tool use. Type `/quit` when it says it is done. The script then reruns
    the checks itself and saves the evidence in `kiro-session/<time>/`.
-6. Afterwards, run `kiro-cli logout`, then **stop or delete the Codespace** so it stops using your quota.
+6. Hand the results back:
+   ```
+   bash scripts/kiro/hand-back.sh
+   ```
+   This secret-scans the evidence and Kiro's changes, commits both to a new branch `kiro/session-<time>`, and
+   pushes only that branch. Nothing is merged. Claude then reviews the diff, reruns the tests, records the
+   session in `KIRO_LOG.md`, and verifies CI before anything reaches `chatgpt-cloud-handoff`.
+7. Run `kiro-cli logout`, then **stop or delete the Codespace** so it stops using your quota.
 
 ## Cost and privacy
 
