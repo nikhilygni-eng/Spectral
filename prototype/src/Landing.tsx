@@ -108,7 +108,8 @@ export function Landing() {
             <a className="lp-btn lp-primary" href="#/workspace">Launch Spectral</a>
             <a className="lp-btn lp-ghost" href="#/workspace/sample/rc">Try the sample circuit</a>
           </div>
-          <p className="lp-fine">The sample runs in your browser: no sign-in, no paid API calls. Reading your own photos needs the Spectral server and hasn't been tested live yet.</p>
+          <p className="lp-fine lp-judge">Judging? <a href="#/workspace/sample/bridge">Open the Wheatstone bridge sample</a> to confirm a smudged resistor, edit another, and check your answer.</p>
+          <p className="lp-fine">The samples run in your browser: no sign-in, no paid API calls. Reading your own photos needs the Spectral server and hasn't been tested live yet.</p>
         </section>
 
         <figure className="lp-blueprint" aria-labelledby="lp-cap">

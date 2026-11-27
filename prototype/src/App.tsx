@@ -85,6 +85,16 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
   const [comps, setComps] = useState<PlacedComponent[]>(() => clone(SAMPLES[0]));
   const [history, setHistory] = useState<PlacedComponent[][]>([]);
   const [selected, setSelected] = useState<string | null>("R2");
+  // Keyboard users: when the inspector swaps its content (a reading is resolved, the queue moves on,
+  // or it closes), the button they pressed disappears and focus would fall to <body>. Keep them here.
+  const inspectorRef = useRef<HTMLElement>(null);
+  const firstSelect = useRef(true);
+  useEffect(() => {
+    if (firstSelect.current) { firstSelect.current = false; return; }
+    const a = document.activeElement;
+    if (a && a !== document.body && a.isConnected) return;
+    inspectorRef.current?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+  }, [selected]);
   const [probes, setProbes] = useState<Probe[]>(DEFAULT_PROBES.rc.map((n, i) => ({ node: n, color: PROBE_COLORS[i] })));
   const [layer, setLayer] = useState<"sketch" | "schematic" | "both">("both");
   const [taps, setTaps] = useState(0);
@@ -458,6 +468,12 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
       <p className="notice">{source === "live"
         ? <>Prototype. This circuit was read from your photo by the <b>live vision provider</b>. It can be wrong: check every part and wire before trusting a result. Simulation, checks and netlist are computed here.</>
         : <>Prototype. Test providers are <b>mocks</b> that return fixed data; <b>Live</b> needs the Spectral server. Simulation, checks and netlist are computed live.</>}</p>
+      <p className="modeline" data-mode={liveStatus === "checking" ? "checking" : liveStatus === "no-server" ? "static" : liveStatus === "locked" ? "locked" : ngspiceVersion ? "server-ngspice" : "server-browser"}>
+        {liveStatus === "checking" ? <>Looking for the Spectral server…</>
+          : liveStatus === "no-server" ? <><b>Preview mode</b> (no Spectral server): circuits simulate in your browser. No ngspice cross-check and no photo reading here.</>
+          : liveStatus === "locked" ? <><b>Server mode, locked</b>: browser simulation works now; unlock with the passcode to use {ngspiceVersion ?? "ngspice"} and photo reading.</>
+          : <><b>Server mode</b>: browser simulation{ngspiceVersion ? <>, cross-checked by native <b>{ngspiceVersion}</b> before grading</> : <>; ngspice is not installed on this server, so there is no cross-check</>}. Photo reading is {liveStatus === "ready" ? <b>on (live vision calls)</b> : <>off (no vision key)</>}.</>}
+      </p>
 
       <main className="grid">
         <section className="canvas" aria-label="Circuit canvas">
@@ -465,6 +481,12 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
             <div className="titleblock">
               <h1 tabIndex={-1}>{source === "live" ? "Your circuit" : sample.title}</h1>
               <p className="muted">{source === "live" ? "Live reading of your photo" : source === "mock" && photo ? "Mock result: the built-in sample, not your photo" : sample.course} · {comps.length} parts · {flagged.length ? `${flagged.length} to confirm` : "all confirmed"}</p>
+              {source !== "live" && !photo && sample.tryThis && (
+                <details className="trythis" open>
+                  <summary>Try this</summary>
+                  <ol>{sample.tryThis.map((t) => <li key={t}>{t}</li>)}</ol>
+                </details>
+              )}
             </div>
             <div className="seg" role="radiogroup" aria-label="Layer">
               {(["sketch", "both", "schematic"] as const).map((l) => (
@@ -604,13 +626,13 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
             </section>
           )}
 
-          <section className="card inspector" aria-label="Inspector">
+          <section className="card inspector" aria-label="Inspector" ref={inspectorRef}>
             {sel ? <Inspector c={sel} flagged={flagged.includes(sel)} doubt={doubts.find((d) => d.id === sel.id)}
               queue={doubts.map((d) => d.id)} onGo={setSelected} unit={task.question.unit} v={(vAt(sel.nodes[0]) ?? NaN) - (vAt(sel.nodes[1]) ?? NaN)} i={iAt(sel.id)}
               onPatch={(p, tap) => edit(sel.id, p, tap)} onRemove={() => remove(sel.id)} onClose={() => setSelected(null)} />
               : (
                 <div>
-                  <h2>{flagged.length ? `${flagged.length} reading${flagged.length > 1 ? "s" : ""} to confirm` : "Circuit confirmed"}</h2>
+                  <h2 tabIndex={-1}>{flagged.length ? `${flagged.length} reading${flagged.length > 1 ? "s" : ""} to confirm` : "Circuit confirmed"}</h2>
                   {flagged.length ? (
                     <ol className="flaglist">
                       {doubts.map((d) => {
@@ -841,7 +863,7 @@ function Inspector({ c, flagged, doubt, queue, onGo, unit, v, i, onPatch, onRemo
   return (
     <div>
       <div className="insphead">
-        <h2>{c.label} <span className="kind">{KIND_NAME[c.kind]}</span></h2>
+        <h2 tabIndex={-1}>{c.label} <span className="kind">{KIND_NAME[c.kind]}</span></h2>
         <button className="ghostbtn" onClick={onClose} aria-label="Close inspector">Done</button>
       </div>
       <div className="conf-row">

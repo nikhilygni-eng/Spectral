@@ -38,7 +38,7 @@ for (const l of listed) { const [h, n] = [l.slice(0, 64), l.slice(66)]; ok(files
 
 // Required content.
 for (const r of ["README.md", "THIRD_PARTY_NOTICES.md", "package.json", "prototype/src/main.tsx", "prototype/build.mjs", "recognition/server/server.ts",
-  "sim/src/ngspice.ts", "core/src/grade.ts", "prototype/e2e-demo.mts", "prototype/demo-bridge.mts", ".kiro/settings/mcp.json", "tools/spectral-bench-mcp/server.mjs"])
+  "sim/src/ngspice.ts", "core/src/grade.ts", "prototype/e2e-demo.mts", "prototype/e2e-judge.mts", "prototype/e2e-hosted.mts", "prototype/demo-bridge.mts", ".kiro/settings/mcp.json", "tools/spectral-bench-mcp/server.mjs"])
   ok(files.has(r), `missing ${r}`);
 for (const d of [".kiro/steering/", ".kiro/specs/", ".kiro/hooks/"]) ok([...files.keys()].some((n) => n.startsWith(d)), `missing ${d}`);
 for (const w of [...files.keys()].filter((n) => n.endsWith(".woff"))) {

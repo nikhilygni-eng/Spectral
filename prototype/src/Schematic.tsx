@@ -383,19 +383,23 @@ export const Schematic = React.forwardRef<SchematicHandle, Props>(function Schem
         const placed = sample.tags?.[pr.node];
         const [x, y] = placed ? [placed[0][0] * U, placed[0][1] * U] : tagAt(pr.node);
         const [tx0, ty0] = placed ? [placed[1][0] * U, placed[1][1] * U] : [x, y - 34 - (i % 2) * 6];
-        // keep the pill the same distance from its wire point in screen terms
-        const tx = x + (tx0 - x) * k, ty = y + (ty0 - y) * k;
+        // Auto-placed pills keep the same distance from their wire point in screen terms. A sample's
+        // hand-placed tag is an absolute spot chosen to sit in empty space, so it is not scaled (scaling it
+        // at phone width pushed the bridge's a/b pills onto R2's value and R4's symbol).
+        const tx = placed ? tx0 : x + (tx0 - x) * k, ty = placed ? ty0 : y + (ty0 - y) * k;
         const v = p.probeValue(pr.node);
         const text = `${pr.node === "0" ? "gnd" : pr.node}  ${v === null ? "—" : formatSI(v, "V")}${trustMark}`;
-        const w = (text.length * 7.8 + 20) * k, h = 22 * k;
+        // hand-placed pills sit in a fixed gap, so their growth on small screens is capped to fit it
+        const kp = placed ? Math.min(k, 1.45) : k;
+        const w = (text.length * 7.8 + 20) * kp, h = 22 * kp;
         return (
-          <g key={pr.node} className={`ghost${p.trust === "disputed" ? " disputed" : p.trust === "verified" ? " verified" : ""}`} style={{ color: pr.color }}>
+          <g key={pr.node} pointerEvents="none" className={`ghost${p.trust === "disputed" ? " disputed" : p.trust === "verified" ? " verified" : ""}`} style={{ color: pr.color }}>
             <circle cx={x} cy={y} r={6} className="ghostpulse" />
             <line x1={x} y1={y} x2={tx} y2={ty} className="ghoststem" />
             <circle cx={x} cy={y} r={6} className="ghostring" />
             <g className="ghostbody" style={{ transformOrigin: `${x}px ${y}px` }}>
               <rect x={tx - w / 2} y={ty - h / 2} width={w} height={h} rx={h / 2} className="ghostpill" />
-              <text x={tx} y={ty + 4.5 * k} textAnchor="middle" className="ghosttext" style={{ fontSize: 13 * k }}>{text}</text>
+              <text x={tx} y={ty + 4.5 * kp} textAnchor="middle" className="ghosttext" style={{ fontSize: 13 * kp }}>{text}</text>
             </g>
           </g>
         );

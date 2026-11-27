@@ -20,14 +20,20 @@ npm run server                   # http://127.0.0.1:8787 — ngspice on, vision 
 ```
 `npm run server` (`serve.mjs`) removes `SPECTRAL_VISION_API_KEY` and `ANTHROPIC_API_KEY` from its environment, so no paid API can be called even if your shell sets them. Photo upload answers "Live recognition isn't configured". Set `NGSPICE_BIN` if ngspice isn't on your `PATH`.
 
-Open <http://127.0.0.1:8787/#/workspace>, then:
-1. Pick **Wheatstone bridge** from the sample list. It says "6 parts · 1 to confirm".
+Open <http://127.0.0.1:8787/> and follow **Open the Wheatstone bridge sample** under "Judging?". The sample shows its own three "Try this" steps, so you don't need this list:
+1. The **Wheatstone bridge** opens, saying "6 parts · 1 to confirm". It is also in the sample list at the top.
 2. Tap **R4**. It reads "58% sure · read as '1k or 10k (smudged)'", and each choice previews its answer. Choose **10 kΩ**: the bridge balances, and nodes a and b both read **6.67 V**.
 3. Open **Parts list** and change R2 to `1k`. Back on **Node voltages**: a = **5.19 V**, b = **5.38 V**.
 4. Press **Cross-check with ngspice**: "✓ Engines agree".
 5. Type `6.67` and press **Check**: "Doesn't match. The preview simulation gives 5.19 V." Type `5.19`: "Matches the preview simulation (5.19 V) … Cross-checked: ngspice ⟨version⟩ agrees."
 
-Without the server, you can open `prototype/dist/index.html` directly. Steps 1–3 and 5 work with the in-browser solver only, and the page says the grade is not cross-checked.
+Without the server, you can open `prototype/dist/index.html` directly, or put it on any static host. Steps 1–3 and 5 work with the in-browser solver only, and the page says the grade is not cross-checked.
+
+### What each mode offers (the line under the notice at the top of the app says which one you are in)
+| Mode | How | Simulation | Photo reading |
+|---|---|---|---|
+| **Preview mode** | `prototype/dist/index.html` from disk or a static host | In-browser solver only; grades say "not cross-checked" | Off |
+| **Server mode** | `npm run server` (this bundle) or the Docker image | In-browser solver, cross-checked by native ngspice before grading ("✓ Engines agree") | Off: no vision key (`serve.mjs` removes any) |
 
 ## Check it yourself
 ```sh
@@ -36,6 +42,12 @@ REQUIRE_NGSPICE=1 npm run test:sim             # native ngspice vs the preview s
 npx playwright install chromium && REQUIRE_NGSPICE=1 npm run test:demo
 ```
 `test:demo` replays steps 1–5 in a real browser, against the offline file and against this server with ngspice. It compares every displayed voltage with an independent nodal solve.
+
+```sh
+npm run test:judge                                       # first visit with no runbook: keyboard only, phone widths
+npm run server &  MODE=server BASE=http://127.0.0.1:8787/ npm run test:hosted   # a judge on the running server
+```
+`test:judge` starts at the landing page and does the whole flow with the keyboard only, at 390 px and on desktop. It also checks that the node labels don't cover any part at phone widths. `test:hosted` drives a running server (or, with `MODE=static`, a static host) at desktop and phone size. It checks the mode line and engine agreement.
 
 ## Check the Kiro hooks without Kiro
 ```sh

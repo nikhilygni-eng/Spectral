@@ -587,3 +587,16 @@ button.upload:disabled span{cursor:default}
 .pickerissue p{margin:0 0 8px}
 .pickerissue .recactions{display:flex;flex-wrap:wrap;gap:8px}
 .pickerissue .ghostbtn{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);text-decoration:none}
+
+/* first-run walkthrough for a sample (bridge): plain list, collapsible, no extra chrome */
+.trythis{margin-top:8px;max-width:60ch;font-size:14px;line-height:1.45}
+.trythis summary{cursor:pointer;font-weight:600;width:max-content;padding:2px 0}
+.trythis summary:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:4px}
+.trythis ol{margin:4px 0 0;padding-left:1.3em}
+.trythis li{margin:2px 0}
+@media (max-width:600px){.trythis{font-size:13.5px}}
+.lp-fine a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;border-radius:4px;display:inline-flex;align-items:center;min-height:44px;vertical-align:middle}
+.lp-fine a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.trythis{color:var(--ink)}
+.inspector h2:focus{outline:none}.inspector h2:focus-visible{outline:2px solid currentColor;outline-offset:4px;border-radius:4px}
+.modeline{margin:-6px 0 14px;font-size:13px;color:var(--soft)}

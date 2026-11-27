@@ -20,7 +20,7 @@ export const ALLOW = [
   "sim/src", "sim/test", "sim/tsconfig.json",
   "recognition/src", "recognition/server",   // the server runs ngspice; recognition stays off without a key
   "prototype/src", "prototype/fonts", "prototype/build.mjs", "prototype/tsconfig.json",
-  "prototype/e2e-demo.mts", "prototype/demo-bridge.mts",
+  "prototype/e2e-demo.mts", "prototype/e2e-judge.mts", "prototype/e2e-hosted.mts", "prototype/demo-bridge.mts",
   "tools/spectral-bench-mcp/server.mjs",     // referenced by .kiro/settings/mcp.json (no benchmark data)
 ];
 const sha = (b) => createHash("sha256").update(b).digest("hex");
@@ -60,6 +60,8 @@ const pkg = {
     "test:core": "cd core && tsx --test test/*.test.ts",
     "test:sim": "cd sim && tsx --test --test-concurrency=1 test/*.test.ts",
     "test:demo": "cd prototype && tsx e2e-demo.mts",
+    "test:judge": "cd prototype && tsx e2e-judge.mts",
+    "test:hosted": "cd prototype && tsx e2e-hosted.mts",
     "check:secrets": "node scripts/check-secrets.mjs",
     "check:frozen-kit": "node scripts/frozen-kit-check.mjs",
     "check:kiro": "node scripts/check-kiro-config.mjs",

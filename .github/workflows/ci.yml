@@ -113,6 +113,14 @@ jobs:
             -d '{"circuit":{"title":"div","components":[{"id":"V1","kind":"V","nodes":["a","0"],"wave":{"type":"dc","value":5}},{"id":"R1","kind":"R","nodes":["a","b"],"value":1000},{"id":"R2","kind":"R","nodes":["b","0"],"value":1000}]},"analysis":{"type":"op"}}' \
             | tee /tmp/s.json | grep -q '"agrees":true'
           curl -fsS http://127.0.0.1:8787/ | grep -q 'Spectral'
+          if curl -fsS http://127.0.0.1:8787/ | grep -q 'claude.ai/artifact'; then echo "private preview link in the hosted build"; exit 1; fi
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: A judge opens the hosted demo (container, native ngspice, no vision key) and sees engine agreement
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          MODE=server BASE=http://127.0.0.1:8787/ npx tsx prototype/e2e-hosted.mts
       - if: failure()
         run: docker logs spectral-smoke || true
       - name: Refuses public bind with a key but no passcode
@@ -202,6 +210,29 @@ jobs:
       - if: failure()
         run: docker logs app || true; docker logs fakevision || true
 
+  kiro-codespace:
+    name: Codespace devcontainer + Kiro CLI setup check (no sign-in)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build the exact Codespace devcontainer (runs setup-dev.sh as postCreateCommand)
+        run: npx -y @devcontainers/cli@0 up --workspace-folder . --log-level info
+      - name: Session script in --check mode inside it (never signs in, never starts Kiro)
+        run: |
+          set -o pipefail
+          npx -y @devcontainers/cli@0 exec --workspace-folder . bash scripts/kiro/wheatstone-regrade-session.sh --check | tee check.txt
+          grep -qE "^kiro-cli [0-9]+\.[0-9]+" check.txt
+          grep -q "not signed in (expected for a check)" check.txt
+          grep -q "^core: PASS" check.txt && grep -q "^sim: PASS" check.txt && grep -q "^demo: PASS" check.txt && grep -q "^judge: PASS" check.txt
+          grep -q "Demo rehearsal: 33/33 passed" kiro-session/*-check/check-demo.log
+          grep -q "Kiro did not run" check.txt
+      - name: Nothing sign-in shaped in this job's output
+        run: if grep -qiE "device code|user code|one-time code:|verification_uri" check.txt; then echo "sign-in text in log"; exit 1; fi
+
   release-bundle:
     name: judge release bundle (clean install, native ngspice, no vision key)
     runs-on: ubuntu-24.04
@@ -227,6 +258,7 @@ jobs:
           npm run test:core
           npm run test:sim
           npm run test:demo
+          npm run test:judge
       - name: Shipped .kiro hooks and MCP, executed (Node/npm, not Kiro; reruns the Wheatstone demo)
         working-directory: ${{ runner.temp }}/clean/Spectral_Judge_Release
         env: { NGSPICE_BIN: /usr/bin/ngspice, REQUIRE_NGSPICE: "1" }
@@ -252,7 +284,7 @@ jobs:
           if SPECTRAL_FROZEN_KIT="$RUNNER_TEMP/modified.zip" npm run --silent check:frozen-kit; then echo "modified kit accepted"; exit 1; fi
           rm -rf bench "$RUNNER_TEMP/modified.zip"
           test ! -e "$GITHUB_WORKSPACE/dist-release/Spectral_Judge_Release/bench"
-      - name: Server smoke from the bundle (vision keys in the shell must not switch recognition on)
+      - name: Server smoke + hosted judge check from the bundle (vision keys in the shell must not switch recognition on)
         working-directory: ${{ runner.temp }}/clean/Spectral_Judge_Release
         env: { ANTHROPIC_API_KEY: dummy-not-a-key, SPECTRAL_VISION_API_KEY: dummy-not-a-key, PORT: "8799", NGSPICE_BIN: /usr/bin/ngspice }
         run: |
@@ -267,6 +299,12 @@ jobs:
             -d '{"circuit":{"title":"div","components":[{"id":"V1","kind":"V","nodes":["a","0"],"wave":{"type":"dc","value":5}},{"id":"R1","kind":"R","nodes":["a","b"],"value":1000},{"id":"R2","kind":"R","nodes":["b","0"],"value":1000}]},"analysis":{"type":"op"}}' \
             | tee /dev/stderr | grep -q '"agrees":true'
           curl -fsS http://127.0.0.1:8799/ | grep -q 'Spectral'
+          echo "--- a judge in a browser: server mode, engine agreement, phone and desktop"
+          MODE=server BASE=http://127.0.0.1:8799/ npm run test:hosted
+          echo "--- the static build on a plain static host (no /api): preview mode, labelled as such"
+          (cd prototype/dist && python3 -m http.server 8800 --bind 127.0.0.1 > /dev/null 2>&1 &)
+          for i in $(seq 1 20); do curl -fsS -o /dev/null http://127.0.0.1:8800/ && break; sleep 0.5; done
+          MODE=static BASE=http://127.0.0.1:8800/ npm run test:hosted
           if grep -q dummy-not-a-key server.log; then echo "key text reached the log"; exit 1; fi
       - name: License inventory of the clean install
         working-directory: ${{ runner.temp }}/clean/Spectral_Judge_Release

@@ -1,0 +1,19 @@
+{
+  // Spectral + Kiro CLI workspace (authored by Claude). Ubuntu 24.04 gives the same ngspice (42) as CI.
+  // Prerequisites install on creation; Kiro sign-in happens later in your own terminal, never here.
+  "name": "Spectral (Kiro session)",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" }
+  },
+  // the smallest Codespace (2 cores) is enough; it uses the account's free monthly quota
+  "hostRequirements": { "cpus": 2, "memory": "4gb" },
+  "postCreateCommand": "bash scripts/kiro/setup-dev.sh",
+  "remoteEnv": {
+    "NGSPICE_BIN": "/usr/bin/ngspice",
+    "PATH": "${containerEnv:PATH}:/home/vscode/.local/bin"
+  },
+  "customizations": {
+    "codespaces": { "openFiles": ["scripts/kiro/README.md"] }
+  }
+}

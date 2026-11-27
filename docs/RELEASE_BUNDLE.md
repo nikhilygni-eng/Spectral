@@ -71,7 +71,8 @@ These checks run the configured commands with Node and npm. **They are not a Kir
    - an approved server deployment (ngspice cross-check; configs in `deploy/`, which isn't in the bundle).
 3. **Public repository.** A separate public repo seeded from this bundle would meet the "public repo with `.kiro` at the root" rule without exposing the frozen benchmark kit. Making the current repo public would expose the kit, its answer key and the internal reports.
 4. **Third-party review.**
-   - [THIRD_PARTY_NOTICES.md](../scripts/release/THIRD_PARTY_NOTICES.md) lists React (MIT), three OFL 1.1 fonts, sharp (Apache-2.0) with libvips (LGPL-3.0-or-later, installed by npm), ngspice (BSD-style, installed separately), and the development tools.
+   - [THIRD_PARTY_NOTICES.md](../scripts/release/overlay/THIRD_PARTY_NOTICES.md) lists React (MIT), three OFL 1.1 fonts, sharp (Apache-2.0) with libvips (LGPL-3.0-or-later, installed by npm), ngspice (BSD-style, installed separately), and the development tools.
    - Review the CI license inventory's flagged list.
    - **Font check:** IBM Plex Mono carries the Reserved Font Name "Plex", and the app embeds *subset* WOFF files. Confirm that subsetting is acceptable under OFL 1.1, or ship the unmodified font files.
+   - **If the Docker image is hosted publicly:** the image redistributes Node.js, Debian's ngspice, the LGPL-3.0-or-later libvips binaries and Debian base packages. Their notices must go with it. The source bundle itself redistributes none of these.
 5. **Kiro.** The bundled `.kiro/` drafts aren't evidence of Kiro use; no Kiro session has run. Their hooks now run only shipped commands, and the kit-dependent guard and MCP server are optional and off by default.

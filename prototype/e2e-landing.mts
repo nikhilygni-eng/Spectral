@@ -81,7 +81,8 @@ const onWorkspace = async (p: Page) => (await p.locator(".app h1").count()) === 
   const order: string[] = [];
   for (let i = 0; i < 10; i++) { await p.keyboard.press("Tab"); order.push(await activeText(p)); }
   const iLaunch = order.findIndex((x) => x === "A:Launch Spectral"), iSample = order.findIndex((x) => x === "A:Try the sample circuit"), iStep = order.findIndex((x) => /^BUTTON:1?Sketch/.test(x));
-  check("Tab order: brand → nav → Launch Spectral → Try sample → hero steps", order[0] === "A:Spectral" && iLaunch > 0 && iSample === iLaunch + 1 && iStep === iSample + 1, order.join(" | "));
+  const iJudge = order.findIndex((x) => x === "A:Open the Wheatstone bridge sample");
+  check("Tab order: brand → nav → Launch Spectral → Try sample → judge's bridge link → hero steps", order[0] === "A:Spectral" && iLaunch > 0 && iSample === iLaunch + 1 && iJudge === iSample + 1 && iStep === iJudge + 1, order.join(" | "));
   check("no tab stop lands inside the hero drawing", !(await p.evaluate(() => !!document.activeElement?.closest(".lp-canvas"))));
   // V7: measure the ring on the keyboard-focused control itself (a 10th Tab now leaves the page: Replay added a stop)
   for (let i = 0; i < 20 && (await activeText(p)) !== "A:Launch Spectral"; i++) await p.keyboard.press("Shift+Tab");

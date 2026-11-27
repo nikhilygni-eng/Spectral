@@ -48,3 +48,6 @@ prototype/demo-video/
 
 # --- judge release bundle: built locally/CI, never committed ---
 dist-release/
+
+# Kiro setup checks (no session); real session evidence is reviewed, then committed
+kiro-session/*-check/

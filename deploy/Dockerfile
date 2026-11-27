@@ -9,7 +9,8 @@ RUN npm init -y >/dev/null && npm install --no-audit --no-fund react@19 react-do
 COPY core ./core
 COPY recognition/src ./recognition/src
 COPY prototype ./prototype
-RUN cd prototype && bun build.mjs
+# No private claude.ai preview link in a hosted build (same as the judge bundle).
+RUN cd prototype && SPECTRAL_STANDALONE_URL= bun build.mjs
 
 # ---- runtime ----
 FROM node:22-bookworm-slim
