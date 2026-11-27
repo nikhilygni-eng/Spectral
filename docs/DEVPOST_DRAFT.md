@@ -2,7 +2,7 @@
 
 **DRAFT.** The submission is in preparation on `chatgpt-cloud-handoff`. The [demo is public on YouTube](https://www.youtube.com/watch?v=l5lT3MkGdDk). The development repository and CI artifacts are private.
 
-**Rules used (read on 2026-11-26):**
+**Rules used (read on 2026-11-26; re-checked 2026-11-27):**
 - the official rules: <https://kiroween.devpost.com/rules>;
 - the hackathon page's Requirements and Prizes: <https://kiroween.devpost.com/>;
 - GitHub's documentation on who can download Actions artifacts: <https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts>.
@@ -19,8 +19,8 @@
 | Build a working app **that uses Kiro** (IDE, CLI, Web or Crew) | **BLOCKER.** No Kiro session has run. The `.kiro/` files are Claude-authored drafts ([Kiro evidence](KIRO_EVIDENCE.md), [Kiro log](../KIRO_LOG.md)). | Complete substantive project work in an authenticated Kiro session and record the evidence. |
 | `/.kiro` directory at the repo root, not git-ignored | **Present and tracked** (8 steering files, 7 specs, 6 hooks, MCP config) | It must show real Kiro usage; see the row above. |
 | **Public** GitHub repo with all source, assets and instructions | **Pending.** The handoff branch and judge bundle are private. | **Owner decision:** approve a separate public release from the clean-tested judge bundle. |
-| **Open-source license**, detectable in the repo's About section | **Not met: no LICENSE file** | **Owner decision:** choose a license (for example MIT or Apache-2.0) and add a `LICENSE` file. The bundled fonts already carry their OFL texts in `prototype/fonts/`. |
-| **Working app URL**, free and unrestricted for judges until judging ends (29 Jan 2027). Credentials go in the private form field | **Not met.** Nothing is deployed. The earlier Claude artifact preview is shared with its owner only. | **Owner decision.** Options: (a) host the single-file app (`npm run build:ui` → `prototype/dist/index.html`) on GitHub Pages once the repo is public, giving the offline preview solver with no ngspice cross-check; (b) approve a server deployment (Render or Cloud Run configs exist; [DEPLOYMENT.md](DEPLOYMENT.md)) to get the ngspice cross-check. It needs no vision API key. A free tier may sleep. |
+| **Open-source license**, detectable in the repo's About section | **Prepared, not in effect.** The MIT text is in [license/MIT-LICENSE.proposed.txt](license/MIT-LICENSE.proposed.txt), with approval steps in [license/README.md](license/README.md). | **Owner:** confirm the copyright name, then add it as `LICENSE` in the public repo. The fonts keep their OFL texts. |
+| **Working app URL**, free and unrestricted for judges until judging ends (29 Jan 2027). Credentials go in the private form field | **Not met. Nothing is deployed.** A credential-free judge blueprint is ready: [`deploy/render-judge.yaml`](../deploy/render-judge.yaml). It runs the Debian 13 release image on Render's **free** web service, with ngspice 44.2, no key and no passcode; that configuration passes the hosted judge check 13/13 in CI. Render is connected to the owner's workspace; nothing has been created. | **Owner:** approve creating it (Render → New → Blueprint → `deploy/render-judge.yaml`). The free tier sleeps after 15 min idle and wakes in about a minute; say so in the testing instructions. |
 | Demo video **under 3 minutes**, **public on YouTube**, showing the project **on its target device**, with no unlicensed third-party material | **Public on YouTube.** The [102-second desktop browser demo](https://www.youtube.com/watch?v=l5lT3MkGdDk) is listed on Vexo is Live. | Confirm which devices the entry claims to support. Physical-phone footage and actual Kiro usage are pending. |
 | Text description of features and functionality | **Drafted** (§3) | Owner review. |
 | **Kiro write-up**: how Kiro was used (IDE/CLI/Web/Crew, agents, hooks, specs, steering, MCP, property-based testing, powers) | **Cannot be written truthfully yet** | Write it only from logged Kiro sessions. The §3 template marks the slots. |
@@ -64,12 +64,13 @@ Spectral turns a hand-drawn circuit into one you can simulate and check, and ref
   - a core circuit model, validator, SPICE netlist emitter, preview MNA solver and answer grader;
   - a **Node** server with passcode sessions, rate and spend limits, and native **ngspice**;
   - a **React** single-file UI.
-- **Testing** (CI [run 45822226132](https://github.com/nikhilygni-eng/Spectral/actions/runs/45822226132), all 6 jobs green):
-  - unit and integration suites: core 110, recognition 146, MCP server 5, native SPICE 19, frozen-kit integration 17;
-  - browser suites of 25, 36, 25, 23, 31, 57, 51 and 43 checks, plus a 33-check judge-demo rehearsal;
+- **Testing** (CI [run 46009938928](https://github.com/nikhilygni-eng/Spectral/actions/runs/46009938928) on the release candidate, all 8 jobs green):
+  - 297 unit, integration and property tests: core 110, recognition 146, MCP server 5, native SPICE 19, frozen-kit integration 17;
+  - 355 browser checks on desktop and an *emulated* Pixel 7, including the 33-check judge-demo rehearsal and 31 first-time-judge checks (keyboard only, phone widths);
+  - hardened container, cloud-hosting contract and clean judge-bundle jobs;
   - 0 blocking accessibility findings.
   - One property test simulates 150 random resistor networks in both engines: worst relative difference 2.73e-9 on ngspice 42.
-- **Frozen benchmark:** for the 15-circuit v1.1.1 kit, all **42/42** reference values match. That holds for the kit's own ngspice validator, the app's native ngspice runner and the app's preview solver ([reports](../bench/results/README.md)).
+- **Frozen benchmark:** for the 15-circuit v1.1.1 kit, all **42/42** reference values match. That holds for the kit's own ngspice validator, the app's native ngspice runner, the app's preview solver, and the ngspice 44.2 **inside the Docker release image**, where it is required in CI ([reports](../bench/results/README.md)).
 - **Who built it:**
   - Most code and docs were written with **Claude** (Anthropic) in cloud sessions.
   - Frozen-benchmark tooling was committed from the owner's account; the README credits Codex.
@@ -101,14 +102,14 @@ Spectral turns a hand-drawn circuit into one you can simulate and check, and ref
 TypeScript · React · Node.js · ngspice · eecircuit-engine (WebAssembly ngspice, phone check) · sharp · Playwright · Docker · GitHub Actions · Model Context Protocol · Claude (Anthropic) · ⟨Kiro, once used⟩
 
 ### Judge demo steps (for judges trying the app)
-1. Open the app URL ⟨pending: owner decision in §1⟩ and choose **Open Spectral**.
-2. Pick **Wheatstone bridge** from the sample list. It says "6 parts · 1 to confirm".
+1. Open the app URL ⟨pending: owner decision in §1⟩. On the free host the first visit can take about a minute to wake up.
+2. Under "Judging?", choose **Open the Wheatstone bridge sample**. It says "6 parts · 1 to confirm" and shows three **Try this** steps. The line under the notice says which mode you're in.
 3. Tap **R4** ("58% sure · read as '1k or 10k (smudged)'") and choose **10 kΩ**. Nodes a and b both read **6.67 V**.
 4. Open **Parts list** and change R2 to `1k`. Back on **Node voltages**, a = **5.19 V** and b = **5.38 V**.
 5. Type `6.67` and press **Check**: "Doesn't match. The preview simulation gives 5.19 V." Type `5.19`: "Matches the preview simulation (5.19 V)".
 6. *Server deployment only:* **Cross-check with ngspice**. It shows "✓ Engines agree", and the grade reads "Cross-checked: ngspice ⟨version⟩ agrees".
 
-Script and rehearsal: [JUDGE_DEMO.md](JUDGE_DEMO.md); automated by [`prototype/e2e-demo.mts`](../prototype/e2e-demo.mts).
+Script and rehearsal: [JUDGE_DEMO.md](JUDGE_DEMO.md); automated by [`prototype/e2e-demo.mts`](../prototype/e2e-demo.mts) and, from a judge's first visit, [`prototype/e2e-judge.mts`](../prototype/e2e-judge.mts). Re-recording workflow: [DEMO_RECORDING_WORKFLOW.md](DEMO_RECORDING_WORKFLOW.md).
 
 ### Demo video
 
@@ -138,8 +139,10 @@ The YouTube video is public. The GitHub repository and its artifacts are private
 | Public demo video (102 seconds) | [Spectral \| Kiroween 2026 Demo](https://www.youtube.com/watch?v=l5lT3MkGdDk) | Public on Vexo is Live | Use this link in the submission form |
 | Source recording and verification report | [Private CI artifact](https://github.com/nikhilygni-eng/Spectral/actions/runs/45821219890/artifacts/15117952799) | Repo members, signed in. Expires 2026-12-26 | Retain as private verification evidence |
 | Simulation reports (42/42) | [bench/results/README.md](../bench/results/README.md), [validator report](../bench/results/native-reference-2026-11-26.md), [app engines](../bench/results/kit-intake-2026-11-26.md) | Repo members | Public repo (owner decision). Note that they print the reference values |
-| Latest passing CI | [Run 45832985710](https://github.com/nikhilygni-eng/Spectral/actions/runs/45832985710) (`528ebf0`, 7/7 jobs) | Repo members | Share separately approved evidence |
-| Clean-tested judge source bundle | [Spectral_Judge_Release](https://github.com/nikhilygni-eng/Spectral/actions/runs/45832985710/artifacts/15122894052) | Repo members, signed in. Expires 2026-12-26 | Use as the candidate for a separately approved public release |
+| Latest passing CI | [Run 46009938928](https://github.com/nikhilygni-eng/Spectral/actions/runs/46009938928) (`4f4aa5d`, 8/8 jobs) | Repo members | Share separately approved evidence |
+| Clean-tested judge source bundle | [Spectral_Judge_Release](https://github.com/nikhilygni-eng/Spectral/actions/runs/45998979147/artifacts/15197417243) | Repo members, signed in. Expires 2026-12-27 | Use as the candidate for a separately approved public release |
+| Screenshots (desktop and Pixel 7 emulation) | [docs/screenshots](screenshots/README.md) | Repo members | Use in the Devpost image gallery |
+| Readiness verdict | [SUBMISSION_READINESS.md](../SUBMISSION_READINESS.md) | Repo members | — |
 | Mobile intake ZIP (for collecting photos; not judge-facing) | [Spectral_Mobile_Intake artifact](https://github.com/nikhilygni-eng/Spectral/actions/runs/45822226132/artifacts/15116694974) | Repo members, signed in. Expires 2026-12-26 | Keep private. It's for the owner and drafters |
 | Judge demo script, Kiro evidence, status | [JUDGE_DEMO.md](JUDGE_DEMO.md), [KIRO_EVIDENCE.md](KIRO_EVIDENCE.md), [KIROWEEN_STATUS.md](../KIROWEEN_STATUS.md) | Repo members | Public repo |
 | App URL | *none yet* | — | Owner decision (§1) |

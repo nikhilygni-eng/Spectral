@@ -1,6 +1,6 @@
 # Spectral: submission readiness (Kiroween 2026)
 
-**Assessed 2026-11-27 22:30–23:30 IST** against release candidate `chatgpt-cloud-handoff` @ `4f4aa5d`, plus this
+**Assessed 2026-11-27 22:30–23:30 IST; updated 23:45 IST (license text, judge hosting blueprint, final Devpost text, recording workflow)** against release candidate `chatgpt-cloud-handoff` @ `4f4aa5d`, plus this
 document's own commit (docs and screenshots only). The deadline is **4 December 2026, 2:00 pm PT (5 December,
 03:30 IST)**, with no extensions.
 
@@ -12,8 +12,8 @@ these are done. Each one is a stated rule ([official rules](https://kiroween.dev
 | # | Release blocker | Rule it fails | Who can clear it | Est. effort |
 |---|---|---|---|---|
 | B1 | **No real Kiro session has been run.** All `.kiro` content is Claude-authored drafts. | "A working application built with Kiro"; "insufficient use of Kiro will result in disqualification"; plus the Kiro write-up | Owner, in a Codespace from a phone or on the laptop ([scripts/kiro/README.md](scripts/kiro/README.md)) | 30–60 min, plus review |
-| B2 | **The repository is private, and no open-source license file exists** | The repo must be public, with a detectable OSS license file | Owner: choose a license, then publish (a new public repo from the judge bundle is recommended) | 15 min, plus the decision |
-| B3 | **No functional URL.** Nothing is deployed. | "A URL to your working application", free to test until 29 January 2027 | Owner: approve a host and connect it (Render, Netlify or Vercel are available as connectors; none is connected) | 30 min once connected |
+| B2 | **The repository is private, and no open-source license file exists** | The repo must be public, with a detectable OSS license file | Owner: approve the **prepared MIT text** ([docs/license](docs/license/README.md); confirm the copyright name), then publish (a new public repo from the judge bundle is recommended) | 15 min, plus the decision |
+| B3 | **No functional URL.** Nothing is deployed. | "A URL to your working application", free to test until 29 January 2027 | Owner: approve creating the **free** Render service from [`deploy/render-judge.yaml`](deploy/render-judge.yaml). Render is now connected ("Nikhil's workspace"); nothing has been created | 15 min, plus the first build on Render (Render's own build minutes, not GitHub Actions) |
 | B4 | **Devpost form not submitted** | Submission | Owner | 20 min |
 
 Not a rule requirement, but **disclose it**: real-photo recognition has never been run live (section 3).
@@ -78,8 +78,13 @@ device has been tested.**
 built-in sample or a labelled mock, never a real photo reading.
 
 ## 4. Deployment status
-**Not deployed. There is no URL.** The connector directory offers Vercel, Netlify and Render, but none is
-connected, and hosting is held for owner approval.
+**Not deployed. There is no URL.** Render and Netlify are now connected, but nothing has been created; hosting
+waits for owner approval. **Recommendation: Render's free web service with [`deploy/render-judge.yaml`](deploy/render-judge.yaml)**
+(Docker, no key, no passcode, autodeploy off). Free web services spin down after 15 minutes idle (about a minute to
+wake) and get 750 instance hours per workspace per month. They can be suspended only on hour, bandwidth or
+traffic-threshold overruns, which a judge demo is unlikely to hit. No card is needed. Locally, that exact
+environment starts with no errors or warnings, serves the UI and refuses recognition (503). CI ran the same
+configuration on the release image (hosted 13/13). Netlify can host only the static preview mode (no ngspice).
 
 Two configurations are ready and tested in CI:
 - **Server mode (recommended for judges).** `deploy/Dockerfile` builds the Debian 13 image with ngspice 44.2.
@@ -104,7 +109,7 @@ Nothing in the repo claims Kiro generated anything. The Devpost "How we used Kir
 unwritten until a real session exists.
 
 ## 6. Remaining laptop- or phone-dependent tasks
-1. **Run the Kiro session** (blocker B1): open the 2-core Codespace, run `bash scripts/kiro/wheatstone-regrade-session.sh`, sign in, let Kiro work, then `bash scripts/kiro/hand-back.sh --dry-run` followed by `bash scripts/kiro/hand-back.sh`. Claude reviews the branch, records it in `KIRO_LOG.md`, verifies CI and fast-forwards.
+1. **Run the Kiro session** (blocker B1). Codespaces usage comes from a separate quota from GitHub Actions minutes: open the 2-core Codespace, run `bash scripts/kiro/wheatstone-regrade-session.sh`, sign in, let Kiro work, then `bash scripts/kiro/hand-back.sh --dry-run` followed by `bash scripts/kiro/hand-back.sh`. Claude reviews the branch, records it in `KIRO_LOG.md`, verifies CI and fast-forwards.
 2. **Optional, but it strengthens Kiro usage:** in Kiro on the laptop, open the specs and steering, let hooks fire on a save, and use the MCP server. Record each in `KIRO_LOG.md`.
 3. **Physical-phone check:** open the deployed URL on a real Android phone and note the results. Only once there is a URL.
 4. **Real photos** (optional, for a recognition claim): 30 photos and 54 labels with the offline labeller, then approve live calls.
