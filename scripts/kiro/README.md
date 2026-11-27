@@ -24,12 +24,18 @@ interactive terminal where Kiro can do its task, `wheatstone-regrade-session.sh`
    **in this terminal only**. Open the URL in another browser tab, enter the code, and approve.
 5. Watch Kiro work, and approve its tool use. Type `/quit` when it says it is done. The script then reruns
    the checks itself and saves the evidence in `kiro-session/<time>/`.
-6. Hand the results back:
+6. Hand the results back. First look at exactly what would go:
+   ```
+   bash scripts/kiro/hand-back.sh --dry-run
+   ```
+   This lists the files and shows what was left out. It scans the exact commit content, plus anything already
+   staged, and pushes nothing. Then:
    ```
    bash scripts/kiro/hand-back.sh
    ```
-   This secret-scans the evidence and Kiro's changes, commits both to a new branch `kiro/session-<time>`, and
-   pushes only that branch. Nothing is merged. Claude then reviews the diff, reruns the tests, records the
+   Type `push` to confirm. Only the files the session recorded as Kiro's changes, plus that session's evidence
+   folder, are committed, to a new branch `kiro/session-<time>`. Your branch, index and files are not changed.
+   A scan match stops everything and shows only the file and line, never the matching text. Nothing is merged. Claude then reviews the diff, reruns the tests, records the
    session in `KIRO_LOG.md`, and verifies CI before anything reaches `chatgpt-cloud-handoff`.
 7. Run `kiro-cli logout`, then **stop or delete the Codespace** so it stops using your quota.
 

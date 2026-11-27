@@ -281,6 +281,10 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - name: hand-back.sh regression tests (staged-secret bypass, exact selection, dry run, no push without confirmation)
+        run: |
+          git config --global user.email ci@example.invalid && git config --global user.name ci
+          bash scripts/kiro/hand-back.test.sh
       - name: Build the exact Codespace devcontainer (runs setup-dev.sh as postCreateCommand)
         run: npx -y @devcontainers/cli@0 up --workspace-folder . --log-level info
       - name: Session script in --check mode inside it (never signs in, never starts Kiro)

@@ -53,7 +53,8 @@ else
 fi
 
 echo "== 5/6 Independent rerun of the checks (by this script, not Kiro)"
-git diff --stat > "$OUT/diff-stat.txt"; git diff > "$OUT/diff.patch"
+# against HEAD, so changes Kiro staged are recorded too; changed-files.txt is what hand-back.sh may commit
+git diff HEAD --stat > "$OUT/diff-stat.txt"; git diff HEAD > "$OUT/diff.patch"; git diff HEAD --name-only > "$OUT/changed-files.txt"
 git ls-files --others --exclude-standard | grep -v '^kiro-session/' > "$OUT/new-files.txt" || true
 fails=0
 run() { if bash -c "$2" > "$OUT/check-$1.log" 2>&1; then r=PASS; else r=FAIL; fails=$((fails+1)); fi; echo "$1: $r  $(grep -E 'passed|^# (tests|pass|fail) ' "$OUT/check-$1.log" | tr '\n' ' ' | cut -c1-120)" | tee -a "$OUT/checks.txt"; }
