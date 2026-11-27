@@ -41,10 +41,17 @@ for (const r of ["README.md", "THIRD_PARTY_NOTICES.md", "package.json", "prototy
   "sim/src/ngspice.ts", "core/src/grade.ts", "prototype/e2e-demo.mts", "prototype/e2e-judge.mts", "prototype/e2e-hosted.mts", "prototype/demo-bridge.mts", ".kiro/settings/mcp.json", "tools/spectral-bench-mcp/server.mjs"])
   ok(files.has(r), `missing ${r}`);
 for (const d of [".kiro/steering/", ".kiro/specs/", ".kiro/hooks/"]) ok([...files.keys()].some((n) => n.startsWith(d)), `missing ${d}`);
-for (const w of [...files.keys()].filter((n) => n.endsWith(".woff"))) {
+for (const w of [...files.keys()].filter((n) => /\.woff2?$/.test(n))) {
   const family = w.split("/").pop().split("-")[0];
   ok(files.has(`prototype/fonts/${family}-OFL.txt`), `font ${w} has no OFL text`);
 }
+// IBM Plex Mono declares the Reserved Font Name "Plex": only IBM's unmodified upstream files may ship (fonts/SOURCES.md)
+const PLEX = { "prototype/fonts/IBMPlexMono-Regular.woff2": "ba204497f16b6d334cee9d1e963a831b73e3a56e1d6300a8489d18df7214b350",
+  "prototype/fonts/IBMPlexMono-Bold.woff2": "ea576f38d05cc44cca48c45314984beb8cc1d2b886f58e1dce99f15dc344eb1d",
+  "prototype/fonts/IBMPlexMono-OFL.txt": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da" };
+for (const [f, h] of Object.entries(PLEX)) ok(files.has(f) && createHash("sha256").update(files.get(f)).digest("hex") === h, `${f} is not IBM's unmodified upstream file`);
+ok(![...files.keys()].some((n) => /IBMPlexMono-.*\.woff$/.test(n)), "an old IBM Plex Mono subset (.woff) is still in the bundle");
+ok(files.has("prototype/fonts/SOURCES.md"), "missing prototype/fonts/SOURCES.md");
 const pkg = JSON.parse(files.get("package.json"));
 ok(pkg.license === "UNLICENSED", `package.json license is ${pkg.license}; the owner has not chosen one`);
 const serve = files.get("serve.mjs")?.toString() ?? "";
@@ -71,7 +78,7 @@ const FORBIDDEN = [/^bench\//, /^bench-integration\//, /ground_truth/i, /answer_
 for (const n of files.keys()) for (const f of FORBIDDEN) ok(!f.test(n), `excluded path present: ${n} (${f})`);
 
 // Excluded content (text files).
-const text = [...files].filter(([n]) => !n.endsWith(".woff")).map(([n, b]) => [n, b.toString("utf8")]);
+const text = [...files].filter(([n]) => !/\.woff2?$/.test(n)).map(([n, b]) => [n, b.toString("utf8")]);
 const KIT = join(repo, "bench/incoming/Spectral_benchmark_kit_v1.1.1.zip");
 let kitLines = [];
 if (existsSync(KIT)) {

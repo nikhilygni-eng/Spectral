@@ -84,6 +84,7 @@ These checks run the configured commands with Node and npm. **They are not a Kir
 4. **Third-party review.**
    - [THIRD_PARTY_NOTICES.md](../scripts/release/overlay/THIRD_PARTY_NOTICES.md) lists React (MIT), three OFL 1.1 fonts, sharp (Apache-2.0) with libvips (LGPL-3.0-or-later, installed by npm), ngspice (BSD-style, installed separately), and the development tools.
    - Review the CI license inventory's flagged list.
-   - **Font check:** IBM Plex Mono carries the Reserved Font Name "Plex", and the app embeds *subset* WOFF files. Confirm that subsetting is acceptable under OFL 1.1, or ship the unmodified font files.
+   - **Font check: resolved 2026-11-27.** IBM Plex Mono carries the Reserved Font Name "Plex". The app now embeds IBM's **unmodified** upstream WOFF2 files and verbatim license (`@ibm/plex-mono` 2.5.0). The audit pins their SHA-256, and a modified copy fails it. Source and hashes are in [prototype/fonts/SOURCES.md](../prototype/fonts/SOURCES.md). The build grew by 85,776 bytes (+18.3%; +64,512 gzipped). Instrument Sans and Nothing You Could Do stay subsets, because their notices declare no Reserved Font Name.
+   - **Docker image notices:** see [docs/DOCKER_NOTICES.md](DOCKER_NOTICES.md). It is generated from the built image.
    - **If the Docker image is hosted publicly:** the image redistributes Node.js, Debian's ngspice, the LGPL-3.0-or-later libvips binaries and Debian base packages. Their notices must go with it. The source bundle itself redistributes none of these.
 5. **Kiro.** The bundled `.kiro/` drafts aren't evidence of Kiro use; no Kiro session has run. Their hooks now run only shipped commands, and the kit-dependent guard and MCP server are optional and off by default.

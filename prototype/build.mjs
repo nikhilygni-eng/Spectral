@@ -9,11 +9,16 @@ const STANDALONE_DEFAULT = "https://claude.ai/artifact/A8GrtxBrb4x68TQTQdX46D";
 const out = await Bun.build({ entrypoints: ["./src/main.tsx"], minify: true, target: "browser", define: { "process.env.NODE_ENV": '"production"', __STANDALONE_URL__: JSON.stringify(process.env.SPECTRAL_STANDALONE_URL ?? STANDALONE_DEFAULT) } });
 if (!out.success) { console.error(out.logs); process.exit(1); }
 const js = await out.outputs[0].text();
-// V7: fonts are self-hosted (OFL, subset to the characters Spectral uses) and embedded, so the page
-// renders the same offline, inside sandboxed viewers and under a strict CSP. Licences: fonts/*-OFL.txt
-const FONTS = [["Instrument Sans", 400, "InstrumentSans-Regular"], ["Instrument Sans", 700, "InstrumentSans-Bold"],
-  ["IBM Plex Mono", 400, "IBMPlexMono-Regular"], ["IBM Plex Mono", 700, "IBMPlexMono-Bold"], ["Nothing You Could Do", 400, "NothingYouCouldDo-Regular"]];
-const faces = FONTS.map(([fam, w, f]) => `@font-face{font-family:"${fam}";font-style:normal;font-weight:${w === 400 ? "400 500" : "600 800"};font-display:swap;src:url(data:font/woff;base64,${readFileSync(`./fonts/${f}.woff`).toString("base64")}) format("woff")}`).join("\n");
+// V7: fonts are self-hosted and embedded, so the page renders the same offline, inside sandboxed viewers
+// and under a strict CSP. Licences: fonts/*-OFL.txt; sources and hashes: fonts/SOURCES.md.
+// Instrument Sans and Nothing You Could Do are subsets (their OFL notices declare no Reserved Font Name).
+// IBM Plex Mono declares the Reserved Font Name "Plex", so it ships as IBM's unmodified upstream WOFF2.
+const FONTS = [["Instrument Sans", 400, "InstrumentSans-Regular.woff"], ["Instrument Sans", 700, "InstrumentSans-Bold.woff"],
+  ["IBM Plex Mono", 400, "IBMPlexMono-Regular.woff2"], ["IBM Plex Mono", 700, "IBMPlexMono-Bold.woff2"], ["Nothing You Could Do", 400, "NothingYouCouldDo-Regular.woff"]];
+const faces = FONTS.map(([fam, w, f]) => {
+  const fmt = f.endsWith(".woff2") ? "woff2" : "woff";
+  return `@font-face{font-family:"${fam}";font-style:normal;font-weight:${w === 400 ? "400 500" : "600 800"};font-display:swap;src:url(data:font/${fmt};base64,${readFileSync(`./fonts/${f}`).toString("base64")}) format("${fmt}")}`;
+}).join("\n");
 const css = faces + "\n" + readFileSync("./src/styles.css", "utf8");
 const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

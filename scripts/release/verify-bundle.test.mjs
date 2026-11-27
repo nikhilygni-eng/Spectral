@@ -27,6 +27,9 @@ const cases = [
   // .kiro regressions: a hook that needs unshipped tests, and the kit guard switched on by default.
   ["unshipped-test hook", ".kiro/hooks/recognition-tests.json", JSON.stringify({ version: "v1", hooks: [{ name: "r", trigger: "PostFileSave", action: { type: "command", command: "npm run test:recognition" }, enabled: true }] }), /npm script test:recognition not in package\.json/],
   ["kit guard enabled", ".kiro/hooks/frozen-kit-guard.json", JSON.stringify({ version: "v1", hooks: [{ name: "Frozen benchmark guard (OPTIONAL)", trigger: "PostFileSave", action: { type: "command", command: "npm run --silent check:frozen-kit" }, enabled: true }] }), /frozen-kit guard must be optional and disabled/],
+  // IBM Plex Mono has a Reserved Font Name: a modified (e.g. subset) copy must not ship under that name.
+  ["modified Plex font", "prototype/fonts/IBMPlexMono-Regular.woff2", "wOF2 subset", /IBMPlexMono-Regular\.woff2 is not IBM's unmodified upstream file/],
+  ["old Plex subset", "prototype/fonts/IBMPlexMono-Regular.woff", "wOFF", /old IBM Plex Mono subset/],
 ];
 const dir = mkdtempSync(join(tmpdir(), "bundle-neg-"));
 try {

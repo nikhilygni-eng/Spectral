@@ -7,8 +7,8 @@ This bundle ships **source code only**. No `node_modules` and no build output ar
 |---|---|---|
 | React, React DOM, scheduler | MIT | Bundled into `prototype/dist/index.html` by `npm run build:ui` |
 | Instrument Sans (© 2022 The Instrument Sans Project Authors) | SIL Open Font License 1.1 | Subset WOFF embedded; license text in `prototype/fonts/InstrumentSans-OFL.txt` |
-| IBM Plex Mono (© 2017 IBM Corp., Reserved Font Name "Plex") | SIL Open Font License 1.1 | License text in `prototype/fonts/IBMPlexMono-OFL.txt` |
-| Nothing You Could Do (© 2010 Kimberly Geswein) | SIL Open Font License 1.1 | License text in `prototype/fonts/NothingYouCouldDo-OFL.txt` |
+| IBM Plex Mono (© 2017 IBM Corp., Reserved Font Name "Plex") | SIL Open Font License 1.1 | **Unmodified** upstream WOFF2 files from `@ibm/plex-mono` 2.5.0 (IBM/plex `ba3013d`), embedded as-is; verbatim license in `prototype/fonts/IBMPlexMono-OFL.txt`; source and SHA-256 in `prototype/fonts/SOURCES.md` |
+| Nothing You Could Do (© 2010 Kimberly Geswein) | SIL Open Font License 1.1 | Subset WOFF embedded (no Reserved Font Name declared); license text in `prototype/fonts/NothingYouCouldDo-OFL.txt` |
 
 ## Installed by `npm install` (not redistributed here)
 | Component | License | Notes |

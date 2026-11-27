@@ -104,6 +104,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f deploy/Dockerfile -t spectral:ci .
+      - name: Distribution inventory of the built image (versions, license texts, source references; for owner review)
+        run: |
+          bash deploy/ci/image-inventory.sh spectral:ci dist-notices
+          grep -q "^## ngspice" dist-notices/INVENTORY.md && test -s dist-notices/licenses/debian/ngspice/copyright
+          test -s dist-notices/licenses/node/LICENSE
+          ls dist-notices/licenses/npm/@img | grep -q sharp-libvips
+          echo "license files copied: $(find dist-notices/licenses -type f | wc -l)"
+      - name: Save the image inventory (private artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spectral_Docker_Notices
+          path: dist-notices/
+          if-no-files-found: error
+          retention-days: 30
       - name: Smoke test (no key → offline + /api/simulate only)
         run: |
           docker run -d --name spectral-smoke -p 127.0.0.1:8787:8787 spectral:ci
