@@ -41,7 +41,7 @@ The CI job **"judge release bundle"** in [ci.yml](../.github/workflows/ci.yml) d
 
   The `spectral-bench` MCP server is **disabled** by default because it needs the private kit. `npm run check:kiro -- --run` executes every command hook and an MCP handshake. It doesn't run Kiro.
 - **Release-only changes:**
-  - the bundle's `package.json` says `"license": "UNLICENSED"`;
+  - the bundle's `package.json` says `"license": "MIT"`, and the bundle ships `LICENSE` (approved 2026-11-27);
   - its `server` script runs `serve.mjs`, which removes `SPECTRAL_VISION_API_KEY` and `ANTHROPIC_API_KEY` from the environment;
   - the copied `build.mjs` drops the default link to the owner's private preview.
 
@@ -95,7 +95,7 @@ The Docker image also passed the hosted check, 13/13, with Debian's ngspice 39.
 These checks run the configured commands with Node and npm. **They are not a Kiro session, and no Kiro session has run.** The report is the private `Spectral_Judge_Release_Kiro_Config_Check` artifact.
 
 ## Needs the owner's approval
-1. **Project license.** There is no LICENSE file, and the bundle says `UNLICENSED`. The rules need an open-source license detectable on the public repo. Note that `core/`, `sim/` and `recognition/` `package.json` already declare `"license": "MIT"`. Claude wrote that earlier, without approval. Confirm MIT for the whole project or choose another, and add a LICENSE file. The bundle doesn't ship those `package.json` files.
+1. ~~**Project license.**~~ **Approved 2026-11-27: MIT.** `LICENSE` is in the repo and the bundle, and the audit requires it.
 2. **Hosting / app URL.** Nothing is deployed. Options:
    - GitHub Pages with the built single file (preview solver only);
    - an approved server deployment (ngspice cross-check; configs in `deploy/`, which isn't in the bundle).

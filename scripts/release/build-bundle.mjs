@@ -46,13 +46,14 @@ for (const a of ALLOW) cpSync(join(repo, a), join(stage, a), { recursive: true }
 rmSync(join(stage, ".kiro/hooks"), { recursive: true, force: true });
 rmSync(join(stage, ".kiro/settings"), { recursive: true, force: true });
 cpSync(join(repo, "scripts/release/overlay"), stage, { recursive: true });
+cpSync(join(repo, "LICENSE"), join(stage, "LICENSE")); // MIT, approved by the owner 2026-11-27
 const pkg = {
   name: "spectral-judge-release",
   version: "0.7.0-judge",
   private: true,
   type: "module",
-  license: "UNLICENSED",
-  description: "Spectral (Kiroween 2026) judge release: the app, its native-ngspice server and the built-in bridge demo. The project license has not been chosen yet; see README.",
+  license: "MIT",
+  description: "Spectral (Kiroween 2026) judge release: the app, its native-ngspice server and the built-in bridge demo. MIT licensed (see LICENSE); fonts and dependencies keep their own licenses (THIRD_PARTY_NOTICES.md).",
   scripts: {
     "build:ui": "cd prototype && SPECTRAL_STANDALONE_URL= bun build.mjs",
     // serve.mjs removes both vision-key variables before starting the server: no paid API, ever.

@@ -4,6 +4,35 @@
 minutes**, **public on YouTube**, show the project **running on the device it was built for**, and contain no
 unlicensed third-party trademarks or music.
 
+## Does the current 102-second video still represent the release? (assessed 2026-11-27)
+**Yes, for everything it claims. It is not misleading, but it predates five visible changes.**
+
+It was recorded on 2026-11-26 from commit `32e706b`, with the Spectral server and native ngspice 42. Its 13
+captions were verified by OCR against the app values in the same frames.
+
+**The flow and numbers still hold.** The current release reproduces the same steps and values:
+- R4 is flagged at 58% ("1k or 10k").
+- 10 kΩ balances the bridge at 6.67 V.
+- With R2 at 1 kΩ, a = 5.19 V and b = 5.38 V.
+- 6.67 V is rejected and 5.19 V accepted; engines agree.
+
+The 33-check demo rehearsal asserts all of these on every CI run and still passes. The live URL passes the same
+hosted judge check, 13/13.
+
+**What the video does not show:**
+1. The landing page's "Judging? Open the Wheatstone bridge sample" link, and the "Try this" steps.
+2. The new mode line ("Server mode … native ngspice 44.2").
+3. The live deployment shows **ngspice 44.2**; the video shows 42.
+4. The probe pills for nodes a and b sit lower on the bridge, so they no longer cover R2 on phones.
+5. Its last caption reads "preview solver only; not cross-checked". On the live server the grade now reads
+   "Cross-checked: ngspice 44.2 agrees". The video understates the release.
+
+**It also doesn't show** a phone, the hosted URL or Kiro. None of them existed in final form when it was recorded.
+
+**Recommendation:** it is acceptable to submit as is, for a desktop-browser entry. Re-record with Option B (phone,
+live URL) if you want the Kiro session or the hosted URL in it. Either way, keep the video description's "ngspice 42"
+wording, because it is true of that recording.
+
 ## Option A: keep the current video (no work needed)
 [The public 102-second demo](https://www.youtube.com/watch?v=l5lT3MkGdDk) was recorded from the real app (desktop
 browser, Spectral server, native ngspice 42), on the built-in Wheatstone sample. It already meets the rules for a

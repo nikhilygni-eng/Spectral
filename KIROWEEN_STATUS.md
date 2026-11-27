@@ -1,6 +1,6 @@
 # KIROWEEN_STATUS.md: Spectral
 
-**Updated 2026-11-27 (Debian 13 release image, 42/42 required).** The handoff repository is private. The demo is public on YouTube. App deployment and Devpost submission are pending.
+**Updated 2026-11-27 23:15 IST: live at <https://spectral-judge.onrender.com> (free Render service, hosted judge check 13/13); MIT license approved.** The handoff repository is private. The demo is public on YouTube. App deployment and Devpost submission are pending.
 **Deadline:** 2026-12-04 14:00 PT (2026-12-05 03:30 IST).
 
 ## Links
@@ -35,14 +35,14 @@
 | **Docker distribution notices** | **Regenerated from the Debian 13 release image, for review, not signed off.** Node v22.23.5, ngspice 44.2+ds-1, sharp 0.35.5 with libvips 8.18.7 (LGPL-3.0-or-later), 108 Debian packages with source links, 121 license texts, and the fonts' OFL texts. **New flag:** ngspice now links GNU readline (GPL-3+). | [docs/DOCKER_NOTICES.md](docs/DOCKER_NOTICES.md), [docs/DOCKER_INVENTORY.md](docs/DOCKER_INVENTORY.md) |
 | Security and hosting | Passcode sessions, rate, concurrency and daily-cap limits, USD budget, hardened container; npm audit and gitleaks run in CI | CI; [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
 | Devpost submission | **Draft ready.** Open requirements include actual Kiro usage, a public repository with an open-source license, and a working app URL. The public YouTube link is ready. | [Submission draft](docs/DEVPOST_DRAFT.md#6-decisions-and-evidence-still-needed-before-submission) |
-| App hosting and Devpost submission | **Pending owner approval.** | [Submission draft](docs/DEVPOST_DRAFT.md#6-decisions-and-evidence-still-needed-before-submission) |
+| App hosting and Devpost submission | **Hosting live** at <https://spectral-judge.onrender.com> (approved 2026-11-27). **Devpost submission pending.** | [Submission draft](docs/DEVPOST_DRAFT.md#6-decisions-and-evidence-still-needed-before-submission) |
 
 ## Decisions still needed (2026-11-27)
-1. **Project license.** None chosen. The bundle says `UNLICENSED`; `core/`, `sim/` and `recognition/` say MIT. The Devpost rules need an open-source license on the public repo.
+1. ~~Project license~~ **done:** MIT, approved 2026-11-27 (`LICENSE`).
 2. **Docker notices.** Will the image be distributed (registry, download) or only run on a host you control? Then review flags 2–6 in [docs/DOCKER_NOTICES.md](docs/DOCKER_NOTICES.md): GPL/LGPL base packages, libvips LGPL, ngspice's mixed terms, 31 unread copyright files, and unused npm/yarn/wasm32 you may drop.
 3. **Docker notices, new flag.** If the image is ever distributed, Debian 13's ngspice links GNU readline (GPL-3+), so its source must be offered (flag 7 in [docs/DOCKER_NOTICES.md](docs/DOCKER_NOTICES.md)). The engine switch itself is done: Debian 13, 42/42 required.
-4. **Hosting and app URL.** Static (preview only) or server (ngspice cross-check). Both are tested; neither is deployed.
-5. **Public repository.** A separate public repo seeded from the bundle is recommended.
+4. ~~Hosting and app URL~~ **done:** <https://spectral-judge.onrender.com> (free Render service; ngspice 44.2; no credentials; hosted judge check 13/13 on the live URL, [run 46043220919](https://github.com/nikhilygni-eng/Spectral/actions/runs/46043220919)).
+5. **Public repository.** The package is built and audited ([docs/PUBLIC_RELEASE.md](docs/PUBLIC_RELEASE.md)); waiting for your final review. Create an empty public repo, and Claude pushes it.
 6. **Kiro session.** It has to be run by you in a Codespace ([scripts/kiro/README.md](scripts/kiro/README.md)). The resistor-edit task is waiting for Kiro.
 7. **Live recognition and phone results.** Approval for live calls, plus 30 photos and 54 labels.
 8. **Devpost submission.** Draft ready, not submitted.

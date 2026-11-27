@@ -1,10 +1,10 @@
 # Spectral: submission readiness (Kiroween 2026)
 
-**Assessed 2026-11-27 22:30–23:30 IST; updated 23:45 IST (license text, judge hosting blueprint, final Devpost text, recording workflow)** against release candidate `chatgpt-cloud-handoff` @ `4f4aa5d`, plus this
+**Assessed 2026-11-27 22:30 IST; updated 23:15 IST after the owner's approvals (MIT license added; free Render deployment live and verified; public package prepared; video assessed)** against release candidate `chatgpt-cloud-handoff` @ `4f4aa5d`, plus this
 document's own commit (docs and screenshots only). The deadline is **4 December 2026, 2:00 pm PT (5 December,
 03:30 IST)**, with no extensions.
 
-## Verdict: **NO-GO today. The engineering is GO; four owner-side items block the submission.**
+## Verdict: **NO-GO today. The engineering is GO; three owner-side items block the submission (the URL is now live).**
 The app, tests, release image and judge bundle are verified (sections 2–3). The entry cannot be submitted until
 these are done. Each one is a stated rule ([official rules](https://kiroween.devpost.com/rules), checked
 2026-11-27):
@@ -12,8 +12,8 @@ these are done. Each one is a stated rule ([official rules](https://kiroween.dev
 | # | Release blocker | Rule it fails | Who can clear it | Est. effort |
 |---|---|---|---|---|
 | B1 | **No real Kiro session has been run.** All `.kiro` content is Claude-authored drafts. | "A working application built with Kiro"; "insufficient use of Kiro will result in disqualification"; plus the Kiro write-up | Owner, in a Codespace from a phone or on the laptop ([scripts/kiro/README.md](scripts/kiro/README.md)) | 30–60 min, plus review |
-| B2 | **The repository is private, and no open-source license file exists** | The repo must be public, with a detectable OSS license file | Owner: approve the **prepared MIT text** ([docs/license](docs/license/README.md); confirm the copyright name), then publish (a new public repo from the judge bundle is recommended) | 15 min, plus the decision |
-| B3 | **No functional URL.** Nothing is deployed. | "A URL to your working application", free to test until 29 January 2027 | Owner: approve creating the **free** Render service from [`deploy/render-judge.yaml`](deploy/render-judge.yaml). Render is now connected ("Nikhil's workspace"); nothing has been created | 15 min, plus the first build on Render (Render's own build minutes, not GitHub Actions) |
+| B2 | **The repository is private.** The license is solved: MIT was approved and added on 2026-11-27. | The repo must be public, with a detectable OSS license file | Owner: after final review, create an empty public repo and tell Claude its name; Claude pushes the audited package ([docs/PUBLIC_RELEASE.md](docs/PUBLIC_RELEASE.md)) | 5 min |
+| ~~B3~~ | **Cleared 2026-11-27: <https://spectral-judge.onrender.com>** (free Render web service, ngspice 44.2, no credentials). The live URL passed the hosted judge check 13/13 ([run 46043220919](https://github.com/nikhilygni-eng/Spectral/actions/runs/46043220919)) | — | — | — |
 | B4 | **Devpost form not submitted** | Submission | Owner | 20 min |
 
 Not a rule requirement, but **disclose it**: real-photo recognition has never been run live (section 3).
@@ -78,24 +78,25 @@ device has been tested.**
 built-in sample or a labelled mock, never a real photo reading.
 
 ## 4. Deployment status
-**Not deployed. There is no URL.** Render and Netlify are now connected, but nothing has been created; hosting
-waits for owner approval. **Recommendation: Render's free web service with [`deploy/render-judge.yaml`](deploy/render-judge.yaml)**
-(Docker, no key, no passcode, autodeploy off). Free web services spin down after 15 minutes idle (about a minute to
-wake) and get 750 instance hours per workspace per month. They can be suspended only on hour, bandwidth or
-traffic-threshold overruns, which a judge demo is unlikely to hit. No card is needed. Locally, that exact
-environment starts with no errors or warnings, serves the UI and refuses recognition (503). CI ran the same
-configuration on the release image (hosted 13/13). Netlify can host only the static preview mode (no ngspice).
-
-Two configurations are ready and tested in CI:
-- **Server mode (recommended for judges).** `deploy/Dockerfile` builds the Debian 13 image with ngspice 44.2.
-  Without a vision key, recognition stays off. The sample works with no credentials, and the image passes the
-  hosted judge check 13/13. A free container tier such as Render's free web service would need the owner to
-  connect it and accept that free instances sleep.
-- **Preview mode (static).** `prototype/dist/index.html` works on any static host and passes the static check
-  11/11. It has no ngspice cross-check; the UI says so.
-
-If the image is ever distributed, the GPL and LGPL items in [docs/DOCKER_NOTICES.md](docs/DOCKER_NOTICES.md)
-apply. Hosting it yourself is not distribution.
+**LIVE: <https://spectral-judge.onrender.com>**, deployed 2026-11-27 after the owner's approval.
+- **Service:** Render **free** web service `spectral-judge`, Oregon, no paid plan. It runs the release Dockerfile
+  from the private `chatgpt-cloud-handoff` at `4ea6e34`, on base `node:22-trixie-slim@sha256:f0960f8d…`, with
+  auto-deploy off.
+- **Configuration:** `NODE_ENV=production`, `HOST=0.0.0.0`, `SPECTRAL_TRUST_PROXY=0`. **No vision key, no
+  passcode**, so recognition is off and there is no API spend.
+- **Live checks:**
+  - `/api/health` reports `configured:false`, `authRequired:false` and `ngspice 44.2`.
+  - `/api/recognize` answers 503.
+  - The page has no private preview link.
+  - The full hosted judge check passed **13/13** on the live URL (desktop and Pixel 7 emulation): "✓ Engines agree"
+    (max difference 4.6e-10) and "Cross-checked: ngspice 44.2 agrees". See
+    [run 46043220919](https://github.com/nikhilygni-eng/Spectral/actions/runs/46043220919), about 1 minute, because
+    this sandbox's proxy blocks onrender.com.
+- **Free-tier behaviour:** the service spins down after 15 minutes idle and takes about a minute to wake; the
+  testing instructions say so. It has 750 free instance hours per month. It could be suspended only on hour,
+  bandwidth or traffic-threshold overruns.
+- **Re-deploy:** after the Kiro session is merged and CI-verified, trigger a manual deploy of the new handoff head,
+  then rerun the live check.
 
 ## 5. Kiro usage evidence
 **None yet. No Kiro session has run on this project.** [KIRO_LOG.md](KIRO_LOG.md) says so.
@@ -115,9 +116,9 @@ unwritten until a real session exists.
 4. **Real photos** (optional, for a recognition claim): 30 photos and 54 labels with the offline labeller, then approve live calls.
 
 ## 7. Remaining owner approvals
-1. **Project license.** None chosen. The judge bundle says `UNLICENSED`; `core/`, `sim/` and `recognition/` declare MIT.
+1. ~~Project license~~ **approved: MIT** (2026-11-27).
 2. **Public release.** A new public repo seeded from the judge bundle, or making this repo public.
-3. **Hosting.** Choose a host and connect it, then approve the deploy.
+3. ~~Hosting~~ **approved and live** (2026-11-27).
 4. **Docker distribution.** Only if the image itself will be distributed; review flags 2–7 in the notices.
 5. **Live recognition calls.** Only if you want a recognition claim.
 6. **Category.** Frankenstein is drafted; confirm it, and any bonus categories.
@@ -137,7 +138,7 @@ The judge ZIP and Docker notices are private CI artifacts. The latest are listed
 B1–B4 above. **There are no engineering blockers:** no failing test, no known regression, no secret found and no vulnerable dependency.
 
 ## 10. Final verdict
-**NO-GO until B1–B4 are cleared. Engineering: GO.**
+**NO-GO until B1, B2 and B4 are cleared. Engineering: GO. B3 (URL) is cleared.**
 
 With about 7 days left, the critical path is:
 1. Kiro session, B1. This is the disqualification risk, so do it first.

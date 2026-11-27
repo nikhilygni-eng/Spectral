@@ -19,8 +19,8 @@
 | Build a working app **that uses Kiro** (IDE, CLI, Web or Crew) | **BLOCKER.** No Kiro session has run. The `.kiro/` files are Claude-authored drafts ([Kiro evidence](KIRO_EVIDENCE.md), [Kiro log](../KIRO_LOG.md)). | Complete substantive project work in an authenticated Kiro session and record the evidence. |
 | `/.kiro` directory at the repo root, not git-ignored | **Present and tracked** (8 steering files, 7 specs, 6 hooks, MCP config) | It must show real Kiro usage; see the row above. |
 | **Public** GitHub repo with all source, assets and instructions | **Pending.** The handoff branch and judge bundle are private. | **Owner decision:** approve a separate public release from the clean-tested judge bundle. |
-| **Open-source license**, detectable in the repo's About section | **Prepared, not in effect.** The MIT text is in [license/MIT-LICENSE.proposed.txt](license/MIT-LICENSE.proposed.txt), with approval steps in [license/README.md](license/README.md). | **Owner:** confirm the copyright name, then add it as `LICENSE` in the public repo. The fonts keep their OFL texts. |
-| **Working app URL**, free and unrestricted for judges until judging ends (29 Jan 2027). Credentials go in the private form field | **Not met. Nothing is deployed.** A credential-free judge blueprint is ready: [`deploy/render-judge.yaml`](../deploy/render-judge.yaml). It runs the Debian 13 release image on Render's **free** web service, with ngspice 44.2, no key and no passcode; that configuration passes the hosted judge check 13/13 in CI. Render is connected to the owner's workspace; nothing has been created. | **Owner:** approve creating it (Render → New → Blueprint → `deploy/render-judge.yaml`). The free tier sleeps after 15 min idle and wakes in about a minute; say so in the testing instructions. |
+| **Open-source license**, detectable in the repo's About section | **Approved: MIT** (2026-11-27), in [`/LICENSE`](../LICENSE). The public package ships it as `LICENSE`. | It must be visible in the **public** repo's About section; see [PUBLIC_RELEASE.md](PUBLIC_RELEASE.md). |
+| **Working app URL**, free and unrestricted for judges until judging ends (29 Jan 2027). Credentials go in the private form field | **MET (2026-11-27): <https://spectral-judge.onrender.com>** (Render free web service; Debian 13 image at `4ea6e34`; ngspice 44.2; no key, no passcode). The live URL passed the hosted judge check 13/13 (desktop and Pixel 7 emulation) in [run 46043220919](https://github.com/nikhilygni-eng/Spectral/actions/runs/46043220919). Earlier note: a credential-free judge blueprint is ready: [`deploy/render-judge.yaml`](../deploy/render-judge.yaml). It runs the Debian 13 release image on Render's **free** web service, with ngspice 44.2, no key and no passcode; that configuration passes the hosted judge check 13/13 in CI. Render is connected to the owner's workspace; nothing has been created. | **Owner:** approve creating it (Render → New → Blueprint → `deploy/render-judge.yaml`). The free tier sleeps after 15 min idle and wakes in about a minute; say so in the testing instructions. |
 | Demo video **under 3 minutes**, **public on YouTube**, showing the project **on its target device**, with no unlicensed third-party material | **Public on YouTube.** The [102-second desktop browser demo](https://www.youtube.com/watch?v=l5lT3MkGdDk) is listed on Vexo is Live. | Confirm which devices the entry claims to support. Physical-phone footage and actual Kiro usage are pending. |
 | Text description of features and functionality | **Drafted** (§3) | Owner review. |
 | **Kiro write-up**: how Kiro was used (IDE/CLI/Web/Crew, agents, hooks, specs, steering, MCP, property-based testing, powers) | **Cannot be written truthfully yet** | Write it only from logged Kiro sessions. The §3 template marks the slots. |
@@ -99,10 +99,10 @@ Spectral turns a hand-drawn circuit into one you can simulate and check, and ref
 - Classroom offline mode.
 
 ### Built with
-TypeScript · React · Node.js · ngspice · eecircuit-engine (WebAssembly ngspice, phone check) · sharp · Playwright · Docker · GitHub Actions · Model Context Protocol · Claude (Anthropic) · ⟨Kiro, once used⟩
+TypeScript · React · Node.js · ngspice · Render · eecircuit-engine (WebAssembly ngspice, phone check) · sharp · Playwright · Docker · GitHub Actions · Model Context Protocol · Claude (Anthropic) · ⟨Kiro, once used⟩
 
 ### Judge demo steps (for judges trying the app)
-1. Open the app URL ⟨pending: owner decision in §1⟩. On the free host the first visit can take about a minute to wake up.
+1. Open **<https://spectral-judge.onrender.com>**. It is free, with no sign-in. On the free host the first visit can take about a minute to wake up.
 2. Under "Judging?", choose **Open the Wheatstone bridge sample**. It says "6 parts · 1 to confirm" and shows three **Try this** steps. The line under the notice says which mode you're in.
 3. Tap **R4** ("58% sure · read as '1k or 10k (smudged)'") and choose **10 kΩ**. Nodes a and b both read **6.67 V**.
 4. Open **Parts list** and change R2 to `1k`. Back on **Node voltages**, a = **5.19 V** and b = **5.38 V**.
@@ -145,7 +145,7 @@ The YouTube video is public. The GitHub repository and its artifacts are private
 | Readiness verdict | [SUBMISSION_READINESS.md](../SUBMISSION_READINESS.md) | Repo members | — |
 | Mobile intake ZIP (for collecting photos; not judge-facing) | [Spectral_Mobile_Intake artifact](https://github.com/nikhilygni-eng/Spectral/actions/runs/45822226132/artifacts/15116694974) | Repo members, signed in. Expires 2026-12-26 | Keep private. It's for the owner and drafters |
 | Judge demo script, Kiro evidence, status | [JUDGE_DEMO.md](JUDGE_DEMO.md), [KIRO_EVIDENCE.md](KIRO_EVIDENCE.md), [KIROWEEN_STATUS.md](../KIROWEEN_STATUS.md) | Repo members | Public repo |
-| App URL | *none yet* | — | Owner decision (§1) |
+| App URL | <https://spectral-judge.onrender.com> | **Public** | Paste it into the submission form |
 
 ---
 

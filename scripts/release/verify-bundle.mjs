@@ -53,7 +53,8 @@ for (const [f, h] of Object.entries(PLEX)) ok(files.has(f) && createHash("sha256
 ok(![...files.keys()].some((n) => /IBMPlexMono-.*\.woff$/.test(n)), "an old IBM Plex Mono subset (.woff) is still in the bundle");
 ok(files.has("prototype/fonts/SOURCES.md"), "missing prototype/fonts/SOURCES.md");
 const pkg = JSON.parse(files.get("package.json"));
-ok(pkg.license === "UNLICENSED", `package.json license is ${pkg.license}; the owner has not chosen one`);
+ok(pkg.license === "MIT", `package.json license is ${pkg.license}; the owner approved MIT`);
+ok(files.has("LICENSE") && /^MIT License\n/.test(files.get("LICENSE").toString()) && /Copyright \(c\) 2026 Nikhil/.test(files.get("LICENSE").toString()), "missing or wrong LICENSE (MIT, approved 2026-11-27)");
 const serve = files.get("serve.mjs")?.toString() ?? "";
 ok(pkg.scripts.server === "node serve.mjs" && /delete env\.SPECTRAL_VISION_API_KEY;/.test(serve) && /delete env\.ANTHROPIC_API_KEY;/.test(serve), "the server launcher must remove both vision-key variables");
 
