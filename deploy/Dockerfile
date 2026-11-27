@@ -3,7 +3,9 @@
 # Contents: Node 22 + native ngspice (Debian) + the recognition/simulation server + the built single-file UI.
 
 # ---- build the UI ----
-FROM node:22-bookworm-slim AS ui
+# BASE stays bookworm for the release image; CI also builds a trixie candidate (newer ngspice) for comparison only.
+ARG BASE=node:22-bookworm-slim
+FROM ${BASE} AS ui
 WORKDIR /src
 RUN npm init -y >/dev/null && npm install --no-audit --no-fund react@19 react-dom@19 && npm install -g bun@1
 COPY core ./core
@@ -13,7 +15,7 @@ COPY prototype ./prototype
 RUN cd prototype && SPECTRAL_STANDALONE_URL= bun build.mjs
 
 # ---- runtime ----
-FROM node:22-bookworm-slim
+FROM ${BASE}
 RUN apt-get update && apt-get install -y --no-install-recommends ngspice ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
