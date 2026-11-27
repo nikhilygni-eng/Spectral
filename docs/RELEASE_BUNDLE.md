@@ -45,6 +45,9 @@ The CI job **"judge release bundle"** in [ci.yml](../.github/workflows/ci.yml) d
   - its `server` script runs `serve.mjs`, which removes `SPECTRAL_VISION_API_KEY` and `ANTHROPIC_API_KEY` from the environment;
   - the copied `build.mjs` drops the default link to the owner's private preview.
 
+## Checks that ran in CI (2026-11-27, fonts and Docker notices)
+[Run 45934308261](https://github.com/nikhilygni-eng/Spectral/actions/runs/45934308261) on `75bf799`: all 8 jobs passed. Bundle: 103 files (362.6 KiB). The audit VERIFIED it: no frozen kit or answer key, photos, labels, credentials or internal reports, and the Plex hashes are pinned. All 13 planted items were caught. From a clean unpack: demo 33/33, first-time judge 31/31, hosted server 13/13 and static host 11/11, with vision off. The rebuilt Docker image passed hosted 13/13; its inventory is in [DOCKER_NOTICES.md](DOCKER_NOTICES.md).
+
 ## Checks that ran in CI (2026-11-27)
 [Run 45930854719](https://github.com/nikhilygni-eng/Spectral/actions/runs/45930854719) on `fd38032`: all 8 jobs passed. Bundle: 102 files (298.0 KiB), audit VERIFIED, 11/11 planted items caught. From a clean unpack:
 - core 110/110 and sim 19/19 (ngspice 42);
