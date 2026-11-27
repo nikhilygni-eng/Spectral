@@ -53,6 +53,8 @@ After the script finishes:
 - commit;
 - let CI pass before fast-forwarding `chatgpt-cloud-handoff`.
 
+**2026-11-27, owner fix.** In `4f4aa5d` the owner fixed the session script, which exited silently on a normal (non-`--check`) run under `set -e`. Since `8ffa28c`, `scripts/kiro/hand-back.sh` commits only Kiro's recorded changes and the selected evidence, after scanning the exact staged tree; its tests pass 11/11. **Still no Kiro session.**
+
 ## Kiro sessions
 _None yet._ Use this template for each entry:
 
