@@ -152,7 +152,11 @@ jobs:
           python3 -I -B -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); m=[n for n in z.namelist() if n=="tools/validate_ngspice.py" or n in ("ground_truth/answer_key.json","ground_truth/answer_key.csv") or (n.startswith("ground_truth/netlists/") and n.endswith(".cir"))]; assert len(m)==18, m; z.extractall(sys.argv[2], m)' "$KIT_ZIP" "$KIT"
           # 3. the kit's validator and tolerances, unchanged; only the ngspice executable is the image's
           export SPECTRAL_IMAGE="$IMG_ID" SPECTRAL_KIT_NETLISTS="$KIT/ground_truth/netlists"
-          python3 -I -B "$KIT/tools/validate_ngspice.py" --ngspice "$PWD/deploy/ci/ngspice-in-image.sh" --kit "$KIT" | tee kit-validate.txt
+          python3 -I -B "$KIT/tools/validate_ngspice.py" --ngspice "$PWD/deploy/ci/ngspice-in-image.sh" --kit "$KIT" | tee kit-validate.txt || true
+          echo "------ direct run of one netlist through the same wrapper (diagnostics) ------"
+          ls -ld "$KIT/ground_truth/netlists"; ls -l "$KIT/ground_truth/netlists" | head -3
+          set +e; deploy/ci/ngspice-in-image.sh -b "$KIT/ground_truth/netlists/D01.cir" > d01.out 2> d01.err; echo "exit=$?"; set -e
+          echo "--- stderr"; tail -15 d01.err; echo "--- stdout (tail)"; tail -15 d01.out
           echo "------ report (private log; prints reference values) ------"
           cat "$KIT/runs/ngspice_validation.md"
           n=$(grep -c '| PASS |' "$KIT/runs/ngspice_validation.md"); f=$(grep -c '| FAIL |' "$KIT/runs/ngspice_validation.md" || true)
