@@ -136,6 +136,50 @@ jobs:
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
           MODE=server BASE=http://127.0.0.1:8787/ npx tsx prototype/e2e-hosted.mts
+      - name: Frozen kit v1.1.1, all 42 reference checks, run by the kit's own validator with the IMAGE's ngspice
+        env:
+          KIT_ZIP: bench/incoming/Spectral_benchmark_kit_v1.1.1.zip
+          KIT_PIN: 97f5e87757895acb3c4ed79bb43402cc163c6d6a8214fed6b23c1d09fc57328a
+        run: |
+          set -o pipefail
+          IMG_ID=$(docker image inspect spectral:ci --format '{{.Id}}'); echo "IMG_ID=$IMG_ID" >> "$GITHUB_ENV"
+          echo "release image id: $IMG_ID"
+          echo "image ngspice: $(docker run --rm --network none --entrypoint sh spectral:ci -c "ngspice --version | grep -m1 -i 'ngspice-'; dpkg-query -W -f='(Debian package \${Package} \${Version})' ngspice")"
+          # 1. the archive must be the frozen one, byte for byte, before anything is read from it
+          echo "$KIT_PIN  $KIT_ZIP" | sha256sum -c -
+          # 2. extract only the validator, the answer key and the netlists, OUTSIDE the repo and the build context
+          KIT="$RUNNER_TEMP/frozen-kit"; mkdir -p "$KIT"
+          python3 -I -B -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); m=[n for n in z.namelist() if n=="tools/validate_ngspice.py" or n in ("ground_truth/answer_key.json","ground_truth/answer_key.csv") or (n.startswith("ground_truth/netlists/") and n.endswith(".cir"))]; assert len(m)==18, m; z.extractall(sys.argv[2], m)' "$KIT_ZIP" "$KIT"
+          # 3. the kit's validator and tolerances, unchanged; only the ngspice executable is the image's
+          export SPECTRAL_IMAGE="$IMG_ID" SPECTRAL_KIT_NETLISTS="$KIT/ground_truth/netlists"
+          python3 -I -B "$KIT/tools/validate_ngspice.py" --ngspice "$PWD/deploy/ci/ngspice-in-image.sh" --kit "$KIT" | tee kit-validate.txt
+          echo "------ report (private log; prints reference values) ------"
+          cat "$KIT/runs/ngspice_validation.md"
+          n=$(grep -c '| PASS |' "$KIT/runs/ngspice_validation.md"); f=$(grep -c '| FAIL |' "$KIT/runs/ngspice_validation.md" || true)
+          echo "KIT IN RELEASE IMAGE: $n PASS, $f FAIL (of 42)"; test "$n" = 42 && test "$f" = 0
+      - name: The image is unchanged and holds no part of the kit
+        run: |
+          test "$(docker image inspect spectral:ci --format '{{.Id}}')" = "$IMG_ID"
+          hits=$(docker run --rm --network none --user 0 --entrypoint sh spectral:ci -c 'find / -xdev \( -iname "*answer_key*" -o -iname "ground_truth" -o -iname "Spectral_benchmark_kit*" -o -iname "validate_ngspice*" -o -regex ".*/[DT][0-9][0-9]\.cir" \) 2>/dev/null' || true)
+          if [ -n "$hits" ]; then echo "kit files inside the image: $hits"; exit 1; fi
+          # no answer values or netlist lines inside the app either (same idea as the judge-bundle audit)
+          APP=$(mktemp -d); cid=$(docker create spectral:ci); docker cp "$cid:/app" "$APP/" >/dev/null; docker rm "$cid" >/dev/null
+          python3 -I -B - "$RUNNER_TEMP/frozen-kit" "$APP/app" <<'PY'
+          import csv, pathlib, re, sys
+          kit, app = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          vals = {c for r in list(csv.reader(open(kit / "ground_truth/answer_key.csv")))[1:] for c in r if re.fullmatch(r"-?\d+\.\d{4,}(e-?\d+)?", c)}
+          lines = {l.strip() for f in (kit / "ground_truth/netlists").glob("*.cir") for l in f.read_text().splitlines() if len(l.strip()) > 12 and not l.strip().startswith(("*", "."))}
+          hits = []
+          for p in app.rglob("*"):
+              if p.is_file() and "node_modules" not in p.parts and p.stat().st_size < 5_000_000:
+                  t = p.read_text(errors="ignore")
+                  hits += [f"{p.relative_to(app)}: value" for v in vals if v in t] + [f"{p.relative_to(app)}: netlist line" for l in lines if l in t]
+          print(f"scanned /app (excluding node_modules) for {len(vals)} answer values and {len(lines)} netlist lines: {len(hits)} hits")
+          sys.exit(1 if hits else 0)
+          PY
+          rm -rf "$APP"
+          echo "image $IMG_ID unchanged; no kit files or kit content inside"
+          rm -rf "$RUNNER_TEMP/frozen-kit"
       - if: failure()
         run: docker logs spectral-smoke || true
       - name: Refuses public bind with a key but no passcode
