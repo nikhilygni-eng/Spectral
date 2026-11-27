@@ -3,8 +3,9 @@
 # Contents: Node 22 + native ngspice (Debian) + the recognition/simulation server + the built single-file UI.
 
 # ---- build the UI ----
-# BASE stays bookworm for the release image; CI also builds a trixie candidate (newer ngspice) for comparison only.
-ARG BASE=node:22-bookworm-slim
+# Release base: Debian 13 (trixie), whose ngspice 44.2 passes the frozen kit validator 42/42 (required in CI).
+# Debian 12's ngspice 39 exits 1 on the kit's .control-only netlists: bench/results/docker-image-reference-2026-11-27.md
+ARG BASE=node:22-trixie-slim
 FROM ${BASE} AS ui
 WORKDIR /src
 RUN npm init -y >/dev/null && npm install --no-audit --no-fund react@19 react-dom@19 && npm install -g bun@1
