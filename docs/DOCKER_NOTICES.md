@@ -48,6 +48,6 @@ redistributes none of these binaries.
 6. **Unused components you could drop** to shrink what is distributed: npm, corepack and yarn from the base image,
    and `@img/sharp-wasm32`. Not changed here; this is your call.
 7. **ngspice version differs by environment.** The image has ngspice **39** (Debian), while CI and the judge
-   bundle use 42 (Ubuntu 24.04). The Wheatstone hosted check agrees on both. This is not a license issue.
+   bundle use 42 (Ubuntu 24.04). The Wheatstone hosted check agrees on both. However, the frozen kit validator gives **0/42 on the image's ngspice 39**, on exit status alone; the numbers match. A trixie candidate with ngspice 44.2 gives 42/42. See [the report](../bench/results/docker-image-reference-2026-11-27.md). Switching base would change this inventory. This is not a license issue.
 8. **Project license.** Spectral's own license is still undecided, and the existing MIT declarations in
    `core/`, `sim/` and `recognition/` are left as they are for you.

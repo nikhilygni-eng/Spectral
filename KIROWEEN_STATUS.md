@@ -1,10 +1,10 @@
 # KIROWEEN_STATUS.md: Spectral
 
-**Updated 2026-11-27 (fonts and Docker notices).** The handoff repository is private. The demo is public on YouTube. App deployment and Devpost submission are pending.
+**Updated 2026-11-27 (frozen kit in the Docker image).** The handoff repository is private. The demo is public on YouTube. App deployment and Devpost submission are pending.
 **Deadline:** 2026-12-04 14:00 PT (2026-12-05 03:30 IST).
 
 ## Links
-- **Latest passing CI** [Run 45934308261](https://github.com/nikhilygni-eng/Spectral/actions/runs/45934308261) on `75bf799` passed all eight jobs. The docs-only follow-up has its own run, listed in its commit's checks.
+- **Latest passing CI** [Run 45954590006](https://github.com/nikhilygni-eng/Spectral/actions/runs/45954590006) on `3f19e00` passed all nine jobs, including the frozen kit run inside the Docker release image. The docs-only follow-up has its own run, listed in its commit's checks.
 - **Public judge demo** [Spectral on YouTube](https://www.youtube.com/watch?v=l5lT3MkGdDk) (102 seconds, Vexo is Live).
 - **Judge demo recording (private, sign-in required, expires 2026-12-26):** [Spectral_Judge_Demo](https://github.com/nikhilygni-eng/Spectral/actions/runs/45821219890/artifacts/15117952799). It downloads as a zip holding `Spectral_Judge_Demo.mp4` (102.2 s, H.264 1280×720), the `.srt` captions, the caption log and `verify.json`. It was recorded and verified by [demo-video run 45821219890](https://github.com/nikhilygni-eng/Spectral/actions/runs/45821219890) on `32e706b`. [All runs on this branch](https://github.com/nikhilygni-eng/Spectral/actions?query=branch%3Achatgpt-cloud-handoff).
 - **Clean-tested judge source bundle** [Spectral_Judge_Release](https://github.com/nikhilygni-eng/Spectral/actions/runs/45934308261/artifacts/15169094961) (private, 103 files from `75bf799`, expires 2026-12-27).
@@ -30,6 +30,7 @@
 | Photo collection and labelling kit | Ready: verified ZIP with worksheets, checklist, blank labels, offline labeller | Mobile intake link above |
 | **Physical-phone results** (labeller, simulator check, upload) | **PENDING**: tested only in browser profiles (desktop Chromium, emulated Pixel 7) | [label tool test](bench/label-tool/browser.test.mjs), [phone check](bench/RECOGNITION_V111.md#run-the-phone-simulator-check) |
 | **Kiro** | **No Kiro session recorded.** A Codespace setup is ready and tested in CI *without* sign-in: the devcontainer installs kiro-cli 3.6.2, ngspice 42, Bun and Chromium. Inside it, the session script's `--check` mode passed core 110/110, sim 19/19, demo 33/33 and judge 31/31. The resistor-edit task is left for Kiro ([scripts/kiro/README.md](scripts/kiro/README.md)). Earlier, no Kiro was available in the cloud session. `.kiro/` holds Claude-authored drafts: 8 steering files, 7 specs, 6 hooks, 1 MCP config. The frozen-kit guard hook and MCP config now target the real v1.1.1 archive and pinned SHA-256. Both were checked outside Kiro: the guard accepts the official archive and rejects a modified copy, and the MCP server verifies 37/37 files. | [docs/KIRO_EVIDENCE.md](docs/KIRO_EVIDENCE.md#frozen-kit-guard-and-mcp-fixed-and-checked-2026-11-26), [KIRO_LOG.md](KIRO_LOG.md) |
+| **Frozen kit in the Docker release image** (42 checks, the kit's own validator, vision off) | **0/42 on the release image**, all 15 circuits (D01–D05, T01–T10). Image `sha256:2357cce7…70c9`, ngspice 39.3+ds-1 (bookworm). **Diagnosed:** ngspice 39 exits 1 after the kit's `.control`-only netlists ("no simulations run"). With the validator's own parse and tolerance, all 42 values match (max relative diff 6.2e-6). The app's own runner is not affected (hosted 13/13). A trixie candidate image with ngspice 44.2 passes the **unmodified validator 42/42**. Switching base is proposed, not done. The image ID is unchanged, and no kit files or values are inside. | [bench/results/docker-image-reference-2026-11-27.md](bench/results/docker-image-reference-2026-11-27.md); CI run 45954590006 |
 | **Font packaging (IBM Plex Mono)** | **Resolved.** The app now embeds IBM's unmodified upstream WOFF2 files and verbatim OFL text (`@ibm/plex-mono` 2.5.0, IBM/plex `ba3013d`). These replace 251-glyph subsets that used the Reserved Font Name "Plex". The bundle audit and the image inventory both verify the SHA-256. The build grew 467,998 → 553,774 bytes (+18.3%). It was re-tested offline: fonts load, no horizontal scroll at 360 px, on Pixel 7 or on desktop, and judge 31/31, demo 33/33, landing 57/57, accessibility 0 blocking. | [prototype/fonts/SOURCES.md](prototype/fonts/SOURCES.md); CI run 45934308261 |
 | **Docker distribution notices** | **Prepared for review, not signed off.** The inventory comes from the built image: Node v22.23.5, ngspice 39.3+ds-1, sharp 0.35.5 with libvips 8.18.7 (LGPL-3.0-or-later), 117 Debian packages with source links, and 130 license texts. The image now carries the fonts' OFL texts. Rebuilt image: hosted check 13/13 with vision off. | [docs/DOCKER_NOTICES.md](docs/DOCKER_NOTICES.md), [docs/DOCKER_INVENTORY.md](docs/DOCKER_INVENTORY.md) |
 | Security and hosting | Passcode sessions, rate, concurrency and daily-cap limits, USD budget, hardened container; npm audit and gitleaks run in CI | CI; [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
@@ -39,11 +40,12 @@
 ## Decisions still needed (2026-11-27)
 1. **Project license.** None chosen. The bundle says `UNLICENSED`; `core/`, `sim/` and `recognition/` say MIT. The Devpost rules need an open-source license on the public repo.
 2. **Docker notices.** Will the image be distributed (registry, download) or only run on a host you control? Then review flags 2–6 in [docs/DOCKER_NOTICES.md](docs/DOCKER_NOTICES.md): GPL/LGPL base packages, libvips LGPL, ngspice's mixed terms, 31 unread copyright files, and unused npm/yarn/wasm32 you may drop.
-3. **Hosting and app URL.** Static (preview only) or server (ngspice cross-check). Both are tested; neither is deployed.
-4. **Public repository.** A separate public repo seeded from the bundle is recommended.
-5. **Kiro session.** It has to be run by you in a Codespace ([scripts/kiro/README.md](scripts/kiro/README.md)). The resistor-edit task is waiting for Kiro.
-6. **Live recognition and phone results.** Approval for live calls, plus 30 photos and 54 labels.
-7. **Devpost submission.** Draft ready, not submitted.
+3. **Release image engine.** Keep `node:22-bookworm-slim` (ngspice 39: the kit validator gives 0/42 on exit status alone, though the numbers match), or switch to `node:22-trixie-slim` (ngspice 44.2: 42/42 unmodified, hosted 13/13). Switching needs the Docker notices regenerated for Debian 13.
+4. **Hosting and app URL.** Static (preview only) or server (ngspice cross-check). Both are tested; neither is deployed.
+5. **Public repository.** A separate public repo seeded from the bundle is recommended.
+6. **Kiro session.** It has to be run by you in a Codespace ([scripts/kiro/README.md](scripts/kiro/README.md)). The resistor-edit task is waiting for Kiro.
+7. **Live recognition and phone results.** Approval for live calls, plus 30 photos and 54 labels.
+8. **Devpost submission.** Draft ready, not submitted.
 
 ## Before submission
 See [docs/DEVPOST_DRAFT.md §6](docs/DEVPOST_DRAFT.md#6-decisions-and-evidence-still-needed-before-submission) for the full list, mapped to the official rules.
