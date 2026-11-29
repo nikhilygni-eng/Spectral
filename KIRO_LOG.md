@@ -2,8 +2,20 @@
 
 A dated record of Kiro activity on Spectral. **Authorship must be exact.**
 
-## Status (2026-11-26)
-**No Kiro session has been run on this repository.** Claude (Anthropic) wrote every file so far in a cloud session, and the files were imported. Everything in the `.kiro/` directory is a Claude-authored draft, and each file says so.
+## Status (corrected 2026-11-29)
+**Kiro has been used for real, but not on this repository's app code.** On **2026-11-16** the owner used Kiro IDE
+1.4.178 in spec mode on the original local **benchmark-harness** repo, which was never pushed. Kiro **generated the
+`benchmark-harness` design and task plan** and revised them for 6 reviewed defects. It then **implemented Task 0**,
+the package skeleton with AST import-isolation tests, 6 passing.
+
+That work was imported unchanged on 2026-11-29:
+- [/.kiro/specs/benchmark-harness/](.kiro/specs/benchmark-harness/) holds the spec;
+- [bench-harness-py/](bench-harness-py/) holds the harness code;
+- [docs/kiro-evidence/2026-11-16/](docs/kiro-evidence/2026-11-16/README.md) holds the session summary from Kiro's own
+  records, the owner's log, the git history and the install verification.
+
+**Everything else in this repository was written by Claude** (and reviewed by ChatGPT): the app, the server, the
+other `.kiro/` specs, steering and hooks. That stays true until a session is logged below.
 
 ## Imported Claude-authored work (not Kiro)
 | Date | Commit | What |
@@ -56,7 +68,16 @@ After the script finishes:
 **2026-11-27, owner fix.** In `4f4aa5d` the owner fixed the session script, which exited silently on a normal (non-`--check`) run under `set -e`. Since `8ffa28c`, `scripts/kiro/hand-back.sh` commits only Kiro's recorded changes and the selected evidence, after scanning the exact staged tree; its tests pass 11/11. **Still no Kiro session.**
 
 ## Kiro sessions
-_None yet._ Use this template for each entry:
+### 2026-11-16: benchmark-harness spec and Task 0 (Kiro IDE 1.4.178, spec mode; imported 2026-11-29)
+- **Kiro authored:** `.kiro/specs/benchmark-harness/design.md` and `tasks.md`, plus the Task 0 code and tests
+  (`bench-harness-py/` skeleton and `tests/test_isolation.py`).
+- **Not Kiro:** the requirements v1.2 (owner, Claude and ChatGPT), and harness Tasks 1–3 (Claude Code).
+- **Session:** `sess_25ace0d7…`, "Apply 6 spec defect fixes": 66 tool calls, including `validate_spec_format` × 4,
+  2 sub-agents, and 26 permission prompts answered by the owner.
+- **Result:** `pytest tools/benchmark/tests/test_isolation.py` gave 6 passed (owner's log, 2026-11-16).
+- **Evidence:** [docs/kiro-evidence/2026-11-16/](docs/kiro-evidence/2026-11-16/README.md).
+
+_Next entry: the resistor-edit regrade task, run in Kiro IDE on 2026-11-29 (pending)._ Use this template for each entry:
 
 ```
 ### YYYY-MM-DD HH:MM — <what Kiro was asked to do>
