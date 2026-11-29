@@ -13,7 +13,7 @@
     "build:ui": "cd prototype && bun build.mjs",
     "build:phone-check": "bun bench/phone-check/build.mjs",
     "test:phone-check": "node bench/phone-check/browser.test.mjs",
-    "test:e2e": "cd prototype && node e2e-v2.mjs && node e2e-v3.mjs && tsx e2e-v4.mts && tsx e2e-v5.mts && tsx e2e-v6.mts && tsx e2e-landing.mts && tsx e2e-upload.mts && tsx e2e-v7.mts && tsx e2e-demo.mts && tsx e2e-judge.mts && node audit-a11y.mjs",
+    "test:e2e": "cd prototype && node e2e-v2.mjs && node e2e-v3.mjs && tsx e2e-v4.mts && tsx e2e-v5.mts && tsx e2e-v6.mts && tsx e2e-landing.mts && tsx e2e-upload.mts && tsx e2e-v7.mts && tsx e2e-demo.mts && tsx e2e-bridge-regrade.mts && tsx e2e-judge.mts && node audit-a11y.mjs",
     "server": "tsx recognition/server/server.ts",
     "bench": "tsx recognition/bench/run.ts",
     "test:sim": "cd sim && tsx --test --test-concurrency=1 test/*.test.ts",
@@ -33,6 +33,7 @@
     "build:mobile-intake": "bun bench/mobile-intake/build.mjs",
     "test:mobile-intake": "node bench/mobile-intake/verify.test.mjs",
     "test:demo": "cd prototype && tsx e2e-demo.mts",
+    "test:bridge-regrade": "cd prototype && tsx e2e-bridge-regrade.mts",
     "test:judge": "cd prototype && tsx e2e-judge.mts",
     "test:hosted": "cd prototype && tsx e2e-hosted.mts",
     "demo:video": "cd prototype && tsx demo-video.mts demo-video && tsx demo-video-verify.mts demo-video"

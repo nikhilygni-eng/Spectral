@@ -5,7 +5,9 @@ Spectral turns a hand-drawn circuit into one you can simulate and check, and ref
 **Try it:** <https://spectral-judge.onrender.com>. It is free with no sign-in. Under "Judging?", open the Wheatstone bridge sample. The free host sleeps when idle, so the first visit can take about a minute. **Demo video:** <https://www.youtube.com/watch?v=l5lT3MkGdDk>. This bundle holds the app, its server and the built-in Wheatstone bridge demo. The server runs **native ngspice** to cross-check the in-browser solver and needs **no vision API key**.
 
 > **Not in this bundle:** the frozen benchmark kit and its answer key, benchmark tooling and reports, photos, labels and credentials.
-> **Still pending:** real-photo recognition (no live vision call has been made), physical-phone testing, and a Kiro session on the app itself (Kiro's genuine 2026-11-16 output is `.kiro/specs/benchmark-harness/`). The `.kiro/` directory holds Claude-authored drafts, and no Kiro session is recorded.
+> **Kiro:** genuine Kiro output is `.kiro/specs/benchmark-harness/` (design and task plan) and the Task 0 code in `docs/kiro-evidence/2026-11-16/task0-snapshot/`, from a logged Kiro IDE spec-mode session on 2026-11-16; the records are in `docs/kiro-evidence/`. The other `.kiro/` steering files and specs are Claude-authored.
+> **Still pending:** real-photo recognition (no live vision call has been made) and physical-phone testing.
+> **Judges:** see `docs/JUDGES.md`; architecture in `docs/ARCHITECTURE.md` and `docs/architecture.png`.
 > **License:** MIT (see `LICENSE`). Fonts and dependencies keep their own licenses; see `THIRD_PARTY_NOTICES.md`.
 
 ## Requirements
@@ -27,7 +29,7 @@ Open <http://127.0.0.1:8787/> and follow **Open the Wheatstone bridge sample** u
 2. Tap **R4**. It reads "58% sure · read as '1k or 10k (smudged)'", and each choice previews its answer. Choose **10 kΩ**: the bridge balances, and nodes a and b both read **6.67 V**.
 3. Open **Parts list** and change R2 to `1k`. Back on **Node voltages**: a = **5.19 V**, b = **5.38 V**.
 4. Press **Cross-check with ngspice**: "✓ Engines agree".
-5. Type `6.67` and press **Check**: "Doesn't match. The preview simulation gives 5.19 V." Type `5.19`: "Matches the preview simulation (5.19 V) … Cross-checked: ngspice ⟨version⟩ agrees."
+5. Type `6.67` and press **Check**: "Doesn't match. The preview simulation gives 5.19 V." Type `5.19`: "Matches the preview simulation (5.19 V) … Cross-checked: ngspice 44.2 agrees" (the version your server has installed)."
 
 Without the server, you can open `prototype/dist/index.html` directly, or put it on any static host. Steps 1–3 and 5 work with the in-browser solver only, and the page says the grade is not cross-checked.
 

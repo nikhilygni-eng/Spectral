@@ -55,8 +55,8 @@
     "benchmark/kiro/recognition_schema.json": 1,
     "benchmark/kiro/PROMPT.md": 1,
     ".kiro/specs/benchmark-harness/.config.kiro": 1,
-    "/home/escanor/Projects/benchmark-harness/design.md": 1,
-    "/home/escanor/Projects/spectral": 1
+    "~/Projects/benchmark-harness/design.md": 1,
+    "~/Projects/spectral": 1
   },
   "permission_decisions": {},
   "sub_executions": [

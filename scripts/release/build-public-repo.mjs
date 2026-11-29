@@ -20,6 +20,12 @@ rmSync(out, { recursive: true, force: true }); cpSync(bundle, out, { recursive: 
 for (const f of ["deploy/Dockerfile", "deploy/render-judge.yaml", ".dockerignore"]) { mkdirSync(join(out, f, ".."), { recursive: true }); cpSync(join(repo, f), join(out, f)); }
 mkdirSync(join(out, "docs/screenshots"), { recursive: true });
 for (const f of readdirSync(join(repo, "docs/screenshots"))) cpSync(join(repo, "docs/screenshots", f), join(out, "docs/screenshots", f));
+cpSync(join(repo, "docs/architecture.png"), join(out, "docs/architecture.png")); // the diagram image (images are kept out of the judge bundle)
+// Judge docs and the sanitized Kiro evidence (docs/ is outside the judge bundle). The private harness log and the
+// mixed-authorship bench-harness-py stay out: they contain frozen-benchmark material. The audit below scans all of it.
+for (const f of ["docs/JUDGES.md", "docs/ARCHITECTURE.md"]) cpSync(join(repo, f), join(out, f));
+cpSync(join(repo, "docs/kiro-evidence"), join(out, "docs/kiro-evidence"), { recursive: true,
+  filter: (src) => !/KIRO_LOG_harness-repo\.md$|__pycache__|\.pyc$/.test(src) });
 writeFileSync(join(out, ".gitignore"), "node_modules/\nprototype/dist/\ndist/\n.env\n.env.*\nkiro-session/\n");
 // RELEASE_MANIFEST.txt describes the judge bundle, not this tree
 rmSync(join(out, "RELEASE_MANIFEST.txt"));

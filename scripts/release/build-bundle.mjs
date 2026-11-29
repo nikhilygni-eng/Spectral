@@ -22,6 +22,8 @@ export const ALLOW = [
   "prototype/src", "prototype/fonts", "prototype/build.mjs", "prototype/tsconfig.json",
   "prototype/e2e-demo.mts", "prototype/e2e-judge.mts", "prototype/e2e-hosted.mts", "prototype/demo-bridge.mts",
   "tools/spectral-bench-mcp/server.mjs",     // referenced by .kiro/settings/mcp.json (no benchmark data)
+  // Genuine Kiro evidence and judge docs (added 2026-11-29; scanned by verify-bundle like everything else)
+  "prototype/e2e-bridge-regrade.mts",
 ];
 const sha = (b) => createHash("sha256").update(b).digest("hex");
 const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });

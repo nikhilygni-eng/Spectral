@@ -3,7 +3,7 @@
 **Prepared 2026-11-29 by Claude Code** (cloud session driving the owner's laptop over Desktop Commander), for
 ChatGPT's supervision. Every result below was run on **the owner's laptop** (Kubuntu, kernel 7.0, Node 22.22.1,
 Bun 1.4.5, ngspice-45.2, Kiro IDE 1.4.178). **GitHub Actions minutes used this session: 0. Paid API requests: 0.
-Live vision calls: 0.** Last updated 2026-11-29 09:00 IST.
+Live vision calls: 0.** Last updated 2026-11-29 09:35 IST.
 
 ## 1. Overall readiness: **NOT YET SUBMITTABLE, about 1–2 hours of owner actions away**
 | Rule requirement ([official rules](https://kiroween.devpost.com/rules); deadline **4 Dec 2026, 2:00 pm PT, which is 5 Dec 03:30 IST**) | Status |
@@ -19,7 +19,7 @@ Live vision calls: 0.** Last updated 2026-11-29 09:00 IST.
 |---|---|---|---|
 | `~/Projects/Spectral-evidence` | `kiro/evidence-2026-11-16` | `8926ae3`, `23da7d8`, `1470069`, `2b5f4a3` and this report's update (all `[skip ci]`, on `397fc37`, the PR #3 head; fast-forward) | Kiro evidence import, status corrections, this report, Gemini adapter and owner runbook |
 | `~/Projects/Spectral-qa` | detached at `397fc37` | — | local QA worktree |
-| `~/Projects/Spectral-gh` | `kiro/resistor-edit-regrade` | `397fc37` + uncommitted Kiro edits | **Kiro session running; not touched by Claude** |
+| `~/Projects/Spectral-gh` | `kiro/resistor-edit-regrade` | `397fc37` + Kiro's uncommitted edits (3 files) | Kiro finished editing at 08:51 and is **waiting for your "Review changes" answer**; not touched by Claude |
 | `~/Projects/spectral` (original harness repo) | `main` | `b5a8b20` | **untouched**; source of the Kiro evidence |
 
 Remote state, unchanged: handoff branch `4ea6e34` (deployed); PR #3 `claude/submission-readiness` `397fc37` (draft);
@@ -51,35 +51,45 @@ Remote state, unchanged: handoff branch `4ea6e34` (deployed); PR #3 `claude/subm
 | When | Tool | Kiro authored | Not Kiro | Evidence |
 |---|---|---|---|---|
 | 2026-11-16, 15:41–16:38 IST | Kiro IDE 1.4.178, **spec mode**, session `sess_25ace0d7…` | benchmark-harness `design.md` (965 lines) and `tasks.md` (13 groups), revised for 6 defects; **Task 0 code and tests** (6 pass, re-run today) | requirements v1.2 (owner, Claude, ChatGPT); Tasks 1–3 (Claude Code) | [docs/kiro-evidence/2026-11-16](docs/kiro-evidence/2026-11-16/README.md): 66 Kiro tool calls, `validate_spec_format` × 4, 2 sub-agents, 26 owner permission decisions |
-| 2026-11-29 | Kiro IDE 1.4.178, app task (session `sess_62c06102…`, started 08:21 IST) | **in progress**: so far 7 Wheatstone-bridge regression tests in `core/test/engine-check.test.ts`, no app change | — | to be summarised when the session ends |
+| 2026-11-29 | Kiro IDE 1.4.178, app task (session `sess_62c06102…`, started 08:21 IST) | 7 Wheatstone-bridge regression tests (`core/test/engine-check.test.ts`) and task notes in two specs; ran core 117/117, demo 33/33, v6 31/31 | the bridge **browser** regression `prototype/e2e-bridge-regrade.mts` (Claude) | session summary ready (`scripts/kiro/summarize-ide-session.py`): 206 events, 47 tool calls, 1 sub-agent, 17 owner prompts; imported after you accept |
 
 **Not evidenced, so not claimed:** Kiro running this app's hooks or MCP server, and Powers (none exist).
 
 ## 5. Kiro on the app: in progress (started 08:21 IST)
-**Preliminary review by Claude (read-only, 08:50 IST; not final).** Kiro's uncommitted diff adds 7 tests, 174 lines,
-to `core/test/engine-check.test.ts`. They check that every resistor or source edit changes `simulationKey`, that a
-stale agreeing check is withheld as `ENGINE_CHECK_STALE` when agreement is required, that a stale disagreement
-doesn't block the edited circuit, and the balanced-bridge physics (V(a) = 6.67 V). Applied to a copy in the QA
-worktree, the file passes **15/15** (8 existing + 7 new). Review notes:
-- two assertions only restate the key inequality and don't exercise the UI guard in `App.tsx`;
-- the "no aliasing" test is weak (its last assertion is trivially true);
-- no browser test of the edit-clears-grade path yet.
-Final review, tests and the Kiro-attributed commit follow when the session ends.
+**Status:** Kiro's session (`sess_62c06102…`, vibe mode, "Wheatstone bridge grade invalidation", 08:26–08:51 IST)
+has finished its edits and is waiting at Kiro's **Review changes** prompt (16 of 17 owner prompts answered).
+Nothing is committed until you answer it.
 
-The task as given to Kiro:
-> Use the existing .kiro specs and Wheatstone demo to verify that editing a resistor clears the previous grade. Add a regression test if coverage is missing, fix any issue the test exposes, and rerun the relevant browser and ngspice checks. Bun is at ~/.bun/bin/bun and ngspice is installed. Do not commit or push.
+**What Kiro did** (from its session records, counts only): read the `answer-grading-safety` and
+`correction-workflow` specs, `App.tsx`, `PartsEditor.tsx`, `grade.ts`, the demo and e2e tests (47 tool calls:
+execute_bash 14, read_file 13, read_files 8, list_directory 4, grep_search 4); added 7 tests (174 lines) to
+`core/test/engine-check.test.ts`; marked the work in both specs' `tasks.md`. **No app code changed**, and none was
+needed: the edit paths already clear the verdict.
 
-Then tell Claude "Kiro done". Claude will:
-- summarise the session from `~/.kiro/sessions`;
-- review the diff and rerun the tests here;
-- commit it attributed to Kiro, and fill the marked Devpost slot.
+**Independent review by Claude** (Kiro's exact diff, hash `a075dc3c…`, applied to the separate QA worktree, then reverted):
+- reproduced every claim Kiro made: core **117/117**, typecheck, demo **33/33** and v6 **31/31** with ngspice 45.2;
+- physics checked: R1/R2 = R3/R4 at R4 = 10 kΩ, so V(a) = 10 × 2/3 = 6.67 V, matching Kiro's assertion;
+- weak spots: two assertions restate the key inequality instead of exercising the UI guard; the "no aliasing"
+  test's last assertion is trivially true; and no browser test covered *grade the bridge, then edit it*. Kiro's
+  spec note ("both mechanisms tested") holds only together with the older RC browser test.
+- **Strengthened (Claude, separate file, Kiro's tests untouched):** `prototype/e2e-bridge-regrade.mts` grades the
+  balanced bridge, then changes it three ways (typed R2, typed R4, Undo). The old verdict must vanish at once and the
+  re-grade must use the new circuit. **19/19** on desktop and an emulated Pixel 7; added to `npm run test:e2e`.
+
+**After you answer "Review changes" (Accept)**, Claude runs `/tmp/qa/kiro_import.sh`. It refuses if the diff
+differs from the reviewed one, commits Kiro's 3 files as Kiro's work (`[skip ci]`), and writes the sanitized
+summary to `docs/kiro-evidence/2026-11-29/`.
 
 ## 6. Actual test results (laptop, 2026-11-29, `397fc37`; every exit code 0 unless noted)
 | Check | Command | Result |
 |---|---|---|
 | Type check | `npm run typecheck && npx tsc -p prototype --noEmit` | pass |
 | Lint | — | **no linter is configured** in this repo; none run |
-| Unit, integration, property | `npm test` (rerun at `2b5f4a3`, 08:50 IST) | core 110, recognition 156, MCP 5, sim 19 (ngspice 45.2), bench-integration 17: **307/307**, 0 skipped |
+| Unit, integration, property | `npm test` (rerun 09:10 IST, with the new photo-importer tests) | core 110, recognition 158, MCP 5, sim 19 (ngspice 45.2), bench-integration 17: **309/309**, 0 skipped |
+| Full browser suite (09:15 IST) | `REQUIRE_NGSPICE=1 npm run test:e2e` | **374/374** checks: 25, 36, 25, 23, 31, 57, 51, 43, demo 33, **bridge regrade 19 (new)**, judge 31; a11y 0 blocking |
+| Kiro's 2026-11-29 diff (QA worktree, then reverted) | core tests, typecheck, `e2e-demo`, `e2e-v6` | **117/117**, pass, **33/33**, **31/31** |
+| Kiro Task 0 exactly as committed (`909ee19`) | `pytest` in the harness venv | **6/6** |
+| Photo importer (synthetic images) | `tsx --test test/import-photos.test.ts` | **2/2** |
 | Gemini adapter (local fake on 127.0.0.1, dummy key) | `tsx --test test/v111-gemini-provider.test.ts` | **10/10**: request shape, key never in URL, exact bytes, refusals, 429 abort, pacing, CLI refuses without the flag and sends 0 requests |
 | Production build | `npm run build:ui` | pass |
 | Browser e2e (incl. Pixel 7 emulation, offline file, fake vision API, a11y) | `npm run test:e2e` | 23, 31, 57, 51, 43 (plus the v2/v3 suites), demo **33/33**, judge **31/31**; a11y **0 blocking**; exit 0 |
@@ -91,7 +101,7 @@ Then tell Claude "Kiro done". Claude will:
 | Judge bundle audit and negatives | `build-bundle`, `verify-bundle`, `verify-bundle.test` | VERIFIED; **13/13** planted items caught |
 | Public package audit and negatives | `build-public-repo.mjs`, `build-public-repo.test.sh` | audit clean (120 files); **11/11** |
 | Secret scan, key literals | `check-secrets.mjs`, `git grep sk-ant-…` | clean |
-| Dependency audit | `npm audit` | **0 vulnerabilities** |
+| Dependency audit | `npm audit` on a lockfile generated in a throwaway copy (the repo has no lockfile) | **0 vulnerabilities** (prod and full) |
 | **Live deployment** (real Chromium, desktop and Pixel 7 emulation) | `MODE=server BASE=https://spectral-judge.onrender.com/ npm run test:hosted` | **13/13**: server mode, "✓ Engines agree" (ngspice 44.2), cross-checked grade, no page errors |
 | Recognition readiness | `bench:readiness:v111 ~/Projects/spectral-staging/benchmark` | **NOT READY** (exit 1): see section 7 |
 | Workflow triggers, all 31 branches | `git show <ref>:.github/workflows/*` | only `push`, `pull_request`, `workflow_dispatch`; **no** `schedule`, `workflow_run`, `repository_dispatch` or `pull_request_target` |
@@ -132,10 +142,17 @@ recognition answers 503, and there is no API spend. The MIT license and README a
 app code is unchanged.
 
 ## 9. Public release readiness
-**Safe to publish once you approve.** Rebuilt from `2b5f4a3`: 119 files, one commit with no history, MIT, no
-`.github` (so it can't run Actions), with Kiro's genuine benchmark-harness spec included. Judge bundle re-verified
-(107 files, 13/13 negatives). **Gap:** the package has the `.kiro` specs but not `docs/kiro-evidence/` or
-`KIRO_LOG.md`; add them to the allowlist when it's rebuilt after the Kiro session.
+**Safe to publish once you approve.** Rebuilt 09:30 IST: **166 files**, one commit with no history, MIT, no `.github`
+(so it can't run Actions). It now includes `docs/JUDGES.md`, `docs/ARCHITECTURE.md`, `docs/architecture.png` and the
+sanitized Kiro evidence `docs/kiro-evidence/2026-11-16/` with **Kiro's Task 0 code exactly as committed**
+(`task0-snapshot/`, 6/6 tests). Audit clean (frozen-kit scan of 34 answer values and 22 netlist lines), 11/11
+negatives, secret and Kiro-config checks pass; 0 placeholders, emails or local paths. Judge bundle VERIFIED (108
+files, 13/13).
+
+**Deliberately excluded**, because the audit found frozen-benchmark material in them: the mixed Kiro/Claude
+`bench-harness-py/` (its tests quote an answer-script line and the answer-key hash) and the private
+`KIRO_LOG_harness-repo.md` (answer-key hash). `KIRO_LOG.md` stays private as an internal status file. After you
+accept Kiro's 2026-11-29 changes, its session summary is added and the package rebuilt.
 
 **Zero-minute publication order** (each needs approval):
 1. Push `kiro/evidence-2026-11-16` to `claude/submission-readiness` (fast-forward). `ci.yml` fires on push and
@@ -151,23 +168,26 @@ Current Actions usage could not be read: the billing API needs `gh auth refresh 
 links, and the negative tests pass 11/11. The development repo stays private.
 
 ## 10. Exact actions required from you
-1. **Let the Kiro session finish** (section 5), then say "Kiro done".
-2. **Approve pushing** these, all `[skip ci]` or without workflows, so **0 Actions minutes**:
-   1. `kiro/evidence-2026-11-16`, fast-forwarding PR #3 (`claude/submission-readiness`);
-   2. the rebuilt `public-release-candidate`;
-   3. after the Kiro session, its branch.
-3. **Approve publishing:** create an empty public repo, for example `spectral-kiroween`, and tell Claude its name.
-4. **Recognition:** draw, photograph, label, set the free key and run (`bench/OWNER_RECOGNITION_RUNBOOK.md`), or submit without a recognition claim.
-5. **Submit on Devpost** once 1–3 are done. Claude will finish the Kiro paragraph from the real session.
+**Physical owner actions (only these remain):**
+1. **Kiro window:** answer **Review changes → Accept**, then close the session. Tell Claude "Kiro accepted".
+2. **Benchmark** (optional for submission, needed for any recognition claim): draw, photograph, import, label,
+   free Gemini key, one run. Follow the quick version at the top of `bench/OWNER_RECOGNITION_RUNBOOK.md`.
+3. **Record the demo video** with `docs/DEMO_VIDEO_SCRIPT.md` and upload it to YouTube as Public (or keep the
+   102-second video).
+4. **Approve GitHub steps** (section 9), e.g. "push 1, publish 5". Claude runs them; 0 Actions minutes.
+5. **Devpost:** paste `docs/DEVPOST_FINAL.md`, fill its ⟨slots⟩ (repo URL, video URL, student prize), add
+   `docs/architecture.png` and the screenshots to the gallery, and submit before **5 Dec 03:30 IST**.
 
 ## 11. Final submission checklist
-- [x] Live URL, free, no credentials (13/13 live)
+- [x] Live URL, free, no credentials (13/13 live today)
 - [x] MIT license (approved)
-- [x] Demo video under 3 min, public
-- [x] Frozen validator 42/42; full local QA green; 0 vulnerabilities; secrets clean
-- [x] Genuine Kiro evidence in the repo (2026-11-16)
-- [ ] Kiro session on the app, logged
-- [ ] Push approvals; public repo created and pushed; About section shows MIT
-- [ ] Devpost "How we used Kiro" finalised from the logs
-- [ ] Recognition: benchmark run, or limitation stated (already stated)
+- [x] Genuine Kiro evidence in the repo (2026-11-16); Kiro app session reviewed and reproduced (2026-11-29)
+- [x] Full local QA green (section 6); 0 vulnerabilities; secrets clean
+- [x] Public package rebuilt with sanitized Kiro evidence, judge instructions and the architecture image; audits pass
+- [x] Devpost text, video script, judge instructions, architecture diagram prepared
+- [ ] Accept Kiro's changes; import them as Kiro's commit
+- [ ] Demo video recorded and public (or keep the existing one)
+- [ ] Push and publish approvals; public repo About shows MIT
+- [ ] Recognition: benchmark run and scored, or the limitation stated (already stated)
 - [ ] Devpost submitted before **5 Dec 03:30 IST**
+

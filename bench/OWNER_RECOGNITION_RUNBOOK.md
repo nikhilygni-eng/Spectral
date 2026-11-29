@@ -5,6 +5,18 @@ produces comes from your real photos and one live run that you start yourself.
 
 Kit: `bench/incoming/Spectral_benchmark_kit_v1.1.1.zip` (SHA-256 `97f5e877…328a`, frozen 14 Nov 2026). Don't edit it.
 
+## Quick version (one screen)
+
+1. Print both PDFs from `~/Downloads` (2 copies each).
+2. Two people each draw all 15 sheets (rules in section 2).
+3. Each drafter photographs their 15 sheets **in order D01…D05, T01…T10**, on the phone's standard 12 MP JPEG
+   setting, with the lighting in section 3. No flash, no edits.
+4. Copy each drafter's 15 photos into its own folder on the laptop, e.g. `~/Downloads/drafterA/`, then:
+   `npx tsx bench/import-photos.mts ~/Downloads/drafterA --drafter A` (and the same for B).
+   Open the `review-A.html` / `review-B.html` it writes and check every sheet ID.
+5. Label the 54 answer lines with `bench/frozen-photos/Spectral_Answer_Box_Labeller.html` (section 4).
+6. Free Gemini key, hidden prompt, readiness, one live run, import and score (sections 5–9).
+
 ## 1. Print (2 copies of each)
 
 - `print/Spectral_worksheets_15_circuits.pdf`: 16 pages, the 15 circuits with current arrows. No answers.
@@ -37,7 +49,8 @@ Lighting rotates in this order for each file: daylight near a window → indoor 
 | Indoor tube light | D01_B, D03_A, D04_B, T01_A, T02_B, T04_A, T05_B, T07_A, T08_B, T10_A |
 | Dim desk lamp | D02_A, D03_B, D05_A, T01_B, T03_A, T04_B, T06_A, T07_B, T09_A, T10_B |
 
-Name them exactly as below and copy them to the laptop:
+Import them with `bench/import-photos.mts` (quick version, step 4). It copies the bytes unchanged, names them, refuses
+anything that isn't a real JPEG or is over 7.5 MiB, and never overwrites. The resulting layout:
 
 ```
 ~/Projects/Spectral-evidence/bench/frozen-photos/
@@ -68,7 +81,8 @@ npm run bench:recognition:v111 -- check bench/frozen-photos
    limits fail with HTTP 429 and nothing is charged.
 3. On the AI Studio **Rate limit** page, pick a vision-capable **Flash-Lite** model whose free requests-per-day
    limit is at least 40, and copy its exact model ID (not a `-latest` alias). The full Flash models were reported at
-   about 20 requests per day on the free tier, which is too few for a 40-request worst case.
+   about 20 requests per day on the free tier, which is too few for a 40-request worst case. Also note its
+   requests-per-minute limit for `SPECTRAL_VISION_RPM` below.
 4. Note: free-tier prompts and photos may be used by Google to improve its products. These are hand-drawn circuit
    sheets with no personal data, but don't photograph anything else on the desk.
 

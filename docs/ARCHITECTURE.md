@@ -1,5 +1,7 @@
 # Spectral architecture (V6)
 
+**At submission (2026-11-29):** see [architecture.png](architecture.png) (source: `architecture.html`, rendered by `prototype/render-architecture.mts`). The diagram below is the V6 detail.
+
 *Claude wrote this from the code at V6. Labels: **[tested]** means covered by automated tests that pass in CI; **[mock]** means it runs on fixed fake data; **[untested]** means it's built but has never run for real.*
 
 ```mermaid

@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- Architecture at submission (authored by Claude, 2026-11-29). Rendered to docs/architecture.png by
+     prototype/render-architecture.mts. Plain HTML/CSS, no external assets. -->
+<meta charset="utf-8"><title>Spectral architecture</title>
+<style>
+  :root { --ink:#1d2433; --muted:#5b6477; --line:#9aa3b5; --paper:#fbfbf8; --blue:#1f5fbf; --green:#1d7a4f; --amber:#a35d00; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.35 "Instrument Sans", system-ui, sans-serif; }
+  .wrap { width:1520px; padding:36px 40px; box-sizing:border-box; }
+  h1 { font-size:30px; margin:0 0 4px; letter-spacing:-.01em } .sub { color:var(--muted); margin:0 0 26px }
+  .grid { display:grid; grid-template-columns: 1.15fr 1fr .9fr; gap:26px; align-items:start }
+  .zone { border:2px solid var(--line); border-radius:14px; padding:16px 16px 10px; background:#fff }
+  .zone h2 { margin:0 0 10px; font-size:17px } .zone h2 small { color:var(--muted); font-weight:500 }
+  .box { border:1.5px solid var(--ink); border-radius:9px; padding:8px 11px; margin:0 0 9px; background:#fff }
+  .box b { display:block } .box span { color:var(--muted); font-size:13.5px }
+  .gate { border-color:var(--green); border-width:2.5px; background:#f1faf5 } .gate b { color:var(--green) }
+  .eng { border-color:var(--blue); background:#f2f6fd } .eng b { color:var(--blue) }
+  .warn { border-style:dashed; border-color:var(--amber) } .warn b { color:var(--amber) }
+  .arrow { text-align:center; color:var(--muted); margin:-3px 0 6px; font-size:13px }
+  .legend { margin-top:20px; color:var(--muted); font-size:13.5px }
+  .kiro { border-color:#6b3fa0; background:#f7f2fc } .kiro b { color:#6b3fa0 }
+</style>
+<div class="wrap">
+  <h1>Spectral: graded only when nothing is in doubt</h1>
+  <p class="sub">Architecture at submission, 29 Nov 2026. Live at spectral-judge.onrender.com (Render free plan, Docker image with ngspice).</p>
+  <div class="grid">
+    <div class="zone"><h2>Browser <small>single HTML file, works offline</small></h2>
+      <div class="box"><b>Photo or built-in sample</b><span>Wheatstone bridge sample for judges</span></div>
+      <div class="arrow">▼</div>
+      <div class="box"><b>Confirm, don't guess</b><span>confidence per part · alternatives preview their answers · parts editor</span></div>
+      <div class="arrow">▼</div>
+      <div class="box eng"><b>Preview MNA solver (TypeScript)</b><span>re-solves on every edit, in milliseconds</span></div>
+      <div class="arrow">▼ result + simulationKey (hash of the exact circuit)</div>
+      <div class="box gate"><b>gradeAnswer: the only verdict</b><span>withholds for 14 coded reasons: unconfirmed part, ambiguous junction, engines disagree, stale or missing cross-check …</span></div>
+    </div>
+    <div class="zone"><h2>Spectral server <small>Node</small></h2>
+      <div class="box"><b>/api/simulate</b><span>rate and concurrency limits · netlist validator</span></div>
+      <div class="arrow">▼</div>
+      <div class="box eng"><b>Native ngspice</b><span>temp dir · timeout · output cap</span></div>
+      <div class="arrow">▼</div>
+      <div class="box eng"><b>Compare engines</b><span>agree / disagree / failed, keyed to the circuit → back to the gate</span></div>
+      <div class="box warn"><b>/api/recognize (off on the live app)</b><span>vision adapters (Claude, Gemini) · strict schema · tested against fakes only</span></div>
+    </div>
+    <div class="zone"><h2>Built and checked with</h2>
+      <div class="box kiro"><b>Kiro IDE</b><span>spec mode: benchmark-harness design and task plan, Task 0 code (16 Nov) · agent session: bridge regrade regression tests (29 Nov)</span></div>
+      <div class="box"><b>.kiro/</b><span>8 steering files · 8 specs · hooks · MCP config</span></div>
+      <div class="box"><b>Tests</b><span>307 unit, integration and property · browser suites on desktop and emulated Pixel 7</span></div>
+      <div class="box warn"><b>Frozen 30-photo benchmark</b><span>answer key never reachable from model code · 42/42 reference values match both engines · real-photo run pending</span></div>
+    </div>
+  </div>
+  <p class="legend">Blue: simulation engines. Green: the verdict gate. Dashed amber: built and tested offline, no live result claimed.</p>
+</div>
