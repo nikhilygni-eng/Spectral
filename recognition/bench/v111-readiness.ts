@@ -100,7 +100,8 @@ export async function checkV111Readiness(inputs: string, opts: ReadinessOptions 
   // 4. Credentials (presence only) and endpoint.
   const apiKeyConfigured = !!env.SPECTRAL_VISION_API_KEY;
   if (!apiKeyConfigured) blockers.push("SPECTRAL_VISION_API_KEY is not set on this machine.");
-  let endpoint = "https://api.anthropic.com";
+  // SPECTRAL_VISION_PROVIDER=gemini selects the Gemini adapter's endpoint (v111-gemini-provider.ts).
+  let endpoint = env.SPECTRAL_VISION_PROVIDER === "gemini" ? "https://generativelanguage.googleapis.com" : "https://api.anthropic.com";
   try { if (env.SPECTRAL_VISION_BASE_URL) endpoint = new URL(env.SPECTRAL_VISION_BASE_URL).origin; }
   catch { blockers.push("SPECTRAL_VISION_BASE_URL is not a valid URL."); }
 
@@ -122,7 +123,7 @@ export async function checkV111Readiness(inputs: string, opts: ReadinessOptions 
 
   return {
     ready: blockers.length === 0,
-    notice: "Offline readiness check. No API call was made and nothing was written. Live use still needs the owner's approval; the capture CLI is fixture-only.",
+    notice: "Offline readiness check. No API call was made and nothing was written. A live capture runs only with the owner's explicit --i-approve-live-vision-calls flag.",
     intake, configuration, registry,
     credentials: { apiKeyConfigured, endpoint, liveEndpoint: !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(endpoint) },
     limits: { testPhotos, maxAttemptsPerPhoto: MAX_ATTEMPTS, maxRequests, maxTokensPerRequest: configuration.maxTokens, maxOutputTokens },

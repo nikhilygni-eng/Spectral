@@ -211,8 +211,11 @@ test("runner + adapter (synthetic replies): exact bytes saved; retries, timeouts
   assert.equal(existsSync(join(dir, "repeat")), false);
 });
 
-test("the benchmark CLI stays fixture-only and never imports the adapter", () => {
+test("the benchmark CLI loads a live adapter only behind the owner's explicit flag", () => {
+  // Updated 2026-11-29 at the owner's request: the CLI may run a live capture, but only with
+  // --i-approve-live-vision-calls, and it never imports an adapter at module load.
   const cli = readFileSync(join(here, "..", "bench", "v111-capture.ts"), "utf8");
-  assert.doesNotMatch(cli, /v111-claude-provider/);
-  assert.match(cli, /This CLI only runs the offline fixture provider/);
+  assert.doesNotMatch(cli, /^import[^\n]*v111-claude-provider/m);
+  assert.match(cli, /Refusing a live capture without --i-approve-live-vision-calls\. Nothing was sent\./);
+  assert.match(cli, /liveApproved: true/);
 });

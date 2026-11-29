@@ -111,13 +111,14 @@ test("input isolation: the capture runner's import graph never reaches truth loa
   const walk = (file: string) => {
     if (seen.has(file)) return; seen.add(file);
     const src = readFileSync(file, "utf8");
-    for (const m of src.matchAll(/(?:import|export)[^"'`]*?from\s+["'](\.[^"']+)["']/g)) walk(resolve(dirname(file), m[1]));
+    for (const m of src.matchAll(/(?:import|export)[^"'`]*?from\s+["'](\.[^"']+)["']|import\(\s*["'](\.[^"']+)["']\s*\)/g)) walk(resolve(dirname(file), m[1] ?? m[2]));
   };
   walk(CLI);
   const files = [...seen].map(f => f.slice(resolve(here, "..", "..").length + 1)).sort();
+  // Static and dynamic imports. The two live adapters load only after the owner's explicit flag.
   assert.deepEqual(files, [
-    "recognition/bench/v111-capture.ts", "recognition/bench/v111-fixture-provider.ts",
-    "recognition/bench/v111-model-inputs.ts", "recognition/bench/v111-test-registry.ts",
+    "recognition/bench/v111-capture.ts", "recognition/bench/v111-claude-provider.ts", "recognition/bench/v111-fixture-provider.ts",
+    "recognition/bench/v111-gemini-provider.ts", "recognition/bench/v111-model-inputs.ts", "recognition/bench/v111-test-registry.ts",
   ]);
   for (const f of seen) assert.doesNotMatch(readFileSync(f, "utf8").replace(/^\s*\/\/.*$/gm, ""), /ground_truth|answer_key|answer_boxes|netlists/, f);
 });
@@ -279,12 +280,14 @@ test("timeouts are failed attempts; a different model aborts with nothing writte
   assert.equal(calls, 0, "a missing photo is found before the first call");
 });
 
-test("CLI: runs fixtures only, refuses anything else before any call", async t => {
+test("CLI: runs fixtures, refuses a live run without the owner's flag, before any call", async t => {
   const { dir, photosOnly } = await buildInputs();
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const fx = writeFixtures(dir);
   const live = spawnSync(process.execPath, ["--import", "tsx", CLI, photosOnly, join(dir, "c0")], { encoding: "utf8" });
-  assert.equal(live.status, 2); assert.match(live.stderr, /makes no vision calls/); assert.equal(existsSync(join(dir, "c0")), false);
+  assert.equal(live.status, 2); assert.match(live.stderr, /Nothing was sent\./); assert.equal(existsSync(join(dir, "c0")), false);
+  const unflagged = spawnSync(process.execPath, ["--import", "tsx", CLI, photosOnly, join(dir, "c0"), "--live", "gemini"], { encoding: "utf8", env: { ...process.env, SPECTRAL_VISION_API_KEY: "dummy-not-a-credential" } });
+  assert.equal(unflagged.status, 2); assert.match(unflagged.stderr, /Refusing a live capture without --i-approve-live-vision-calls/); assert.equal(existsSync(join(dir, "c0")), false);
   const ok = spawnSync(process.execPath, ["--import", "tsx", CLI, photosOnly, join(dir, "c1"), "--fixtures", fx, "--model", "synthetic-fixture-cli"], { encoding: "utf8" });
   assert.equal(ok.status, 0, ok.stderr);
   assert.match(ok.stdout, /SYNTHETIC fixture capture: 19\/20 .* Not a benchmark result\./);

@@ -50,4 +50,4 @@ console.log({
 - **Pinned model.** `pinned: true`. If the API reports a different model ID, pin that exact ID only as a new, deliberate configuration.
 - **Usage recorded.** Note `usage.input_tokens`. Pass it to the readiness check as `--input-tokens-per-request`, with your rates, for a cost estimate.
 
-If any criterion fails, don't run the 20-photo capture. The capture CLI stays fixture-only until a live mode with an explicit spend confirmation is added and approved.
+If any criterion fails, don't run the 20-photo capture. The capture CLI's live mode runs only with `--i-approve-live-vision-calls` (see `bench/OWNER_RECOGNITION_RUNBOOK.md`).

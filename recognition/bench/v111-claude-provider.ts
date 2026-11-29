@@ -27,8 +27,7 @@ export interface ClaudeV111Config {
   maxTokens?: number;
   fetchImpl?: typeof fetch;
   /**
-   * Must be true for any non-loopback base URL. Nothing in the repo sets it: the benchmark CLI stays
-   * fixture-only until the owner approves live use.
+   * Must be true for any non-loopback base URL. Only the capture CLI's --i-approve-live-vision-calls path sets it.
    */
   liveApproved?: boolean;
 }

@@ -72,6 +72,12 @@ export interface CaptureOptions {
   attemptTimeoutMs?: number;
   /** Override for tests only. */
   modelInputs?: ModelSideInputs;
+  /**
+   * Minimum gap between the first requests of consecutive photos, for per-minute rate limits. The wait happens
+   * before a photo's first request, so it is outside that photo's measured latency. Retries are never delayed.
+   * Default 0.
+   */
+  minStartGapMs?: number;
 }
 
 function readPhoto(inputs: string, file: string): Buffer {
@@ -125,7 +131,11 @@ export async function runV111Capture(inputs: string, captureDir: string, provide
     mkdirSync(join(stage, "rejected"));
     const rows: Array<Record<string, unknown>> = [];
     const log: Array<{ photo_id: string; attempts: Attempt[] }> = [];
+    let lastStart: number | null = null;
     for (const p of photos) {
+      const gap = opts.minStartGapMs ?? 0;
+      if (gap > 0 && lastStart !== null) { const wait = lastStart + gap - performance.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait)); }
+      lastStart = performance.now();
       const attempts: Attempt[] = [];
       let started: number | null = null, completed: number | null = null, accepted: Buffer | null = null;
       for (let n = 1; n <= MAX_ATTEMPTS && accepted === null; n++) {
@@ -141,6 +151,9 @@ export async function runV111Capture(inputs: string, captureDir: string, provide
             new Promise<never>((_, reject) => ctl.signal.addEventListener("abort", () => reject(new Error("TIMEOUT")), { once: true })),
           ]);
         } catch (e) {
+          // A provider rate or quota limit is not a recognition failure: stop the run and write nothing.
+          if (!ctl.signal.aborted && (e as { abortRun?: unknown })?.abortRun === true)
+            throw new Error(`${p.photo_id}: ${(e as Error).message} Run aborted; nothing written.`);
           outcome = ctl.signal.aborted ? "timeout" : "provider_error";
           detail = short(ctl.signal.aborted ? `no reply within ${timeoutMs} ms` : (e as Error)?.message ?? String(e));
         } finally {
@@ -192,13 +205,34 @@ export async function runV111Capture(inputs: string, captureDir: string, provide
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   const args = process.argv.slice(2);
   const flag = (name: string) => { const i = args.indexOf(name); if (i < 0) return undefined; const v = args[i + 1]; args.splice(i, 2); return v; };
-  const fixtures = flag("--fixtures"), model = flag("--model");
+  const fixtures = flag("--fixtures"), model = flag("--model"), live = flag("--live");
+  const approved = args.includes("--i-approve-live-vision-calls"); if (approved) args.splice(args.indexOf("--i-approve-live-vision-calls"), 1);
   const [inputs, capture, ...extra] = args;
-  if (!inputs || !capture || extra.length) {
-    console.error("Usage: v111-capture.ts <inputs-dir> <new-capture-dir> --fixtures <dir> [--model synthetic-fixture-<name>]");
+  if (!inputs || !capture || extra.length || (live && fixtures)) {
+    console.error("Usage: v111-capture.ts <inputs-dir> <new-capture-dir> --fixtures <dir> [--model synthetic-fixture-<name>]\n" +
+      "   or: v111-capture.ts <inputs-dir> <new-capture-dir> --live gemini|claude --i-approve-live-vision-calls   (owner only; key from SPECTRAL_VISION_API_KEY)");
     process.exitCode = 2;
+  } else if (live) {
+    // Live capture: only with the owner's explicit flag. The key and model come from the environment, never argv.
+    if (live !== "gemini" && live !== "claude") { console.error(`Unknown --live provider "${live}" (gemini or claude).`); process.exitCode = 2; }
+    else if (!approved) { console.error("Refusing a live capture without --i-approve-live-vision-calls. Nothing was sent."); process.exitCode = 2; }
+    else {
+      try {
+        const { geminiV111ProviderFromEnv } = await import("./v111-gemini-provider.ts");
+        const { claudeV111ProviderFromEnv } = await import("./v111-claude-provider.ts");
+        const provider = (live === "gemini" ? geminiV111ProviderFromEnv : claudeV111ProviderFromEnv)(process.env, { liveApproved: true });
+        // Pace photo starts at half the per-minute limit, leaving room for one retry per photo.
+        const rpm = Number(process.env.SPECTRAL_VISION_RPM ?? (live === "gemini" ? 10 : 0));
+        if (!Number.isFinite(rpm) || rpm < 0) throw new Error("SPECTRAL_VISION_RPM must be a non-negative number.");
+        const r = await runV111Capture(inputs, capture, provider, { minStartGapMs: rpm > 0 ? Math.ceil(120_000 / rpm) : 0 });
+        console.log(`LIVE capture (${provider.id}, ${provider.model}): ${r.completed}/${r.photos} schema-valid replies written to ${r.directory}. Import and score it with the v111 commands.`);
+      } catch (e) {
+        console.error((e as Error).message);
+        process.exitCode = 1;
+      }
+    }
   } else if (!fixtures) {
-    console.error("This CLI only runs the offline fixture provider (--fixtures). A live capture needs a provider injected through runV111Capture(); none is wired here, so this command makes no vision calls.");
+    console.error("Pass --fixtures <dir> for an offline synthetic run, or --live gemini|claude --i-approve-live-vision-calls for the owner's live run. Nothing was sent.");
     process.exitCode = 2;
   } else {
     try {
