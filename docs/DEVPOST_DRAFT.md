@@ -16,7 +16,7 @@
 | Official requirement (paraphrased; see the rules links) | Status | What's needed |
 |---|---|---|
 | A new project, started in the submission period (30 Oct – 4 Dec 2026); other pre-existing work disclosed | **Likely OK.** The first commit is `d05c0d9` on 2026-11-25. | **Owner to confirm** that no Spectral work predates 30 Oct 2026. Disclose the third-party pieces listed in §4. |
-| Build a working app **that uses Kiro** (IDE, CLI, Web or Crew) | **BLOCKER.** No Kiro session has run. The `.kiro/` files are Claude-authored drafts ([Kiro evidence](KIRO_EVIDENCE.md), [Kiro log](../KIRO_LOG.md)). | Complete substantive project work in an authenticated Kiro session and record the evidence. |
+| Build a working app **that uses Kiro** (IDE, CLI, Web or Crew) | **Partly met (2026-11-29).** Kiro IDE 1.4.178 was genuinely used in spec mode on 2026-11-16 for the benchmark harness: it generated the design and task plan and implemented Task 0 ([evidence](kiro-evidence/2026-11-16/README.md)). A Kiro session on the app itself is in progress. The app's other `.kiro/` files are Claude-authored. | Log the app session in KIRO_LOG.md, then fill the write-up below from it |
 | `/.kiro` directory at the repo root, not git-ignored | **Present and tracked** (8 steering files, 7 specs, 6 hooks, MCP config) | It must show real Kiro usage; see the row above. |
 | **Public** GitHub repo with all source, assets and instructions | **Pending.** The handoff branch and judge bundle are private. | **Owner decision:** approve a separate public release from the clean-tested judge bundle. |
 | **Open-source license**, detectable in the repo's About section | **Approved: MIT** (2026-11-27), in [`/LICENSE`](../LICENSE). The public package ships it as `LICENSE`. | It must be visible in the **public** repo's About section; see [PUBLIC_RELEASE.md](PUBLIC_RELEASE.md). |
@@ -76,12 +76,14 @@ Spectral turns a hand-drawn circuit into one you can simulate and check, and ref
   - Frozen-benchmark tooling was committed from the owner's account; the README credits Codex.
   - **Kiro:** ⟨fill only from logged sessions in KIRO_LOG.md⟩.
 
-### How we used Kiro *(required; write after real Kiro sessions)*
-- **Specs:** ⟨which of the 7 specs Kiro generated or refined, and what changed⟩
-- **Steering:** ⟨which steering files Kiro loaded, and what difference they made⟩
-- **Hooks:** ⟨which hooks Kiro ran, with output⟩. Candidates: the frozen-kit guard (`npm run --silent bench:intake -- bench/incoming/Spectral_benchmark_kit_v1.1.1.zip --verify`) and the test hooks.
-- **MCP:** ⟨Kiro starting `spectral-bench` from `.kiro/settings/mcp.json`⟩
-- **Property-based testing:** ⟨only if done in Kiro⟩
+### How we used Kiro *(only what the logs show; see [KIRO_LOG.md](../KIRO_LOG.md))*
+- **Spec-driven development (genuine, 2026-11-16).** We wrote the benchmark-harness requirements, with 10 reviewed decisions, and gave them to Kiro IDE in spec mode. **Kiro generated the 965-line design and the 13-group task plan.** We reviewed them, Kiro revised them for six architecture defects, and it checked its output with `validate_spec_format`. The harness was then built task by task from that plan.
+- **Kiro wrote code (genuine).** **Kiro implemented Task 0**: the package skeleton and AST import-isolation tests, which prove the model-calling code can never import the answer key (6 passing, with synthetic negative controls). Claude Code implemented Tasks 1–3 from Kiro's spec, while Kiro was paused, to avoid concurrent edits.
+- **Property-based testing:** Kiro's task plan specified the Hypothesis property tests for the SPICE prefix parser, for round-trips and the "1M means milli" trap. Claude Code implemented them (399 tests).
+- **Steering:** Kiro worked under the harness's steering files: benchmark rules, product and tech ([copies](kiro-evidence/2026-11-16/steering/)).
+- **Supervision:** Kiro asked before acting. Its session record shows 66 tool calls and 26 permission prompts the owner answered ([session summary](kiro-evidence/2026-11-16/kiro-session-summary.json)).
+- **On the app (2026-11-29):** ⟨fill from the logged Kiro session on the resistor-edit task, or delete this line⟩
+- **Hooks and MCP:** the app's 6 hooks and the `spectral-bench` MCP server are configured. ⟨Claim them only if a logged Kiro session ran them.⟩
 
 ### Challenges
 - SPICE suffixes: in SPICE "1M" means milli and "1MEG" means mega, but students write "1M" for mega. The unit parser flags a bare M/m ([`core/src/units.ts`](../core/src/units.ts)).

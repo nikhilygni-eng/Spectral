@@ -1,6 +1,6 @@
 # Run the pending Kiro task in a Codespace (phone-friendly)
 
-**Status: no Kiro session has run on this repo yet** (see `/KIRO_LOG.md`). This folder sets up a private,
+**Status: genuine Kiro use exists for the benchmark harness (2026-11-16, imported); the app task below is still for Kiro** (see `/KIRO_LOG.md`). This folder sets up a private,
 interactive terminal where Kiro can do its task, `wheatstone-regrade-session.sh`:
 
 > Use the existing .kiro specs and Wheatstone demo to verify that editing a resistor clears the previous

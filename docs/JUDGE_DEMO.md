@@ -31,7 +31,7 @@ R4 is the one reading the sample marks as uncertain: "1k or 10k (smudged)". Choo
 ## Say only what is verified
 - **Simulation:** 42/42 for the kit's own ngspice validator (including the ngspice 44.2 inside the Docker release image), the app's native ngspice runner and the app's preview solver ([reports](../bench/results/README.md)).
 - **Not yet measured:** real-photo recognition accuracy, physical-phone results, and any live vision API call. Present these as pending.
-- **Kiro:** the `.kiro` specs, steering and hooks are Claude-authored drafts, and no Kiro session is recorded ([KIRO_EVIDENCE.md](KIRO_EVIDENCE.md)). Don't describe Kiro as having built or run anything until a logged session exists.
+- **Kiro:** Genuine Kiro use is recorded for the benchmark harness: on 2026-11-16 Kiro generated its design and task plan and implemented Task 0 (evidence: [docs/kiro-evidence/2026-11-16/README.md](docs/kiro-evidence/2026-11-16/README.md)). The app's other `.kiro/` files are Claude-authored drafts.
 - **Labels:** keep "sample sketch" and "sample data" visible. Don't use the "Mock:" providers in the demo.
 
 ## Recording

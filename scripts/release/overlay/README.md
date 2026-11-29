@@ -5,7 +5,7 @@ Spectral turns a hand-drawn circuit into one you can simulate and check, and ref
 **Try it:** <https://spectral-judge.onrender.com>. It is free with no sign-in. Under "Judging?", open the Wheatstone bridge sample. The free host sleeps when idle, so the first visit can take about a minute. **Demo video:** <https://www.youtube.com/watch?v=l5lT3MkGdDk>. This bundle holds the app, its server and the built-in Wheatstone bridge demo. The server runs **native ngspice** to cross-check the in-browser solver and needs **no vision API key**.
 
 > **Not in this bundle:** the frozen benchmark kit and its answer key, benchmark tooling and reports, photos, labels and credentials.
-> **Still pending:** real-photo recognition (no live vision call has been made), physical-phone testing, and actual Kiro usage. The `.kiro/` directory holds Claude-authored drafts, and no Kiro session is recorded.
+> **Still pending:** real-photo recognition (no live vision call has been made), physical-phone testing, and a Kiro session on the app itself (Kiro's genuine 2026-11-16 output is `.kiro/specs/benchmark-harness/`). The `.kiro/` directory holds Claude-authored drafts, and no Kiro session is recorded.
 > **License:** MIT (see `LICENSE`). Fonts and dependencies keep their own licenses; see `THIRD_PARTY_NOTICES.md`.
 
 ## Requirements

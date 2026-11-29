@@ -3,7 +3,7 @@
 Reviewed in a cloud session by Claude, from the repository and its git history only. Kiro was not available in this session, so nothing below was run in Kiro.
 
 ## Bottom line
-**No Kiro session is verifiable in this repository.** Every file under `.kiro/` is a Claude-authored draft, and [`KIRO_LOG.md`](../KIRO_LOG.md) records no Kiro session. The git history shows commits only from `Claude <noreply@anthropic.com>` and the owner account `nikhilygni-eng`. No commit is attributed to Kiro, and none mentions a Kiro run. The owner-account commits are the frozen-benchmark tools; their messages make no Kiro claim.
+**Update 2026-11-29: genuine Kiro use is now verifiable.** On 2026-11-16, Kiro IDE (spec mode) generated the benchmark-harness design and task plan and implemented Task 0, imported unchanged; see [kiro-evidence/2026-11-16](kiro-evidence/2026-11-16/README.md). Everything else under `.kiro/` remains a Claude-authored draft, and [`KIRO_LOG.md`](../KIRO_LOG.md) is the record.
 
 ## What exists (all Claude-authored drafts)
 
@@ -68,7 +68,7 @@ No Kiro was available at zero cost:
 - no Kiro configuration or environment variable;
 - no Kiro tool or connector in the session.
 
-**No Kiro session was run, and none is claimed.** Running a spec or hook check through Kiro itself remains pending.
+**On the app's own `.kiro/` drafts, no Kiro session is claimed yet.** The genuine Kiro session (2026-11-16) is on the benchmark harness; see above.
 
 ## Still open
 - **The hook format is unverified.** Have Kiro create one hook itself and compare it with these files.

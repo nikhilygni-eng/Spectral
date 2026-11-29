@@ -11,7 +11,7 @@ these are done. Each one is a stated rule ([official rules](https://kiroween.dev
 
 | # | Release blocker | Rule it fails | Who can clear it | Est. effort |
 |---|---|---|---|---|
-| B1 | **No real Kiro session has been run.** All `.kiro` content is Claude-authored drafts. | "A working application built with Kiro"; "insufficient use of Kiro will result in disqualification"; plus the Kiro write-up | Owner, in a Codespace from a phone or on the laptop ([scripts/kiro/README.md](scripts/kiro/README.md)) | 30–60 min, plus review |
+| B1 | **Partly cleared (2026-11-29).** Genuine Kiro use is documented: on 2026-11-16 Kiro generated the benchmark-harness design and tasks and implemented Task 0 ([evidence](docs/kiro-evidence/2026-11-16/README.md)). A Kiro session on the app itself is in progress. | "A working application built with Kiro"; "insufficient use of Kiro will result in disqualification"; plus the Kiro write-up | Owner, in a Codespace from a phone or on the laptop ([scripts/kiro/README.md](scripts/kiro/README.md)) | 30–60 min, plus review |
 | B2 | **The repository is private.** The license is solved: MIT was approved and added on 2026-11-27. | The repo must be public, with a detectable OSS license file | Owner: after final review, create an empty public repo and tell Claude its name; Claude pushes the audited package ([docs/PUBLIC_RELEASE.md](docs/PUBLIC_RELEASE.md)) | 5 min |
 | ~~B3~~ | **Cleared 2026-11-27: <https://spectral-judge.onrender.com>** (free Render web service, ngspice 44.2, no credentials). The live URL passed the hosted judge check 13/13 ([run 46043220919](https://github.com/nikhilygni-eng/Spectral/actions/runs/46043220919)) | — | — | — |
 | B4 | **Devpost form not submitted** | Submission | Owner | 20 min |
@@ -99,7 +99,7 @@ built-in sample or a labelled mock, never a real photo reading.
   then rerun the live check.
 
 ## 5. Kiro usage evidence
-**None yet. No Kiro session has run on this project.** [KIRO_LOG.md](KIRO_LOG.md) says so.
+**Genuine Kiro use (2026-11-16, benchmark harness):** Kiro IDE 1.4.178 in spec mode generated the design and task plan, revised them for 6 defects, and implemented Task 0 (6 passing tests). This is imported unchanged with a session summary from Kiro's own records ([docs/kiro-evidence/2026-11-16](docs/kiro-evidence/2026-11-16/README.md)). **App session:** in progress.
 - `.kiro/` holds 7 specs, 8 steering files, 6 hooks and an MCP server config. **All of them were written by
   Claude** and are marked as drafts.
 - The hooks reference only npm scripts that exist.

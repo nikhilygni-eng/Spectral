@@ -1,7 +1,7 @@
 <!-- CLAUDE-AUTHORED DRAFT (Anthropic Claude, 2026-11-25). Not generated or executed by Kiro. Record any Kiro edits in KIRO_LOG.md. -->
 # .kiro in this repository
 
-Everything here was **written by Claude as drafts**, so the project is Kiro-ready. **No Kiro session has run on this repository yet** (see `/KIRO_LOG.md`).
+Everything here was **written by Claude as drafts**, so the project is Kiro-ready. **The app's drafts here have not yet been run through Kiro.** Genuine Kiro output: `specs/benchmark-harness/design.md` and `tasks.md` (2026-11-16) (see `/KIRO_LOG.md`).
 
 How to make it genuine Kiro work (do this in Kiro, on the laptop):
 1. Open the repo in Kiro; confirm steering files load (Kiro shows active steering).
