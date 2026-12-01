@@ -34,9 +34,9 @@ One misread value gives a confident wrong answer. We wanted a checker that is ho
 ## How we built it
 - TypeScript throughout: circuit model, validator, SPICE netlist emitter, preview solver and grader; a Node server
   with rate and spend limits and sandboxed ngspice; a single-file React UI.
-- **368 unit, integration and property tests** and **434 browser checks** on desktop Chrome and an emulated Pixel 7
+- **348 unit, integration and property tests** and **434 browser checks** on desktop Chrome and an emulated Pixel 7
   (360–412 px widths), with 0 blocking accessibility findings. Property tests push random resistor networks through
-  both engines. [Update the two counts if the final run differs.]
+  both engines.
 - A frozen 15-circuit kit: all 42/42 reference values match across the kit's validator, native ngspice and the
   in-browser solver.
 - Deployed free on Render from a hardened Docker image with ngspice.

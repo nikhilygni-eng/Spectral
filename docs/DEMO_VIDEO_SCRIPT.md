@@ -15,7 +15,7 @@ appears (none exists). Verified numbers on screen: R4 = 1 kΩ → 4.97 V, 10 kΩ
 | 1:18–1:40 | **Cross-check with ngspice** → "✓ Engines agree" | "The browser solver is instant, but Spectral doesn't trust one engine. The server runs ngspice, the Berkeley SPICE engine, and grades only when both agree. If they disagree, it says 'Not judging yet', and why." |
 | 1:40–1:55 | Real phone screen recording: same sample, tap R4, check an answer | "Same app on a phone browser, nothing to install." |
 | 1:55–2:30 | Kiro IDE: `.kiro/specs/benchmark-harness/design.md`; then the 1 Dec session (or your screen recording of it) and `prototype/src/progress.ts` / `e2e-stepper.mts` | "We built with Kiro. In spec mode it designed our benchmark harness, planned it and wrote its first code, including tests proving the model can never see the answer key. On the app, Kiro wrote the regression tests for stale grades, and rebuilt the progress bar you just saw, with 32 unit tests and 60 browser checks, while the repo's own hooks scanned every change for secrets." |
-| 2:30–2:42 | Terminal: `npm run test:bridge-regrade` (or `npm run test:progress`) output scrolling PASS | "Every laptop step you just saw is also an automated browser test, alongside over 360 unit and property tests." |
+| 2:30–2:42 | Terminal: `npm run test:bridge-regrade` (or `npm run test:progress`) output scrolling PASS | "Every laptop step you just saw is also an automated browser test, alongside over 340 unit and property tests." |
 | 2:42–2:50 | `docs/architecture.png` | "Photo recognition is built and tested against fakes; the 30-photo benchmark is next. Spectral: graded only when nothing is in doubt." |
 
 ## Recording checklist
