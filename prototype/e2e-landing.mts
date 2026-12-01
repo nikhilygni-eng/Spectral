@@ -178,7 +178,9 @@ for (const [w, h] of [[320, 640], [390, 844], [768, 1024], [1440, 900]] as const
   const body = await txt(p, ".landing");
   check("honest status: mock recognition, live untested, no accuracy figures", /labelled mocks/.test(body) && /hasn't read a real photo with the real model yet/.test(body) && /No accuracy figures/.test(body));
   check("no invented metrics or endorsements (no % claims, no 'trusted by', no testimonials)", !/\d+\s?%|trusted by|testimonial|★/i.test(body), (body.match(/\d+\s?%|trusted by|testimonial/gi) || []).join(","));
-  check("no Kiro usage claims on the page (only a pointer to the log)", !/built (with|using) kiro|kiro (generated|wrote|built)/i.test(body) && /KIRO_LOG/.test(body));
+  // Kiro is credited in exactly one verified sentence that points to the evidence; any other Kiro claim fails.
+  const KIRO_LINE = "Built with Kiro (spec-driven design and code for the benchmark harness) and Claude (Anthropic); who wrote what is recorded in docs/kiro-evidence.";
+  check("Kiro credited only by the verified footer sentence, pointing to the evidence", body.includes(KIRO_LINE) && !/built (with|using) kiro|kiro (generated|wrote|built)|kiro hasn't been used/i.test(body.replace(KIRO_LINE, "")));
   check("no external links or trackers on the landing", await p.evaluate(() => [...document.querySelectorAll<HTMLAnchorElement>(".landing a[href]")].every((a) => a.getAttribute("href")!.startsWith("#")) && !document.querySelector("script[src], img[src^=http], iframe")));
   await p.close();
 }

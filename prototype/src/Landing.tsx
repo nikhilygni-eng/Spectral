@@ -192,7 +192,7 @@ export function Landing() {
 
       <footer className="lp-foot">
         <p><b>Spectral</b>, a Kiroween 2026 entry (Frankenstein category). Prototype.</p>
-        <p>Engineering assisted by Claude (Anthropic). Kiro hasn't been used on this project yet; Kiro work will be recorded in the project's KIRO_LOG. No trackers, no cookies on this page.</p>
+        <p>Built with Kiro (spec-driven design and code for the benchmark harness) and Claude (Anthropic); who wrote what is recorded in docs/kiro-evidence. No trackers, no cookies on this page.</p>
       </footer>
     </div>
   );

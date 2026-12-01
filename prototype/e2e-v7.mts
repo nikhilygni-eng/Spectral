@@ -167,7 +167,7 @@ for (const w of [320, 390]) {
   const body = ((await q.locator(".landing").textContent()) ?? "").replace(/\s+/g, " ");
   check("trust copy: verified grade needs agreement; offline grades are unverified", /A verified grade needs both to agree/.test(body) && /labelled “not cross-checked”: useful, but unverified/.test(body) && /They agree, no open doubts: graded/.test(body));
   check("recognition copy is qualified, no absolutes", /hasn't been tested live yet/.test(body) && /Review flagged uncertainties before simulating/.test(body) && !/Nothing is guessed silently|Spectral reads parts/.test(body));
-  check("footer states Kiro hasn't been used yet", /Kiro hasn't been used on this project yet/.test(body));
+  check("footer credits Kiro and Claude and points to the evidence", /Built with Kiro .* and Claude \(Anthropic\); who wrote what is recorded in docs\/kiro-evidence/.test(body) && !/Kiro hasn't been used/.test(body));
   const end = q.locator(".lp-end");
   const hs = await end.locator("a").evaluateAll((as) => as.map((a) => Math.round(a.getBoundingClientRect().height)));
   check("closing call to action: two links, ≥ 44 px on a phone", hs.length === 2 && hs.every((h) => h >= 44), hs.join(","));
