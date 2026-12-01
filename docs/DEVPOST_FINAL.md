@@ -1,85 +1,98 @@
-# Devpost: final copy-ready text (Kiroween 2026)
+# Devpost: final copy-ready text (1 Dec 2026)
 
-Prepared by Claude on 2026-11-29 from verified results only. **⟨Angle brackets⟩ mark the only slots left**; fill
-or delete them before submitting. The deadline is 4 Dec 2026, 2:00 pm PT (5 Dec, 03:30 IST). This supersedes the
-copy-ready fields in `DEVPOST_DRAFT.md`, which keeps the rules analysis.
+Prepared by Claude from verified results only. **[Square brackets] are the only parts left to fill or delete.**
+Deadline: 4 Dec 2026, 2:00 pm PT (5 Dec, 03:30 IST); internal target 3 Dec, 03:30 IST.
 
 **Project name:** Spectral
-**Tagline:** A hand-drawn circuit, stitched back to life: read, confirmed, simulated by two engines, and graded only
-when nothing is in doubt.
-**Category:** Frankenstein ⟨add the student prize only if eligible⟩
-**App URL:** https://spectral-judge.onrender.com
-**Repository:** ⟨public repo URL, once published⟩
-**Video:** ⟨new YouTube URL⟩ (the earlier 102-second video, https://www.youtube.com/watch?v=l5lT3MkGdDk, also works)
+
+**Tagline:** One smudged resistor can make every answer wrong. Spectral reads a hand-drawn circuit, asks before it
+guesses, simulates it with two engines, and grades only when nothing is in doubt.
+
+**Category:** Frankenstein: a hand-drawn sketch, a vision pipeline, a browser solver and the Berkeley SPICE lineage
+(native ngspice) stitched into one checker. [Add Best Student Project only if eligible.]
+
+**Links:** App https://spectral-judge.onrender.com · Repo [public repo URL] · Video [YouTube URL]
 
 ## Inspiration
-Electronics students sketch circuits on paper, but checking a homework answer means redrawing the circuit in a
-simulator, where a misread value silently gives a confident wrong answer. We wanted a checker that is honest about
-what it doesn't know.
+Electronics students sketch circuits on paper, but checking an answer means redrawing the circuit in a simulator.
+One misread value gives a confident wrong answer. We wanted a checker that is honest about what it doesn't know.
 
 ## What it does
-- **Confirm, don't guess.** Every part carries a confidence. An uncertain reading, such as a smudged "1k or 10k",
-  is flagged, and each alternative previews the answer it would give.
-- **Two engines.** A TypeScript modified-nodal-analysis solver in the browser updates on every edit; the server runs
-  native **ngspice** as an independent cross-check.
-- **Grades only when nothing is in doubt.** One gate withholds the verdict for 14 coded reasons: unconfirmed parts,
-  ambiguous junctions, numerical doubt, a missing or stale cross-check, or the engines disagreeing. It never reveals
+- **Confirm, don't guess.** Every part carries a confidence. A smudged "1k or 10k" is flagged, and each choice
+  previews its answer: 4.97 V or 6.67 V at the same node.
+- **Two engines.** A TypeScript solver in the browser updates on every edit; the server runs native **ngspice** as an
+  independent cross-check.
+- **Grades only when nothing is in doubt.** One gate withholds the verdict for 14 coded reasons, among them an
+  unconfirmed part, an ambiguous junction, engines disagreeing, or a stale or missing cross-check. It never reveals
   the expected value while withholding.
-- **No stale answers.** Every verdict and cross-check is bound to a hash of the exact circuit. Edit a resistor and
-  the old grade disappears at once.
-- **Photo recognition, honestly labelled.** A server-side vision pipeline and a frozen 30-photo benchmark are built
-  and tested against local fakes. ⟨Replace with the scored v1.1.1 result if the owner's benchmark run completes;
-  otherwise keep: "No real-photo accuracy is claimed yet."⟩
+- **No stale answers.** Verdicts and cross-checks are bound to a hash of the exact circuit. Edit a resistor and the
+  old grade disappears at once. The progress bar shows where you are and how the last check went (✓, ✗ or !).
+- **Photo recognition, honestly labelled.** A server-side vision pipeline (Claude and Gemini adapters) and a frozen
+  30-photo benchmark are built and tested against local fakes. **No real-photo accuracy is claimed yet.**
+  [Replace with the scored v1.1.1 result only if the benchmark run is completed and scored.]
 
 ## How we built it
-- TypeScript throughout: circuit model, validator, SPICE netlist emitter, preview solver and grader (`core/`); a Node
-  server with rate and spend limits and sandboxed ngspice (`recognition/server`); a React single-file UI.
-- **307 unit, integration and property tests** (core 110, recognition 156, MCP server 5, native SPICE 19, frozen-kit
-  integration 17), plus browser suites on desktop and an emulated Pixel 7: judge demo 33/33, first-time judge
-  31/31, stale-result 31/31, bridge regrade 19/19, 0 blocking accessibility findings.
-- Property tests run random resistor networks through both engines.
-- A frozen 15-circuit kit: all **42/42** reference values match across the kit's validator, native ngspice 45.2 and
-  the in-browser solver.
-- Deployed on Render's free plan from a hardened Docker image with ngspice.
+- TypeScript throughout: circuit model, validator, SPICE netlist emitter, preview solver and grader; a Node server
+  with rate and spend limits and sandboxed ngspice; a single-file React UI.
+- **368 unit, integration and property tests** and **434 browser checks** on desktop Chrome and an emulated Pixel 7
+  (360–412 px widths), with 0 blocking accessibility findings. Property tests push random resistor networks through
+  both engines. [Update the two counts if the final run differs.]
+- A frozen 15-circuit kit: all 42/42 reference values match across the kit's validator, native ngspice and the
+  in-browser solver.
+- Deployed free on Render from a hardened Docker image with ngspice.
 
 ## How we used Kiro
-*(Every claim here is backed by Kiro's own session records in `docs/kiro-evidence/`.)*
-- **Spec-driven development (2026-11-16, Kiro IDE 1.4.178, spec mode).** We gave Kiro our benchmark-harness
-  requirements. **Kiro generated the 965-line design and a 13-group task plan**, revised both for six architecture
-  defects we raised, and checked them with `validate_spec_format`. It worked under three steering files.
-- **Kiro wrote code.** Kiro implemented Task 0 of that plan: the package skeleton and AST import-isolation tests that
-  prove the model-calling code can never import the answer key. The session recorded 66 tool calls and 26 permission
-  prompts the owner answered. Claude Code implemented Tasks 1–3 from Kiro's plan.
-- **Agent session on the app (2026-11-29, Kiro IDE, vibe mode).** We asked Kiro to verify, using the existing `.kiro`
-  specs and the Wheatstone demo, that editing a resistor clears the previous grade. Kiro read the specs and the
-  grading code, **wrote 7 regression tests** (key sensitivity for all six bridge components, stale agreeing and
-  disagreeing checks, the unconfirmed-R4 flow, the balanced bridge), ran the core suite (117/117) and the browser
-  demo and stale-result suites with ngspice (33/33, 31/31), and recorded its work in the specs' task lists. 47 tool
-  calls. We then reproduced every result independently and added a browser test for the same behaviour.
-  ⟨Keep this bullet only after accepting Kiro's changes in the Kiro window.⟩
-- **Steering and specs** live in `.kiro/`: 8 steering files and 8 specs. The app's hooks and MCP server are configured,
-  but we don't claim Kiro ran them, because no session record shows it.
+*Every claim is backed by Kiro's own session records in `docs/kiro-evidence/` (counts only, no chat text).*
+- **Spec-driven development (16 Nov, Kiro IDE 1.4.178, spec mode).** We gave Kiro our benchmark-harness
+  requirements. Kiro generated the 965-line design and a 13-group task plan, revised both for six architecture
+  defects we raised, and checked them with `validate_spec_format`. Then it implemented Task 0: the package skeleton
+  plus AST import-isolation tests proving the model-calling code can never import the answer key (6/6 pass).
+  66 tool calls, 2 sub-agents, 26 permission prompts answered by us.
+- **Regression tests on the app (29 Nov, agent session).** Kiro read our `.kiro` specs and the grading code and wrote
+  7 regression tests proving that editing a resistor clears the previous grade (core 117/117, browser demo 33/33,
+  stale-result 31/31 with ngspice). 47 tool calls.
+- **A UI fix on the app (1 Dec, agent session).** Kiro moved the progress-bar logic into a pure, tested function so
+  the bar shows the Check step after every answer (✓, ✗ or !) and no longer marks Upload and Recognize as done for
+  built-in samples. It wrote 32 unit tests and a 60-check browser test across four screen widths, and wrote the
+  feature's spec afterwards in `.kiro/specs/progress-stepper/`. The repo's own Kiro hooks ran during the session
+  (secret scan 25 times, evidence log twice). 98 tool calls.
+- **Review loop:** Claude reviewed and re-ran every Kiro change independently before merging it; in the 1 Dec change
+  that review added an accessible "done" status for screen readers and removed dead code.
+- **Steering and specs** live in `.kiro/`: 8 steering files and 9 specs. Kiro wrote the benchmark-harness and
+  progress-stepper specs; the others were written with Claude.
 
 ## Challenges
-- SPICE suffixes: "1M" means milli in SPICE but mega to students. The unit parser flags a bare M.
-- Making engine disagreement understandable rather than just detected.
-- Keeping a benchmark honest: frozen inputs, pinned hashes, and an answer key the model-calling code provably can't
+- SPICE suffixes: "1M" means milli in SPICE but mega to students; the unit parser flags a bare M.
+- Making engine disagreement understandable, not just detected.
+- Keeping a benchmark honest: frozen inputs, pinned hashes, and an answer key the model-calling code provably cannot
   import.
 
 ## Accomplishments
 - 42/42 frozen reference values match with both engines.
-- A grader that would rather say "not judging yet" than be confidently wrong.
+- A grader that would rather say "Not judging yet" than be confidently wrong.
 
 ## What's next
-Run the real 30-photo benchmark ⟨if not done⟩, test on physical phones, add nonlinear parts and an offline classroom mode.
+Run the real 30-photo benchmark, test on physical phones, add branch-current questions cross-checked by ngspice,
+nonlinear parts and an offline classroom mode.
 
 ## Built with
 TypeScript, React, Node.js, ngspice, Kiro, Claude (Anthropic), Playwright, sharp, Docker, Render, Model Context
 Protocol, eecircuit-engine.
 
 ## Disclosures
-- **AI assistance:** Claude (Anthropic) wrote most code and documentation; Kiro's contributions are listed above and
-  recorded in `docs/kiro-evidence/`. Commit history and file headers say who wrote what.
-- **Third-party software:** ngspice, eecircuit-engine 1.9.0, React, sharp, Playwright; fonts under the SIL OFL.
-- **APIs:** a Claude vision adapter and a Gemini adapter exist. ⟨"No live call has been made", or the benchmark's
-  actual model and request count.⟩
+- **AI assistance:** Claude (Anthropic) wrote most of the code and documentation. Kiro's contributions are listed
+  above; commit history, file headers and `docs/kiro-evidence/` say who wrote what.
+- **Project history:** the repository's first commit (25 Nov 2026) imports "Spectral V4". [Confirm and keep:
+  "Versions 1–3 were developed in Claude sessions during the submission period; no work predates 30 Oct 2026."]
+- **Third-party software:** ngspice (under its own licence), eecircuit-engine 1.9.0, React, sharp, Playwright; fonts
+  under the SIL Open Font License.
+- **APIs:** Claude and Gemini vision adapters exist; no live vision call has been made. [Change only if the benchmark
+  was run: model ID and request count.]
+
+## Testing instructions (the form's field)
+Open https://spectral-judge.onrender.com. It is free with no sign-in; the free host can take about a minute to wake.
+Under "Judging?", choose Open the Wheatstone bridge sample. (1) Tap R4 and choose 10 kΩ: nodes a and b read 6.67 V.
+(2) Type 6.67 and press Check: it matches. (3) Open Parts list and set R2 to 1k: the previous verdict disappears at
+once. (4) Check 6.67 again (doesn't match), then 5.19 (matches). (5) Press Cross-check with ngspice: "✓ Engines
+agree", and the grade says it was cross-checked. Photo upload is off on the live app: no vision calls, no costs.
+Tested on desktop Chrome and an emulated Pixel 7 phone.

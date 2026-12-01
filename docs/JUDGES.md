@@ -1,8 +1,8 @@
 # Spectral: instructions for judges
 
 **App:** <https://spectral-judge.onrender.com>. Free, no sign-in, no credentials. It runs on Render's free plan, so
-the first visit after 15 idle minutes can take about a minute to wake up. Desktop Chrome, Firefox or Safari; phone
-browsers work too.
+the first visit after 15 idle minutes can take about a minute to wake up. Tested on desktop Chrome and an emulated
+Pixel 7 phone.
 
 ## Five-minute tour (the built-in Wheatstone bridge; no photo needed)
 1. Open the app. Under **Judging?**, choose **Open the Wheatstone bridge sample**. It shows "6 parts · 1 to confirm".
