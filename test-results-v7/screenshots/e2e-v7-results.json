@@ -1,0 +1,156 @@
+{
+  "pass": 30,
+  "total": 30,
+  "results": [
+    {
+      "name": "playback starts by itself on the probe step",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "signal pulses run along the wires while it plays",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "every replayed reading equals the solver's value at the displayed time",
+      "ok": true,
+      "detail": "12 frames, 12 instants; mismatches: [] e.g. [{\"t\":0.00026000000000000003,\"vin\":\"in 0 V\",\"vout\":\"out 0 V\"},{\"t\":0.0008100000000000001,\"vin\":\"in 5.00 V\",\"vout\":\"out 1.29 V\"},{\"t\":0.00124,\"vin\":\"in 5.00 V\",\"vout\":\"out 2.44 V\"}]"
+    },
+    {
+      "name": "simulated time only moves forward during playback",
+      "ok": true,
+      "detail": "0.00026000000000000003,0.0008100000000000001,0.00124,0.00164,0.00195,0.0022,0.0024300000000000003,0.0026000000000000003,0.0027300000000000002,0.00283,0.0029,0.0029500000000000004"
+    },
+    {
+      "name": "playback comes to rest at t = 3 ms with out = 3.92 V",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "signal pulses stop when the simulation rests",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "hero probes use mint and violet (coral stays reserved for doubt)",
+      "ok": true,
+      "detail": "rgb(62, 230, 180) rgb(157, 140, 255)"
+    },
+    {
+      "name": "Replay restarts from the sketch",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "ink is revealed by a scan over the sketch",
+      "ok": true,
+      "detail": "{\"ink\":\"lp-reveal\",\"scan\":\"lp-scan\"}"
+    },
+    {
+      "name": "the uncertain readings are marked during the scan (C1, R2)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "reduced motion: no playback, no pulses, no scan, final reading shown",
+      "ok": true,
+      "detail": "{\"playing\":false,\"signals\":0,\"ink\":\"none\",\"scan\":\"none\",\"read\":\"out 3.92 V\"}"
+    },
+    {
+      "name": "reduced motion: Replay shows the result without animating",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "landing: charcoal ground #09090B",
+      "ok": true,
+      "detail": "rgb(9, 9, 11) / rgb(9, 9, 11)"
+    },
+    {
+      "name": "landing: headings set in self-hosted Instrument Sans, soft white",
+      "ok": true,
+      "detail": "\"Instrument Sans\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif rgb(244, 244, 245) loaded=true/true"
+    },
+    {
+      "name": "landing: no grid outside the circuit visualisation",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "landing: grid drawn inside the hero canvas",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "landing: demonstration label intact",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "workspace: charcoal ground #09090B",
+      "ok": true,
+      "detail": "rgb(9, 9, 11) / rgba(0, 0, 0, 0)"
+    },
+    {
+      "name": "workspace: headings set in self-hosted Instrument Sans, soft white",
+      "ok": true,
+      "detail": "\"Instrument Sans\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif rgb(237, 237, 239) loaded=true/true"
+    },
+    {
+      "name": "workspace: no grid outside the circuit visualisation",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "workspace: the circuit canvas is the largest panel",
+      "ok": true,
+      "detail": "{\"canvas\":682146,\"max\":380753}"
+    },
+    {
+      "name": "workspace: grid drawn inside the circuit canvas",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "workspace: sample/mock provenance still labelled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no third-party requests (fonts are embedded; works offline and under CSP)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fonts render under the server's CSP",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "320px landing: no horizontal scroll",
+      "ok": true,
+      "detail": "scrollWidth=320"
+    },
+    {
+      "name": "320px #/workspace: no horizontal scroll",
+      "ok": true,
+      "detail": "scrollWidth=320"
+    },
+    {
+      "name": "390px landing: no horizontal scroll",
+      "ok": true,
+      "detail": "scrollWidth=390"
+    },
+    {
+      "name": "390px #/workspace: no horizontal scroll",
+      "ok": true,
+      "detail": "scrollWidth=390"
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

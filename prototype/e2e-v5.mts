@@ -43,7 +43,7 @@ async function open(url: string, w = 1366, h = 900, reduced = false): Promise<Pa
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errs.push(e.message));
   p.on("console", (m) => { if (m.type() === "error" && !/fonts\.g|ERR_TUNNEL|net::ERR|status of (4|5)\d\d/.test(m.text())) errs.push(m.text()); });
-  await p.goto(url); await p.waitForTimeout(900); return p;
+  await p.goto(url + "#/workspace"); /* V6: bare URL is now the landing page */ await p.waitForTimeout(900); return p;
 }
 const txt = async (p: Page, sel: string) => (await p.locator(sel).first().innerText()).replace(/\s+/g, " ").trim();
 const crossBtn = (p: Page) => p.getByRole("button", { name: /Cross-check with ngspice|Run again/ });

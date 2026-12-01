@@ -42,6 +42,8 @@ export interface Sample {
   view: [number, number, number, number];
   /** optional ghost-tag placement per node: [anchor on wire, tag centre] */
   tags?: Record<string, [Pt, Pt]>;
+  /** optional short walkthrough shown above the canvas, so a first-time visitor needs no runbook */
+  tryThis?: string[];
 }
 
 const ok = (readAs: string, confidence = 0.97): Recog => ({ confidence, readAs });
@@ -97,7 +99,8 @@ export const SAMPLES: Sample[] = [
     course: "Lab 5, pre-lab",
     analysis: { type: "op" },
     view: [-1, 0, 27, 18],
-    tags: { a: [[9, 9], [12.4, 10.6]], b: [[19, 9], [17.2, 12.3]], t: [[14, 3], [14, 1.4]] },
+    // pills stack in the empty middle of the bridge, clear of the R2/R4 labels at any zoom
+    tags: { a: [[9, 9], [15.4, 11.6]], b: [[19, 9], [15.4, 13.7]], t: [[14, 3], [14, 1.4]] },
     wires: {
       t: [[[2, 3], [20, 3]]],
       a: [[[8, 9], [10, 9]]],
@@ -124,6 +127,11 @@ export const SAMPLES: Sample[] = [
       { id: "R5", kind: "R", nodes: ["a", "b"], value: 470, at: [[10, 9], [18, 9]], label: "R5", recog: ok("470", 0.93) },
     ],
     question: { prompt: "Voltage at node a", unit: "V", measure: { kind: "op-voltage", node: "a" } },
+    tryThis: [
+      "R4's value is smudged. Tap R4 and pick 1 kΩ or 10 kΩ; each choice shows the answer it gives.",
+      "Open the Parts list below and change R2 to 1k.",
+      "Type node a's voltage under Check an answer, then press Check.",
+    ],
   },
 ];
 

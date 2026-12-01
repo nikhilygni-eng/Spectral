@@ -39,6 +39,33 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ngspice
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
+      - name: Build and verify the offline phone simulator check
+        run: npm run build:phone-check && npm run test:phone-check
+      - name: Save the verified diagnostic HTML
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spectral_Phone_Check
+          path: bench/phone-check/dist/Spectral_Phone_Check.html
+          if-no-files-found: error
+          retention-days: 14
+      - name: Build and verify the offline answer-box labeller (synthetic JPEGs, incl. EXIF 6)
+        run: npm run build:label-tool && npm run test:label-tool
+      - name: Save the verified labeller HTML
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spectral_Answer_Box_Labeller
+          path: bench/label-tool/dist/Spectral_Answer_Box_Labeller.html
+          if-no-files-found: error
+          retention-days: 14
+      - name: Build and verify Spectral_Mobile_Intake.zip (kit bytes, template, checklist, exclusions)
+        run: npm run build:mobile-intake && npm run test:mobile-intake
+      - name: Save the verified mobile intake (GitHub downloads it as Spectral_Mobile_Intake.zip)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spectral_Mobile_Intake
+          path: bench/mobile-intake/dist/Spectral_Mobile_Intake/
+          if-no-files-found: error
+          retention-days: 30
       - name: Build single-file UI
         run: cd prototype && bun build.mjs
       - name: e2e v2/v3/v4/v5 + a11y audit (vision API is a local fake; no key used)
@@ -51,6 +78,8 @@ jobs:
   security:
     name: dependency audit + secret scan
     runs-on: ubuntu-24.04
+    # gitleaks-action lists a PR's commits via the API on pull_request events
+    permissions: { contents: read, pull-requests: read }
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -75,6 +104,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f deploy/Dockerfile -t spectral:ci .
+      - name: Distribution inventory of the built image (versions, license texts, source references; for owner review)
+        run: |
+          bash deploy/ci/image-inventory.sh spectral:ci dist-notices
+          grep -q "^## ngspice" dist-notices/INVENTORY.md && test -s dist-notices/licenses/debian/ngspice/copyright
+          test -s dist-notices/licenses/node/LICENSE
+          grep -q "matches the pinned upstream SHA-256: yes" dist-notices/INVENTORY.md
+          ls dist-notices/licenses/npm/@img | grep -q sharp-libvips
+          echo "license files copied: $(find dist-notices/licenses -type f | wc -l)"
+      - name: Save the image inventory (private artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spectral_Docker_Notices
+          path: dist-notices/
+          if-no-files-found: error
+          retention-days: 30
       - name: Smoke test (no key → offline + /api/simulate only)
         run: |
           docker run -d --name spectral-smoke -p 127.0.0.1:8787:8787 spectral:ci
@@ -84,6 +128,61 @@ jobs:
             -d '{"circuit":{"title":"div","components":[{"id":"V1","kind":"V","nodes":["a","0"],"wave":{"type":"dc","value":5}},{"id":"R1","kind":"R","nodes":["a","b"],"value":1000},{"id":"R2","kind":"R","nodes":["b","0"],"value":1000}]},"analysis":{"type":"op"}}' \
             | tee /tmp/s.json | grep -q '"agrees":true'
           curl -fsS http://127.0.0.1:8787/ | grep -q 'Spectral'
+          if curl -fsS http://127.0.0.1:8787/ | grep -q 'claude.ai/artifact'; then echo "private preview link in the hosted build"; exit 1; fi
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: A judge opens the hosted demo (container, native ngspice, no vision key) and sees engine agreement
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          MODE=server BASE=http://127.0.0.1:8787/ npx tsx prototype/e2e-hosted.mts
+      - name: REQUIRED 42/42 - frozen kit v1.1.1, the kit's own validator, the RELEASE IMAGE's ngspice
+        env:
+          KIT_ZIP: bench/incoming/Spectral_benchmark_kit_v1.1.1.zip
+          KIT_PIN: 97f5e87757895acb3c4ed79bb43402cc163c6d6a8214fed6b23c1d09fc57328a
+        run: |
+          set -o pipefail
+          IMG_ID=$(docker image inspect spectral:ci --format '{{.Id}}'); echo "IMG_ID=$IMG_ID" >> "$GITHUB_ENV"
+          echo "release image id: $IMG_ID"
+          echo "image ngspice: $(docker run --rm --network none --entrypoint sh spectral:ci -c "ngspice --version | grep -m1 -i 'ngspice-'; dpkg-query -W -f='(Debian package \${Package} \${Version})' ngspice")"
+          # 1. the archive must be the frozen one, byte for byte, before anything is read from it
+          echo "$KIT_PIN  $KIT_ZIP" | sha256sum -c -
+          # 2. extract only the validator, the answer key and the netlists, OUTSIDE the repo and the build context
+          KIT="$RUNNER_TEMP/frozen-kit"; mkdir -p "$KIT"
+          python3 -I -B -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); m=[n for n in z.namelist() if n=="tools/validate_ngspice.py" or n in ("ground_truth/answer_key.json","ground_truth/answer_key.csv") or (n.startswith("ground_truth/netlists/") and n.endswith(".cir"))]; assert len(m)==18, m; z.extractall(sys.argv[2], m)' "$KIT_ZIP" "$KIT"
+          # 3. the kit's validator and tolerances, unchanged; only the ngspice executable is the image's
+          export SPECTRAL_IMAGE="$IMG_ID" SPECTRAL_KIT_NETLISTS="$KIT/ground_truth/netlists"
+          W="$PWD/deploy/ci/ngspice-in-image.sh"
+          set +e; python3 -I -B "$KIT/tools/validate_ngspice.py" --ngspice "$W" --kit "$KIT" > kit-validate.txt; rc=$?; set -e
+          cat kit-validate.txt; echo "validator exit status: $rc"
+          R="$KIT/runs/ngspice_validation.md"
+          n=$(grep -c '| PASS |' "$R" || true); f=$(grep -c '| FAIL' "$R" || true)
+          echo "FROZEN VALIDATOR, RELEASE IMAGE: $n/42 PASS, $f FAIL; failing circuits: $(grep -oE '^[DT][0-9]{2}: FAIL.*' kit-validate.txt | paste -sd ';' - || echo none)"
+          # REQUIRED: the unchanged frozen validator must pass every check with the release image's ngspice
+          test "$rc" = 0 && test "$n" = 42 && test "$f" = 0 && grep -q '^\*\*42/42 values match' kit-validate.txt
+      - name: The image is unchanged and holds no part of the kit
+        run: |
+          test "$(docker image inspect spectral:ci --format '{{.Id}}')" = "$IMG_ID"
+          hits=$(docker run --rm --network none --user 0 --entrypoint sh spectral:ci -c 'find / -xdev \( -iname "*answer_key*" -o -iname "ground_truth" -o -iname "Spectral_benchmark_kit*" -o -iname "validate_ngspice*" -o -regex ".*/[DT][0-9][0-9]\.cir" \) 2>/dev/null' || true)
+          if [ -n "$hits" ]; then echo "kit files inside the image: $hits"; exit 1; fi
+          # no answer values or netlist lines inside the app either (same idea as the judge-bundle audit)
+          APP=$(mktemp -d); cid=$(docker create spectral:ci); docker cp "$cid:/app" "$APP/" >/dev/null; docker rm "$cid" >/dev/null
+          python3 -I -B - "$RUNNER_TEMP/frozen-kit" "$APP/app" <<'PY'
+          import csv, pathlib, re, sys
+          kit, app = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          vals = {c for r in list(csv.reader(open(kit / "ground_truth/answer_key.csv")))[1:] for c in r if re.fullmatch(r"-?\d+\.\d{4,}(e-?\d+)?", c)}
+          lines = {l.strip() for f in (kit / "ground_truth/netlists").glob("*.cir") for l in f.read_text().splitlines() if len(l.strip()) > 12 and not l.strip().startswith(("*", "."))}
+          hits = []
+          for p in app.rglob("*"):
+              if p.is_file() and "node_modules" not in p.parts and p.stat().st_size < 5_000_000:
+                  t = p.read_text(errors="ignore")
+                  hits += [f"{p.relative_to(app)}: value" for v in vals if v in t] + [f"{p.relative_to(app)}: netlist line" for l in lines if l in t]
+          print(f"scanned /app (excluding node_modules) for {len(vals)} answer values and {len(lines)} netlist lines: {len(hits)} hits")
+          sys.exit(1 if hits else 0)
+          PY
+          rm -rf "$APP"
+          echo "image $IMG_ID unchanged; no kit files or kit content inside"
+          rm -rf "$RUNNER_TEMP/frozen-kit"
       - if: failure()
         run: docker logs spectral-smoke || true
       - name: Refuses public bind with a key but no passcode
@@ -135,3 +234,165 @@ jobs:
         run: docker compose -f deploy/docker-compose.yml logs
       - if: always()
         run: docker compose -f deploy/docker-compose.yml down -v
+
+  cloud:
+    name: cloud-hosting contract (production env, fake vision API)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f deploy/Dockerfile -t spectral:ci .
+      - name: Start a fake vision API and the app exactly as a cloud platform would (no real key, no spend)
+        run: |
+          docker network create cn
+          docker run -d --name fakevision --network cn -v "$PWD/deploy/ci:/ci:ro" node:22-trixie-slim node /ci/fake-vision.mjs
+          docker run -d --name app --network cn -p 127.0.0.1:8080:8080 \
+            --read-only --tmpfs /tmp:size=64m,mode=1777 --cap-drop ALL --security-opt no-new-privileges \
+            -e PORT=8080 -e NODE_ENV=production -e SPECTRAL_TRUST_PROXY=1 -e SPECTRAL_COOKIE_SECURE=1 \
+            -e SPECTRAL_ACCESS_PASSCODE=ci-passcode-1234 -e SPECTRAL_SESSION_SECRET="$(openssl rand -hex 32)" \
+            -e SPECTRAL_VISION_API_KEY=sk-ci-fake-not-a-key -e SPECTRAL_VISION_BASE_URL=http://fakevision:9000 \
+            -e SPECTRAL_DAILY_CAP=3 -e SPECTRAL_DAILY_BUDGET_USD=1 -e SPECTRAL_PRICE_INPUT_PER_MTOK=5 -e SPECTRAL_PRICE_OUTPUT_PER_MTOK=25 \
+            spectral:ci
+          docker run -d --name fvport --network cn -p 127.0.0.1:9000:9000 alpine/socat tcp-listen:9000,fork,reuseaddr tcp-connect:fakevision:9000
+          for i in $(seq 1 40); do curl -fsS http://127.0.0.1:8080/api/health && break; sleep 1; done
+      - name: Contract checks (auth, Secure cookie, recognition via fake API, daily cap)
+        run: cd "$RUNNER_TEMP" && bash "$GITHUB_WORKSPACE/deploy/ci/contract-checks.sh" http://127.0.0.1:8080 http://127.0.0.1:9000
+      - name: The API key never appears in logs
+        run: if docker logs app 2>&1 | grep -q 'sk-ci-fake-not-a-key'; then echo "key leaked into logs"; exit 1; fi
+      - name: Refuses to start in production without a session secret
+        run: |
+          set +e; docker run --rm -e NODE_ENV=production -e HOST=0.0.0.0 -e SPECTRAL_VISION_API_KEY=x -e SPECTRAL_ACCESS_PASSCODE=ci-passcode-1234 spectral:ci > out.txt 2>&1; code=$?; set -e
+          cat out.txt; test "$code" = 2; grep -q SPECTRAL_SESSION_SECRET out.txt
+      - name: SIGTERM stops the container cleanly and promptly
+        run: |
+          start=$(date +%s); docker stop -t 15 app; took=$(( $(date +%s) - start ))
+          code=$(docker inspect app --format '{{.State.ExitCode}}'); echo "exit=$code took=${took}s"
+          docker logs app 2>&1 | tail -3
+          test "$code" = 0; test "$took" -lt 8
+      - if: failure()
+        run: docker logs app || true; docker logs fakevision || true
+
+  kiro-codespace:
+    name: Codespace devcontainer + Kiro CLI setup check (no sign-in)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: hand-back.sh regression tests (staged-secret bypass, exact selection, dry run, no push without confirmation)
+        run: |
+          git config --global user.email ci@example.invalid && git config --global user.name ci
+          bash scripts/kiro/hand-back.test.sh
+      - name: Build the exact Codespace devcontainer (runs setup-dev.sh as postCreateCommand)
+        run: npx -y @devcontainers/cli@0 up --workspace-folder . --log-level info
+      - name: Session script in --check mode inside it (never signs in, never starts Kiro)
+        run: |
+          set -o pipefail
+          npx -y @devcontainers/cli@0 exec --workspace-folder . bash scripts/kiro/wheatstone-regrade-session.sh --check | tee check.txt
+          grep -qE "^kiro-cli [0-9]+\.[0-9]+" check.txt
+          grep -q "not signed in (expected for a check)" check.txt
+          grep -q "^core: PASS" check.txt && grep -q "^sim: PASS" check.txt && grep -q "^demo: PASS" check.txt && grep -q "^judge: PASS" check.txt
+          grep -q "Demo rehearsal: 33/33 passed" kiro-session/*-check/check-demo.log
+          grep -q "Kiro did not run" check.txt
+      - name: Nothing sign-in shaped in this job's output
+        run: if grep -qiE "device code|user code|one-time code:|verification_uri" check.txt; then echo "sign-in text in log"; exit 1; fi
+
+  release-bundle:
+    name: judge release bundle (clean install, native ngspice, no vision key)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: oven-sh/setup-bun@v2
+      - run: sudo apt-get update && sudo apt-get install -y ngspice
+      - name: Build and audit the bundle (allowlist; exclusions checked by path and content; negative tests)
+        run: node scripts/release/build-bundle.mjs && node scripts/release/verify-bundle.mjs && node scripts/release/verify-bundle.test.mjs
+      - name: Unpack only the ZIP in a clean directory outside the checkout
+        run: mkdir -p "$RUNNER_TEMP/clean" && cp dist-release/Spectral_Judge_Release.zip "$RUNNER_TEMP/clean/" && cd "$RUNNER_TEMP/clean" && unzip -q Spectral_Judge_Release.zip && ls -a Spectral_Judge_Release
+      - name: Clean install, build and tests (native ngspice required, no vision key)
+        working-directory: ${{ runner.temp }}/clean/Spectral_Judge_Release
+        env: { NGSPICE_BIN: /usr/bin/ngspice, REQUIRE_NGSPICE: "1" }
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm run build:ui
+          if grep -q "claude.ai/artifact" prototype/dist/index.html; then echo "private preview link in the build"; exit 1; fi
+          npm run test:core
+          npm run test:sim
+          npm run test:demo
+          npm run test:judge
+      - name: Shipped .kiro hooks and MCP, executed (Node/npm, not Kiro; reruns the Wheatstone demo)
+        working-directory: ${{ runner.temp }}/clean/Spectral_Judge_Release
+        env: { NGSPICE_BIN: /usr/bin/ngspice, REQUIRE_NGSPICE: "1" }
+        run: |
+          set -o pipefail
+          npm run --silent check:kiro -- --run --report "$GITHUB_WORKSPACE/dist-release/kiro-check" | tee kiro.txt
+          grep -q "Demo rehearsal: 33/33 passed" kiro.txt
+          grep -q "core-and-sim-tests .*PASS; tests 110, pass 110, fail 0, skipped 0, tests 19, pass 19, fail 0, skipped 0" kiro.txt
+          grep -q "frozen-kit-guard | no (optional) .*optional check skipped: private kit absent" kiro.txt
+          grep -q "secret-scan | yes .*| PASS" kiro.txt
+          grep -q "archive not found (expected" kiro.txt
+          grep -q "evidence-log-on-stop .*not runnable outside Kiro" kiro.txt
+      - name: Optional private-kit path (kit copied in from this private checkout for the test only; never packaged)
+        working-directory: ${{ runner.temp }}/clean/Spectral_Judge_Release
+        run: |
+          set -o pipefail
+          npm run --silent check:frozen-kit -- --require && exit 1 || test $? -eq 2
+          mkdir -p bench/incoming && cp "$GITHUB_WORKSPACE/bench/incoming/Spectral_benchmark_kit_v1.1.1.zip" bench/incoming/
+          npm run --silent check:frozen-kit | tee kit.txt && grep -q "^VERIFIED" kit.txt
+          npm run --silent check:kiro -- --run --only mcp:spectral-bench | tee mcp.txt && grep -q "bench_verify 37/37 files verified" mcp.txt
+          cp bench/incoming/Spectral_benchmark_kit_v1.1.1.zip "$RUNNER_TEMP/modified.zip"
+          python3 -c "import sys; b=bytearray(open(sys.argv[1],'rb').read()); b[len(b)//2]^=1; open(sys.argv[1],'wb').write(b)" "$RUNNER_TEMP/modified.zip"
+          if SPECTRAL_FROZEN_KIT="$RUNNER_TEMP/modified.zip" npm run --silent check:frozen-kit; then echo "modified kit accepted"; exit 1; fi
+          rm -rf bench "$RUNNER_TEMP/modified.zip"
+          test ! -e "$GITHUB_WORKSPACE/dist-release/Spectral_Judge_Release/bench"
+      - name: Server smoke + hosted judge check from the bundle (vision keys in the shell must not switch recognition on)
+        working-directory: ${{ runner.temp }}/clean/Spectral_Judge_Release
+        env: { ANTHROPIC_API_KEY: dummy-not-a-key, SPECTRAL_VISION_API_KEY: dummy-not-a-key, PORT: "8799", NGSPICE_BIN: /usr/bin/ngspice }
+        run: |
+          (npm run server > server.log 2>&1 &)
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8799/api/health && break; sleep 1; done
+          h=$(curl -fsS http://127.0.0.1:8799/api/health); echo "$h"
+          echo "$h" | grep -q '"configured":false'
+          echo "$h" | grep -q '"ngspice":"ngspice'
+          r=$(curl -s -X POST -H 'content-type: image/jpeg' --data-binary x http://127.0.0.1:8799/api/recognize); echo "$r"
+          echo "$r" | grep -q '"NOT_CONFIGURED"'
+          curl -fsS -X POST http://127.0.0.1:8799/api/simulate -H 'content-type: application/json' \
+            -d '{"circuit":{"title":"div","components":[{"id":"V1","kind":"V","nodes":["a","0"],"wave":{"type":"dc","value":5}},{"id":"R1","kind":"R","nodes":["a","b"],"value":1000},{"id":"R2","kind":"R","nodes":["b","0"],"value":1000}]},"analysis":{"type":"op"}}' \
+            | tee /dev/stderr | grep -q '"agrees":true'
+          curl -fsS http://127.0.0.1:8799/ | grep -q 'Spectral'
+          echo "--- a judge in a browser: server mode, engine agreement, phone and desktop"
+          MODE=server BASE=http://127.0.0.1:8799/ npm run test:hosted
+          echo "--- the static build on a plain static host (no /api): preview mode, labelled as such"
+          (cd prototype/dist && python3 -m http.server 8800 --bind 127.0.0.1 > /dev/null 2>&1 &)
+          for i in $(seq 1 20); do curl -fsS -o /dev/null http://127.0.0.1:8800/ && break; sleep 0.5; done
+          MODE=static BASE=http://127.0.0.1:8800/ npm run test:hosted
+          if grep -q dummy-not-a-key server.log; then echo "key text reached the log"; exit 1; fi
+      - name: License inventory of the clean install
+        working-directory: ${{ runner.temp }}/clean/Spectral_Judge_Release
+        run: node "$GITHUB_WORKSPACE/scripts/release/license-inventory.mjs" . "$GITHUB_WORKSPACE/dist-release/LICENSE_INVENTORY.md" && sed -n 1,12p "$GITHUB_WORKSPACE/dist-release/LICENSE_INVENTORY.md"
+      - name: Save the verified bundle (private artifact; GitHub downloads it as Spectral_Judge_Release.zip)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spectral_Judge_Release
+          path: dist-release/Spectral_Judge_Release/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save the .kiro configuration check report (private artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spectral_Judge_Release_Kiro_Config_Check
+          path: dist-release/kiro-check/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save the license inventory (private artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spectral_Judge_Release_License_Inventory
+          path: dist-release/LICENSE_INVENTORY.md
+          if-no-files-found: error
+          retention-days: 30

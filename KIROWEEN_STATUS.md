@@ -1,26 +1,55 @@
-# KIROWEEN_STATUS.md — Spectral
+# KIROWEEN_STATUS.md: Spectral
 
-**Updated:** 2026-11-26 (V6) by Claude (cloud session). See HANDOFF_REPORT_V6.md.
-**Deadline:** 2026-12-04 14:00 PT (2026-12-05 03:30 IST). Internal target 2026-12-03.
+**Updated 2026-12-01 15:45 IST: released.** Public repo <https://github.com/nikhilygni-eng/spectral-kiroween> (MIT), live app <https://spectral-judge.onrender.com> redeployed from `49ac771` (hosted checks 13/13, release checks 18/18), demo video <https://youtu.be/d84BVUamKy4>. Devpost submission pending (owner). Final status: [FINAL_COMPLETION_REPORT.md](FINAL_COMPLETION_REPORT.md). Entries below are the 27 Nov history.
+**Deadline:** 2026-12-04 14:00 PT (2026-12-05 03:30 IST).
+
+## Links
+- **Latest passing CI** [Run 45997888488](https://github.com/nikhilygni-eng/Spectral/actions/runs/45997888488) on `90cae25` passed all eight jobs, including the **required** frozen kit check (42/42) in the Docker release image. The docs-only follow-up has its own run, listed in its commit's checks.
+- **Public demo video** [Spectral Kiroween Demo](https://youtu.be/d84BVUamKy4) (final, Vexo is Live). Earlier 102-second judge demo: [https://www.youtube.com/watch?v=l5lT3MkGdDk](https://www.youtube.com/watch?v=l5lT3MkGdDk).
+- **Judge demo recording (private, sign-in required, expires 2026-12-26):** [Spectral_Judge_Demo](https://github.com/nikhilygni-eng/Spectral/actions/runs/45821219890/artifacts/15117952799). It downloads as a zip holding `Spectral_Judge_Demo.mp4` (102.2 s, H.264 1280×720), the `.srt` captions, the caption log and `verify.json`. It was recorded and verified by [demo-video run 45821219890](https://github.com/nikhilygni-eng/Spectral/actions/runs/45821219890) on `32e706b`. [All runs on this branch](https://github.com/nikhilygni-eng/Spectral/actions?query=branch%3Achatgpt-cloud-handoff).
+- **Clean-tested judge source bundle** [Spectral_Judge_Release](https://github.com/nikhilygni-eng/Spectral/actions/runs/45997888488/artifacts/15196313922) (private, 103 files from `90cae25`, expires 2026-12-27).
+- **Docker distribution notices (private, for review)** [Spectral_Docker_Notices](https://github.com/nikhilygni-eng/Spectral/actions/runs/45997888488/artifacts/15195944363): 121 verbatim license texts from the Debian 13 release image. Summary and flags: [docs/DOCKER_NOTICES.md](docs/DOCKER_NOTICES.md).
+- **Mobile intake ZIP (private, sign-in required, expires 2026-12-26):** [Spectral_Mobile_Intake](https://github.com/nikhilygni-eng/Spectral/actions/runs/45822226132/artifacts/15116694974). It was verified in that run; its ZIP SHA-256 `998d0216…f290f` matches the earlier builds.
+- **Judge demo script and rehearsal:** [docs/JUDGE_DEMO.md](docs/JUDGE_DEMO.md), automated by [prototype/e2e-demo.mts](prototype/e2e-demo.mts).
+- **Devpost submission draft (not submitted):** [docs/DEVPOST_DRAFT.md](docs/DEVPOST_DRAFT.md). It covers the official requirements check (rules read 2026-11-26), copy-ready fields, link access and the decisions still needed.
+- **Kiro evidence review and configuration checks:** [docs/KIRO_EVIDENCE.md](docs/KIRO_EVIDENCE.md).
+
+## Status
 
 | Area | Status | Evidence |
 |---|---|---|
-| Core (validate, netlist, preview solver, matcher, grader + V6 engine-agreement gate) | **DONE**, 110/110 | local + CI |
-| Native ngspice backend + engine comparison | **DONE**, 19/19 with REQUIRE_NGSPICE=1 on ngspice 26 (local), 42 (Ubuntu CI), 39 (Debian container smoke) | local + CI run 45676442804 |
-| Recognition server (Claude vision, preprocessing, consensus, limits, passcode sessions, /api/simulate) | **DONE against a fake vision API**, 124/124 (incl. V6 hardening). **Live: NOT TESTED (no key)** | local + CI |
-| UI prototype (+ V6 disagreement banner, grade-after-cross-check, stale protection, probe peek and trust marks) | **DONE as a prototype**. e2e 25 + 36 + 25 + 23 + 31 = 140/140; a11y 0 blocking; mobile 320/390 OK | local + CI |
-| Frozen 15-netlist kit v1.1.1 | `npm run bench:intake` **READY** (14 tests on synthetic kits). **Run BLOCKED: ZIP not received** | bench/results/README.md |
-| 30-photo recognition benchmark | Harness **READY**. **BLOCKED** on 30 real photos and an API key | — |
-| Kiro: steering, specs (7), hooks (6), MCP | **DRAFTED by Claude**, not yet loaded in Kiro. **No Kiro session yet** | KIRO_LOG.md |
-| Docker image + compose + CI | **DONE**. Image and **hardened compose** verified in CI (5 jobs green) | CI |
-| Security: secrets, auth, limits | Passcode for recognize **and simulate**, expiry, rate, concurrency, daily cap, upload limits, hash CSP; V6 fixed 5 findings; npm audit 0; gitleaks clean | CI |
-| Deployment (public) | **NOT DONE on purpose**: needs owner approval | — |
-| Tasks 0–3 on the laptop | **UNVERIFIED** (not merged here) | laptop |
-| Demo storyboard, Devpost, architecture, judge Q&A | **DRAFTED (V6)**; no fabricated numbers or Kiro claims. Video **NOT RECORDED** | docs/ |
+| Frozen kit v1.1.1 simulation (15 circuits, 42 reference values) | **42/42** with the kit's own ngspice 44.2 validator, the app's native ngspice runner, and the app's preview solver | [bench/results](bench/results/README.md): [validator report](bench/results/native-reference-2026-11-26.md), [app engines](bench/results/kit-intake-2026-11-26.md) |
+| Unit and integration tests | core 110/110, recognition 146/146, mcp 5/5, sim 19/19 (native ngspice), bench-integration 17/17; no skips | CI run 45814558980 |
+| Browser tests | e2e 25 + 36 + 25 + 23 + 31 + 57 + 51 + 43 checks plus the demo (33) and the new first-time-judge checks (31), all passed. Accessibility: 0 blocking findings | CI run 45930854719 |
+| **First-time judge flow** (clean bundle, vision off, no runbook) | **Tested, 31/31**, from the landing page with the keyboard only at 390 px and on desktop: resolve R4, edit R2, grade. Pill overlap is checked at 360 px, 390 px, Pixel 7 and desktop. Fixes from this review:<br>• the landing page links straight to the Wheatstone sample;<br>• the sample shows three "Try this" steps;<br>• node labels no longer cover R2's value or R4 on phones;<br>• keyboard focus no longer drops to the page after R4 is resolved.<br>The 33-check demo is unchanged and still passes. | [prototype/e2e-judge.mts](prototype/e2e-judge.mts); CI run 45930854719 (browser, clean-bundle and Codespace jobs) |
+| **Hosting readiness** (nothing deployed) | **Tested in CI, not deployed.** A judge in a browser (desktop and Pixel 7) opens the bridge, sees the mode line, gets "✓ Engines agree" and a cross-checked grade. This passed on:<br>• the Docker release image (ngspice 44.2 on Debian 13, rerun 2026-11-27), 13/13;<br>• the bundle's `npm run server` (ngspice 42, vision keys in the shell removed), 13/13;<br>• the static build on a plain static host, labelled "Preview mode", 11/11.<br>The hosted image no longer embeds the private claude.ai preview link. | [prototype/e2e-hosted.mts](prototype/e2e-hosted.mts); CI run 45930854719 |
+| Judge demo recording | **Recorded from the real app**, with the Spectral server and native ngspice 42, in CI. It covers the built-in Wheatstone bridge sample (labelled on every caption):<br>• resolve the smudged R4 to 10 kΩ, so the bridge balances at 6.67 V<br>• edit R2 to 1 kΩ (5.19 V and 5.38 V)<br>• ngspice agrees<br>• 6.67 V rejected, 5.19 V accepted (cross-checked)<br>• a closing card marking pending items<br>**Verified from the MP4:** every frame decodes, and OCR reads back all 13 captions plus the matching app value in each frame. The footage uses a built-in circuit and skips live recognition. The demo is public on YouTube. | Recording link above; [docs/JUDGE_DEMO.md](docs/JUDGE_DEMO.md#recording) |
+| Judge demo (bridge sample) | Rehearsed **33/33** in CI. This covers the offline file on desktop and an emulated Pixel 7, and the real server with native ngspice 42 ("✓ Engines agree", grade cross-checked). Every number is checked against an independent nodal solve. | [docs/JUDGE_DEMO.md](docs/JUDGE_DEMO.md); CI run 45814558980 |
+| Recognition pipeline (Claude vision adapter, capture runner, scorers, readiness check) | Built and tested **against local fakes only**. CLI is fixture-only; zero live vision calls. | [bench/RECOGNITION_V111.md](bench/RECOGNITION_V111.md) |
+| **Real-photo recognition benchmark** | **PENDING**: needs the 30 real photos, 54 hand-labelled boxes, owner approval for live calls, and an API key | [readiness check](bench/RECOGNITION_V111.md#check-readiness-before-approving-live-calls), [smoke-test runbook](bench/V111_SMOKE_TEST.md) |
+| Photo collection and labelling kit | Ready: verified ZIP with worksheets, checklist, blank labels, offline labeller | Mobile intake link above |
+| **Physical-phone results** (labeller, simulator check, upload) | **PENDING**: tested only in browser profiles (desktop Chromium, emulated Pixel 7) | [label tool test](bench/label-tool/browser.test.mjs), [phone check](bench/RECOGNITION_V111.md#run-the-phone-simulator-check) |
+| **Kiro** | **Genuine Kiro use recorded (2026-11-16, benchmark harness):** Kiro generated the design and task plan and implemented Task 0 ([evidence](docs/kiro-evidence/2026-11-16/README.md)). App session in progress. Earlier status: A Codespace setup is ready and tested in CI *without* sign-in: the devcontainer installs kiro-cli 3.6.2, ngspice 42, Bun and Chromium. Inside it, the session script's `--check` mode passed core 110/110, sim 19/19, demo 33/33 and judge 31/31. The resistor-edit task is left for Kiro ([scripts/kiro/README.md](scripts/kiro/README.md)). Earlier, no Kiro was available in the cloud session. `.kiro/` holds Claude-authored drafts: 8 steering files, 7 specs, 6 hooks, 1 MCP config. The frozen-kit guard hook and MCP config now target the real v1.1.1 archive and pinned SHA-256. Both were checked outside Kiro: the guard accepts the official archive and rejects a modified copy, and the MCP server verifies 37/37 files. | [docs/KIRO_EVIDENCE.md](docs/KIRO_EVIDENCE.md#frozen-kit-guard-and-mcp-fixed-and-checked-2026-11-26), [KIRO_LOG.md](KIRO_LOG.md) |
+| **Frozen kit in the Docker release image** (42 checks, the kit's own validator unchanged, vision off) | **42/42, required in CI.** Release image `sha256:63743d476decab527e483b6c3e98c971dfda1726d94f8da16a4a5299bce50b9c`, base `node:22-trixie-slim` (Debian 13.8), ngspice 44.2+ds-1; validator exit 0. On the same image: hosted judge check 13/13, hardened compose (read-only, no caps, passcode) passed, cloud contract passed. The image ID is unchanged afterwards, with no kit files and 0 kit values or netlist lines inside. **History:** the Debian 12 image's ngspice 39 gave 0/42 on exit status alone ([report](bench/results/docker-image-reference-2026-11-27.md)); that exception has been removed. | CI run 45997888488 |
+| **Font packaging (IBM Plex Mono)** | **Resolved.** The app now embeds IBM's unmodified upstream WOFF2 files and verbatim OFL text (`@ibm/plex-mono` 2.5.0, IBM/plex `ba3013d`). These replace 251-glyph subsets that used the Reserved Font Name "Plex". The bundle audit and the image inventory both verify the SHA-256. The build grew 467,998 → 553,774 bytes (+18.3%). It was re-tested offline: fonts load, no horizontal scroll at 360 px, on Pixel 7 or on desktop, and judge 31/31, demo 33/33, landing 57/57, accessibility 0 blocking. | [prototype/fonts/SOURCES.md](prototype/fonts/SOURCES.md); CI run 45934308261 |
+| **Docker distribution notices** | **Regenerated from the Debian 13 release image, for review, not signed off.** Node v22.23.5, ngspice 44.2+ds-1, sharp 0.35.5 with libvips 8.18.7 (LGPL-3.0-or-later), 108 Debian packages with source links, 121 license texts, and the fonts' OFL texts. **New flag:** ngspice now links GNU readline (GPL-3+). | [docs/DOCKER_NOTICES.md](docs/DOCKER_NOTICES.md), [docs/DOCKER_INVENTORY.md](docs/DOCKER_INVENTORY.md) |
+| Security and hosting | Passcode sessions, rate, concurrency and daily-cap limits, USD budget, hardened container; npm audit and gitleaks run in CI | CI; [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+| Devpost submission | **Draft ready.** Open requirements include actual Kiro usage, a public repository with an open-source license, and a working app URL. The public YouTube link is ready. | [Submission draft](docs/DEVPOST_DRAFT.md#6-decisions-and-evidence-still-needed-before-submission) |
+| App hosting and Devpost submission | **Hosting live** at <https://spectral-judge.onrender.com> (approved 2026-11-27). **Devpost submission pending.** | [Submission draft](docs/DEVPOST_DRAFT.md#6-decisions-and-evidence-still-needed-before-submission) |
 
-**Submission blockers:**
-- Kiro must actually be used and logged.
-- The live recognition smoke test.
-- The frozen-kit run (both engines).
-- The 30-photo benchmark.
-- A demo recording.
+## Decisions still needed (2026-11-27)
+1. ~~Project license~~ **done:** MIT, approved 2026-11-27 (`LICENSE`).
+2. **Docker notices.** Will the image be distributed (registry, download) or only run on a host you control? Then review flags 2–6 in [docs/DOCKER_NOTICES.md](docs/DOCKER_NOTICES.md): GPL/LGPL base packages, libvips LGPL, ngspice's mixed terms, 31 unread copyright files, and unused npm/yarn/wasm32 you may drop.
+3. **Docker notices, new flag.** If the image is ever distributed, Debian 13's ngspice links GNU readline (GPL-3+), so its source must be offered (flag 7 in [docs/DOCKER_NOTICES.md](docs/DOCKER_NOTICES.md)). The engine switch itself is done: Debian 13, 42/42 required.
+4. ~~Hosting and app URL~~ **done:** <https://spectral-judge.onrender.com> (free Render service; ngspice 44.2; no credentials; hosted judge check 13/13 on the live URL, [run 46043220919](https://github.com/nikhilygni-eng/Spectral/actions/runs/46043220919)).
+5. **Public repository.** The package is built and audited ([docs/PUBLIC_RELEASE.md](docs/PUBLIC_RELEASE.md)); waiting for your final review. Create an empty public repo, and Claude pushes it.
+6. **Kiro session.** It has to be run by you in a Codespace ([scripts/kiro/README.md](scripts/kiro/README.md)). The resistor-edit task is waiting for Kiro.
+7. **Live recognition and phone results.** Approval for live calls, plus 30 photos and 54 labels.
+8. **Devpost submission.** Draft ready, not submitted.
+
+## Before submission
+See [docs/DEVPOST_DRAFT.md §6](docs/DEVPOST_DRAFT.md#6-decisions-and-evidence-still-needed-before-submission) for the full list, mapped to the official rules.
+1. Complete substantive project work in Kiro and log the session ([checklist](docs/KIRO_EXECUTION_CHECKLIST.md)).
+2. Collect the 30 photos and label the 54 boxes with the mobile intake kit. Record physical-phone results.
+3. With approval: run the API smoke test, then the 20-photo test capture and the offline scorers.
+4. Use the [public YouTube video](https://www.youtube.com/watch?v=l5lT3MkGdDk) for the Devpost draft and confirm the target devices for the entry.

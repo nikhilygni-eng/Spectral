@@ -1,12 +1,11 @@
 // Spectral — frozen benchmark kit integration. Authored by Claude (Anthropic), not by Kiro.
 //
-// STATUS: interface ready, REAL KIT NOT AVAILABLE in the cloud build environment (blocked).
 // Rules enforced here:
 //   * SHA256SUMS.json is verified BEFORE any file is read for evaluation; any mismatch aborts.
 //   * The kit is opened read-only; nothing is ever written inside it (results go elsewhere).
 //   * Expected answers are never regenerated or "fixed": a disagreement is reported as a discrepancy.
 //   * Circuits the engines can't handle are "unsupported", which is reported separately from "failed".
-// The answer-key format of kit v1.1.1 is unknown here, so it is read through an adapter.
+// Kits are read through an answer-key adapter for their format.
 
 import { createHash } from "node:crypto";
 import { readFileSync, existsSync, realpathSync } from "node:fs";
@@ -32,8 +31,12 @@ export function readChecksums(kitDir: string, name = "SHA256SUMS.json"): KitFile
     return list;
   }
   const j = JSON.parse(raw);
-  const list: KitFile[] = Array.isArray(j?.files) ? j.files.map((f: any) => ({ path: String(f.path ?? f.file), sha256: String(f.sha256 ?? f.hash).toLowerCase() }))
-    : Object.entries(j).filter(([, v]) => typeof v === "string").map(([k, v]) => ({ path: k, sha256: String(v).toLowerCase() }));
+  const pairs = Object.entries(j);
+  const list: KitFile[] = Array.isArray(j?.files)
+    ? j.files.map((f: any) => ({ path: String(f.path ?? f.file), sha256: String(f.sha256 ?? f.hash).toLowerCase() }))
+    : pairs.every(([, hash]) => typeof hash === "string" && /^[a-f0-9]{64}$/i.test(hash))
+      ? pairs.map(([path, hash]) => ({ path, sha256: String(hash).toLowerCase() }))
+      : [];
   if (!list.length) throw new KitIntegrityError(`${name} lists no files`);
   return list;
 }
@@ -99,8 +102,12 @@ export async function evaluateKit(kitDir: string, adapter: AnswerKeyAdapter, opt
       results.push(judge("ngspice", got));
     }
   }
+  return { integrity, ...tallyAnswers(results) };
+}
+
+export function tallyAnswers(results: AnswerResult[]) {
   const tally = (e: string) => Object.fromEntries((["match", "discrepancy", "unsupported", "failed"] as Outcome[]).map((o) => [o, results.filter((r) => r.engine === e && r.outcome === o).length]));
-  return { integrity, answers: answers.length, preview: tally("preview"), ngspice: tally("ngspice"), results };
+  return { answers: results.filter(r => r.engine === "preview").length, preview: tally("preview"), ngspice: tally("ngspice"), results };
 }
 
 function pick(r: ReturnType<typeof solve>, a: ExpectedAnswer): number | undefined {

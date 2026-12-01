@@ -1,0 +1,90 @@
+SPECTRAL MOBILE INTAKE - frozen benchmark v1.1.1
+================================================
+
+This folder has everything needed to collect the 30 photos
+and label the 54 answer lines on a phone. It holds no answer
+key, no reference circuits, no keys or passwords, and no
+photos.
+
+WHAT'S HERE
+-----------
+print/Spectral_worksheets_15_circuits.pdf
+    The 15 circuits to copy by hand (official, unchanged).
+print/Answer_scripts_drafter_A_and_B.pdf
+    The exact answer lines each drafter writes. Some are
+    wrong on purpose. Copy them as printed.
+kit/INSTRUCTIONS.md
+    The official drawing and photography rules (unchanged).
+photo_checklist.txt and photo_checklist.csv
+    All 30 filenames: 10 development (D) and 20 test (T),
+    with drafter and lighting for each.
+answer_boxes.json
+    The blank label list: 54 answer lines, every box null.
+Spectral_Answer_Box_Labeller.html
+    Offline labelling page. Works without internet.
+SHA256SUMS.txt
+    Fingerprints of every file above.
+
+1. COLLECT (two people: drafter A and drafter B)
+-----------------------------------------------
+- Each person copies all 15 circuits by hand: white A4,
+  blue or black pen, one circuit per sheet.
+- Copy every value, node name, + / - mark and blue
+  current arrow. Filled dot where 3+ wires join.
+  Draw the ground symbol.
+- Write the sheet ID small, top right: e.g. T05-B.
+- Under each circuit, copy your answer lines exactly.
+- Drafter B: rearrange the layout of T01-T10 (keep every
+  connection). Leave T09 and T10 without answers.
+- Full rules: kit/INSTRUCTIONS.md.
+
+2. PHOTOGRAPH
+-------------
+- Phone camera, normal mode, no flash, whole page in frame.
+- Hold roughly above the page (a slight tilt is fine).
+- Use the lighting listed for each photo in the checklist.
+- No cropping, filters, scanner apps or straightening.
+- Retake only if blurred or cut off. Note each retake in
+  RETAKES.txt (which photo and why).
+
+3. NAME THE FILES
+-----------------
+- Rename each photo exactly as in photo_checklist.txt,
+  e.g. D01_A.jpg ... T10_B.jpg. Capitals as shown.
+  The extension is .jpg.
+- Tick each line in the checklist as you go.
+
+4. LABEL THE TEST PHOTOS (about 30 minutes)
+-------------------------------------------
+- Open Spectral_Answer_Box_Labeller.html in Chrome or
+  Safari (from Files or Downloads).
+- Tap "Choose label JSON" and pick answer_boxes.json.
+- Tap "Choose JPEGs" and pick the 20 T*.jpg photos.
+- For each line shown (e.g. "T03_A - Q2"), drag a box
+  around the whole handwritten answer line. Drag a
+  corner to resize, or the box to move it.
+- Tap "Save answer_boxes.json" often. Unfinished lines
+  are saved as null, and nothing is lost.
+- To continue later: open the page, choose your LATEST
+  saved answer_boxes.json, then the photos again. It
+  resumes at the first unfinished line.
+- Box only the test photos. Development photos have no
+  boxes.
+
+5. SEND BACK FOR CLOUD VALIDATION
+---------------------------------
+Send through a private channel (for example, attach the
+files to the Claude conversation). Never post them
+publicly.
+- All 30 photos as original files: not through WhatsApp
+  or anything else that compresses them, and not
+  screenshots.
+- Your latest answer_boxes.json (complete or partial).
+- RETAKES.txt, if you retook any photo.
+- Which phone was used, and whether labelling was done
+  on Android Chrome or iPhone Safari.
+Don't send API keys or passwords.
+
+In the cloud, the photos and labels are checked offline
+(file names, JPEG validity, duplicates, and all 54 boxes)
+before any recognition is run.

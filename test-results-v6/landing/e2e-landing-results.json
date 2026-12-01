@@ -1,0 +1,291 @@
+{
+  "pass": 57,
+  "total": 57,
+  "results": [
+    {
+      "name": "route parser: landing, workspace, sample deep links, unknown → landing",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "bare URL opens the landing page",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "document title names the landing",
+      "ok": true,
+      "detail": "Spectral: bring your circuits to life"
+    },
+    {
+      "name": "headline and supporting line as specified",
+      "ok": true,
+      "detail": "Bring your circuits to life."
+    },
+    {
+      "name": "eyebrow reads KIROWEEN 2026 · FRANKENSTEIN",
+      "ok": true,
+      "detail": "Kiroween 2026 · Frankenstein"
+    },
+    {
+      "name": "hero starts on step 1 (sketch) when motion is allowed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "hero plays once to step 3 (probe) by itself",
+      "ok": true,
+      "detail": "Step 3 of 3. After two taps (C1 is a 1 µF capacitor, R2 is 4.7 kΩ) the circuit is simulated. The ghost probe and scope show the solver's result."
+    },
+    {
+      "name": "…and stays there (no loop)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "probe value comes from the solver (3.92 V at 3 ms) and is shown on probe + scope",
+      "ok": true,
+      "detail": "3.92 | V10→5 V pulseR11 kΩC11 µFR24.70 kΩin 5.00 Vout 3.92 V"
+    },
+    {
+      "name": "demonstration label visible on the hero at every step",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "step 1: pencil layer only, caption says it's a demonstration",
+      "ok": true,
+      "detail": "Step 1 of 3. A pencil sketch of an RC low-pass filter. Demonstration: this is the built-in sample, not a live photo reading."
+    },
+    {
+      "name": "step 2: ink over sketch, the two uncertain readings marked",
+      "ok": true,
+      "detail": "halos=2"
+    },
+    {
+      "name": "step buttons expose aria-pressed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "hero canvas is inert (no tab stops, no pointer interaction)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "'How it works' scrolls to the section and moves focus there",
+      "ok": true,
+      "detail": "{\"focused\":true,\"top\":0}"
+    },
+    {
+      "name": "three-step workflow present",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Tab order: brand → nav → Launch Spectral → Try sample → hero steps",
+      "ok": true,
+      "detail": "A:Spectral | BUTTON:How it works | A:Launch workspaceOpen app | A:Launch Spectral | A:Try the sample circuit | BUTTON:1Sketch | BUTTON:2Schematic | BUTTON:3Probe | BODY:SpectralHow it worksLaunch workspaceOpen appKiroween 2026 ·  | A:Spectral"
+    },
+    {
+      "name": "no tab stop lands inside the hero drawing",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "keyboard focus is visible",
+      "ok": true,
+      "detail": "solid"
+    },
+    {
+      "name": "Enter on Launch Spectral opens the workspace",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "focus moves to the workspace heading",
+      "ok": true,
+      "detail": "H1:RC low-pass with load"
+    },
+    {
+      "name": "document title updates",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "browser Back returns to the landing",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "focus moves to the landing heading after Back",
+      "ok": true,
+      "detail": "H1:Bring your circuits to life."
+    },
+    {
+      "name": "Forward returns to the workspace",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the workspace logo links home",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "'Try the sample circuit' opens the RC sample workspace",
+      "ok": true,
+      "detail": "RC low-pass with load"
+    },
+    {
+      "name": "hero value agrees with the workspace's own simulation (3.92 V)",
+      "ok": true,
+      "detail": "Matches the preview simulation (3.92 V), within 2.0%."
+    },
+    {
+      "name": "deep link #/workspace/sample/bridge opens that sample",
+      "ok": true,
+      "detail": "Wheatstone bridge"
+    },
+    {
+      "name": "unknown route falls back to the landing",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "reduced motion: hero shows step 3 at once (no autoplay)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "reduced motion: no landing animations run",
+      "ok": true,
+      "detail": "none,none,none,none"
+    },
+    {
+      "name": "reduced motion: step buttons still switch stages",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "320px: no horizontal scroll",
+      "ok": true,
+      "detail": "scrollWidth=320"
+    },
+    {
+      "name": "320px: every landing control is ≥ 44 px tall",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "320px: masthead launch link is readable (Open app)",
+      "ok": true,
+      "detail": "Open app"
+    },
+    {
+      "name": "390px: no horizontal scroll",
+      "ok": true,
+      "detail": "scrollWidth=390"
+    },
+    {
+      "name": "390px: every landing control is ≥ 44 px tall",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "390px: masthead launch link is readable (Open app)",
+      "ok": true,
+      "detail": "Open app"
+    },
+    {
+      "name": "768px: no horizontal scroll",
+      "ok": true,
+      "detail": "scrollWidth=768"
+    },
+    {
+      "name": "768px: every landing control is ≥ 44 px tall",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "768px: masthead launch link is readable (Launch workspace)",
+      "ok": true,
+      "detail": "Launch workspace"
+    },
+    {
+      "name": "1440px: no horizontal scroll",
+      "ok": true,
+      "detail": "scrollWidth=1440"
+    },
+    {
+      "name": "1440px: every landing control is ≥ 44 px tall",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "1440px: masthead launch link is readable (Launch workspace)",
+      "ok": true,
+      "detail": "Launch workspace"
+    },
+    {
+      "name": "structure: lang, one h1, header/nav/main/footer landmarks, live caption",
+      "ok": true,
+      "detail": "{\"lang\":\"en\",\"h1\":1,\"header\":true,\"main\":true,\"footer\":true,\"nav\":true,\"unnamed\":0,\"live\":true,\"scopeAlt\":\"Scope: input steps from 0 to 5 V at 0.5 ms; output charges to 3.92 V at 3 ms.\"}"
+    },
+    {
+      "name": "every landing control has an accessible name",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "scope has a text alternative with the computed value",
+      "ok": true,
+      "detail": "Scope: input steps from 0 to 5 V at 0.5 ms; output charges to 3.92 V at 3 ms."
+    },
+    {
+      "name": "text contrast ≥ 4.5:1 (≥ 3:1 for large text) across the landing",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "honest status: mock recognition, live untested, no accuracy figures",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no invented metrics or endorsements (no % claims, no 'trusted by', no testimonials)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no Kiro usage claims on the page (only a pointer to the log)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no external links or trackers on the landing",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "landing (served, under CSP) makes no requests to the server beyond the page itself",
+      "ok": true,
+      "detail": "http://127.0.0.1:38183/"
+    },
+    {
+      "name": "landing renders under the server's CSP",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "workspace (served) then checks the server as before",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

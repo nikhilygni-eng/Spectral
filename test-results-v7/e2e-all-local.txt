@@ -1,0 +1,292 @@
+
+> spectral@0.7.0-dev test:e2e
+> cd prototype && node e2e-v2.mjs && node e2e-v3.mjs && tsx e2e-v4.mts && tsx e2e-v5.mts && tsx e2e-v6.mts && tsx e2e-landing.mts && tsx e2e-upload.mts && tsx e2e-v7.mts && node audit-a11y.mjs
+
+PASS  desktop: no horizontal scroll
+PASS  desktop: sample/mock data labelled
+PASS  queue shows position  — Reading 1 of 2 Skip
+PASS  alternatives show the answer they would produce  — 4.7 kΩ answer 3.92 V | 47 kΩ answer 4.51 V | 4.7 Ω answer 23.4 mV
+PASS  highest-impact doubt selected first  — R2 Resistor
+PASS  verdict withheld while doubts remain
+PASS  completion state after 2 taps  — Resolved in 2 taps. Answer checking is unlocked. Check an answer
+PASS  answer matches after correction  — Matches the preview simulation (3.92 V), within 2.0%.
+PASS  zoom button zooms in  — 1 -> 1.5
+PASS  ctrl+wheel zooms in gradually (not straight to max)  — 1.5 -> 2.24
+PASS  drag pans the sheet  — 222.9510559226765 97.33964080609067 303.8784208694898 125.12640859331933 -> 256.2208980871204 113.97456188831262 303.8784208694898 125.12640859331933
+PASS  fit resets zoom
+PASS  hover shows readout  — t = 1.78 ms in 5.00 V out 3.24 V
+PASS  measure shows Δt and ΔV  — Δt 1.20 ms 1/Δt 833 Hz Δin -5.00 V Δout -2.21 V Shift-drag moves B · key B puts B at A
+PASS  time zoom changes time/div  — 600 µs/div -> 300 µs/div
+PASS  keyboard selects part
+PASS  bridge without R5 still valid (no false errors)  — 0 issues
+PASS  phone: no horizontal scroll
+PASS  phone: part labels ≥ 11 px on screen at fit  — 16.0 px
+PASS  phone: value labels ≥ 10.5 px on screen at fit  — 16.0 px
+PASS  phone: pinch zooms by the finger-spread ratio (80→240 px = 3×)  — 1 -> 3.00
+PASS  phone: labels grow when zoomed  — 16.0 -> 26.0 px
+PASS  phone: tap selects a part after pinch  — R1 Resistor
+PASS  reduced motion disables probe animation  — none
+PASS  no page errors
+
+25/25 checks passed
+PASS  loading panel appears with stages  — Reading the drawing Mock: fixed result for the RC sketch Checking the image Waiting for the recognizer Checking the result Building the circuit 0.0 s Cancel
+PASS  loading panel names the mock provider
+PASS  after recognition: title block says mock data  — Source mock provider Recognition mock data Engine preview MNA
+PASS  after recognition: 2 readings to confirm
+PASS  cancel closes the panel with no error
+PASS  timeout: error panel "Recognition timed out"  — Recognition timed out Recognition took longer than 4 s. Try again, or enter the circuit by hand. Nothing was changed. Code TIMEOUT · mock-hang · 4.0 s Try anoth
+PASS  timeout: circuit unchanged
+PASS  malformed: error panel "Recognition result was malformed"  — Recognition result was malformed The recognition result is malformed (2 problems). 2 schema problems Nothing was changed. Code SCHEMA_INVALID · mock-raw · 0.9 s
+PASS  malformed: lists schema problems with JSON paths
+PASS  malformed: circuit unchanged
+PASS  error: error panel "Recognition service failed"  — Recognition service failed The recognition service failed: 503 upstream unavailable Nothing was changed. Code PROVIDER_ERROR · mock-fail · 1.2 s Try another pho
+PASS  error: circuit unchanged
+PASS  empty: error panel "No circuit found"  — No circuit found No circuit parts were found. Retake the photo (dark pen, plain paper, fill the frame) or enter the circuit by hand. Nothing was changed. Code E
+PASS  empty: circuit unchanged
+PASS  crossing: question card shown
+PASS  crossing: verdict withheld while unresolved  — Check an answer Voltage across R2 at t = 3 ms Your answer in V V Check Not judging yet. Check this warning first: Node "out2" connects to only one terminal. Rec
+PASS  crossing: card resolves
+PASS  crossing: graded after the user resolves everything  — Check an answer Voltage across R2 at t = 3 ms Your answer in V V Check Matches the preview simulation (3.92 V), within 2.0%. Native ngspice cross-check needs th
+PASS  editor: value edit confirms the part  — RC low-pass with load Homework 3, problem 2 · 4 parts · 1 to confirm
+PASS  editor: SPICE M warning shown
+PASS  editor: invalid value rejected inline
+PASS  editor: rewiring shows the stale-drawing banner
+PASS  editor: rewiring creates a dangling-node warning
+PASS  editor: template explanation withdrawn after rewiring
+PASS  editor flow: all readings now confirmed  — RC low-pass with load Homework 3, problem 2 · 4 parts · all confirmed
+PASS  gate: unacknowledged warning withholds the verdict  — Check an answer Voltage across R2 at t = 3 ms Your answer in V V Check Not judging yet. Check this warning first: Node "n1" connects to only one terminal. Recog
+PASS  gate: after acknowledging, a verdict is given  — Check an answer Voltage across R2 at t = 3 ms Your answer in V V Check Close: 9.0% off the preview simulation (4.59 V). Native ngspice cross-check needs the Spe
+PASS  editor: add part
+PASS  editor: changing ground keeps exactly one ground
+PASS  undo works after editor changes
+PASS  offline: app loads and grades (fonts fall back)
+PASS  offline: recognition flow (mock) completes; no network requests at runtime
+PASS  phone: two taps resolve both readings  — Circuit confirmed Resolved in 2 taps. Answer checking is unlocked. Check an answer Correction taps: 2 Undo
+PASS  phone: no horizontal scroll
+PASS  phone: no horizontal scroll with parts editor open
+PASS  no page errors
+
+36/36 checks passed
+PASS  privacy notice shown for live provider
+PASS  live status: server health check says ready  — Live: your photo is sent to the Spectral server and to the vision provider (Anthropic) to be read. Location data is removed first; Spectral doesn't store the photo. Serve
+PASS  live: title block says live reading of your photo  — Source your photo Recognition live (check it) Engine preview MNA
+PASS  live: 3 detection boxes drawn on the photo
+PASS  live: header and notice describe the live reading (not the sample)
+PASS  live: default question node is not pinned by the source
+PASS  live: flagged R2 box marked
+PASS  live: verdict withheld until R2 is confirmed  — Check an answer DC voltage at node a b (a photo has no question; pick the node you solved for) Your answer in V V Check Not judging yet. Confirm R2 first; the answer may 
+PASS  live: graded after one tap (4.7k): 5·4.7/5.7 = 4.12 V  — Check an answer DC voltage at node a b (a photo has no question; pick the node you solved for) Your answer in V V Check Matches the preview simulation (4.12 V), within 2.
+PASS  live: page never contains the API key
+PASS  consensus: wiring disagreement shown as a doubt  — Check the drawing The two independent reads disagree about how the wires connect (mismatch). Check every connection before trusting a result. I've checked these against m
+PASS  consensus: verdict withheld until doubts acknowledged  — Check an answer DC voltage at node a b (a photo has no question; pick the node you solved for) Your answer in V V Check Not judging yet. Check this warning first: Node "b
+PASS  consensus: acknowledging doubts alone is not enough while a separate wiring warning stands  — Check an answer DC voltage at node a b (a photo has no question; pick the node you solved for) Your answer in V V Check Not judging yet. Check this warning first: Node "b
+PASS  consensus: after acknowledging both, grading proceeds  — Check an answer DC voltage at node a b (a photo has no question; pick the node you solved for) Your answer in V V Check Doesn't match. The preview simulation gives 5 V. C
+PASS  blurry photo: quality warning shown  — Check the drawing The photo looks blurry. Hold the phone steady and tap to focus.
+PASS  stale live response did not overwrite the newer mock result  — Source mock provider Recognition mock data Engine preview MNA
+PASS  live status: unconfigured server is announced before upload
+PASS  not configured: clear error, circuit unchanged
+PASS  upstream 401: generic message, no key, no upstream text  — Recognition service failed The recognition service failed: The recognition server is not configured correctly (vision credentials rejected). Nothing was changed. Code PRO
+PASS  rate limited: tells the user to wait  — Recognition service failed The recognition service failed: Too many photos in a short time. Try again in 60 s. (wait 60 s) Nothing was changed. Code PROVIDER_ERROR · spec
+PASS  preview: says there is no server before upload
+PASS  preview without server: live fails with a clear message  — Recognition service failed The recognition service failed: The recognition server can't be reached from this preview (no server). Use a sample or enter the circuit by han
+PASS  preview without server: sample flow still works
+PASS  phone live: no horizontal scroll
+PASS  no page errors
+
+25/25 checks passed
+PASS  engine card offers a native cross-check, naming the version  — Cross-check with ngspice 26
+PASS  RC transient: preview and ngspice agree  — ✓ Engines agree ngspice 26 · max difference 4.4e-4 · 46 ms
+PASS  title block shows ngspice ✓ after agreement
+PASS  grading note says the reference was cross-checked
+PASS  an edit clears the earlier cross-check  — 1
+PASS  bridge DC op: preview and ngspice agree  — ✓ Engines agree ngspice 26 · max difference 2.9e-8 · 13 ms
+PASS  no native engine: says so, offers no button  — The server has no native ngspice installed.
+PASS  locked server: status asks for passcode  — Live: your photo is sent to the Spectral server and to the vision provider (Anthropic) to be read. Location data is removed first; Spectral doesn't store the photo. This 
+PASS  unlock form shown with a labelled password field
+PASS  upload while locked fails with the passcode message and costs nothing  — Recognition service failed The recognition service failed: Enter the access passcode to use live recognition. Nothing was changed. Code PROVIDER_ERROR · spectral-server ·
+PASS  wrong passcode rejected with a message
+PASS  correct passcode unlocks (server ready, form gone)  — Live: your photo is sent to the Spectral server and to the vision provider (Anthropic) to be read. Location data is removed first; Spectral doesn't store the photo. Serve
+PASS  session cookie is HttpOnly + SameSite=Strict, path /api  — {"httpOnly":true,"sameSite":"Strict","path":"/api"}
+PASS  page JS cannot read the session token
+PASS  after unlocking, live recognition runs (fake vision API)  — h1=Your circuit upstream=1
+PASS  live reading cross-checks with ngspice too  — ✓ Engines agree ngspice 26 · max difference 6.7e-8 · 12 ms
+PASS  file:// preview: explains the cross-check needs the server  — Native ngspice cross-check needs the Spectral server (this preview has none).
+PASS  mobile 320px: no horizontal scroll after cross-check  — scrollWidth=320
+PASS  mobile 320px: cross-check button ≥ 44px tall  — 44px
+PASS  mobile 390px: no horizontal scroll after cross-check  — scrollWidth=390
+PASS  mobile 390px: cross-check button ≥ 44px tall  — 44px
+PASS  reduced motion: verdict stamp does not animate  — none
+PASS  no page errors
+
+23/23 passed
+PASS  agree: Check runs ngspice first, then grades correct  — Matches the preview simulation (3.92 V), within 2.0%. Cross-checked: ngspice 26 agrees.
+PASS  agree: no disagreement banner
+PASS  agree: probe pills marked ✓ (cross-checked)  — in 5.00 V ✓
+PASS  edit after grading: old verdict disappears (bound to the old circuit)  — Check an answerVoltage across R2 at t = 3 msYour answer in VVCheckCross-check with ngspice 26Graded by the shared core rule: any doubt means no verdict. The reference val
+PASS  edit after grading: old cross-check no longer shown
+PASS  re-grade after edit cross-checks the NEW circuit  — Doesn't match. The preview simulation gives 2.76 V. Cross-checked: ngspice 26 agrees.
+PASS  disagree: verdict withheld with the ENGINE_DISAGREEMENT reason  — Not judging yet.The two simulators disagree on this circuit (preview vs ngspice 26, 9.1% apart), so neither number can be trusted yet. ngspice 26: max difference 9.1 % of
+PASS  disagree: no reference value revealed  — Not judging yet.The two simulators disagree on this circuit (preview vs ngspice 26, 9.1% apart), so neither number can be trusted yet. ngspice 26: max difference 9.1 % of
+PASS  disagree: prominent banner (role=alert) explains grading is paused  — ⚠ The two simulators disagree (9.1% apart)Spectral solved this circuit twice: in your browser, and with ngspice on the server. They got different numbers, so grading is p
+PASS  disagree: banner states how far apart  — ⚠ The two simulators disagree (9.1% apart)
+PASS  disagree: title block shows ngspice ✗
+PASS  disagree: probe pills marked disputed (?)
+PASS  disagree: 'Review parts' opens the parts list
+PASS  ngspice failure: withheld, says ngspice couldn't simulate  — Not judging yet.ngspice 26 couldn't simulate this circuit (CONVERGENCE: ngspice did not converge.), so the preview result is unconfirmed.
+PASS  ngspice failure: banner shown
+PASS  slow: Check shows 'Cross-checking…' while ngspice runs
+PASS  stale: no verdict from the run that started before the edit  — Check an answerVoltage across R2 at t = 3 msYour answer in VVCheckCross-check with ngspice 26Graded by the shared core rule: any doubt means no verdict. The reference val
+PASS  stale: no 'Engines agree' stamp for the old circuit  — Cross-check with ngspice 26
+PASS  stale: manual cross-check result dropped after an edit
+PASS  locked: preview grade without cross-check (stated)  — Check an answerVoltage across R2 at t = 3 msYour answer in VVCheckMatches the preview simulation (3.92 V), within 2.0%.ngspice 26 is available on this server after you en
+PASS  probe targets announce the node voltage  — Probe node in, 5.00 V
+PASS  hover previews a ghost probe ('tap to pin')  — in 5.00 Vtap to pin
+PASS  moving away hides the preview
+PASS  keyboard focus previews it too
+PASS  Enter pins it (peek replaced by a real probe)
+PASS  mobile 320px: banner shown, no horizontal scroll  — scrollWidth=320
+PASS  mobile 320px: banner buttons ≥ 44px  — 44,44
+PASS  mobile 390px: banner shown, no horizontal scroll  — scrollWidth=390
+PASS  mobile 390px: banner buttons ≥ 44px  — 44,44
+PASS  reduced motion: banner does not animate
+PASS  no page errors
+
+31/31 passed
+PASS  route parser: landing, workspace, sample deep links, unknown → landing  — []
+PASS  bare URL opens the landing page
+PASS  document title names the landing  — Spectral: bring your circuits to life
+PASS  headline and supporting line as specified  — Bring your circuits to life.
+PASS  eyebrow reads KIROWEEN 2026 · FRANKENSTEIN  — Kiroween 2026 · Frankenstein
+PASS  hero starts on step 1 (sketch) when motion is allowed
+PASS  hero plays once to step 3 (probe) by itself  — Step 3 of 3. After two taps (C1 is a 1 µF capacitor, R2 is 4.7 kΩ) the circuit is simulated. Probes and scope replay the solver's result up to t = 3 ms.
+PASS  …and stays there (no loop)
+PASS  probe value comes from the solver (3.92 V at 3 ms) and is shown on probe + scope  — 3.92 | square wave 0→5 V1kΩcapacitor? 1µ4.7 (unit unclear)V10→5 V pulseR11 kΩC11 µFR24.70 kΩin 5.00 Vout 3.92 V
+PASS  demonstration label visible on the hero at every step
+PASS  step 1: pencil layer only, caption says it's a demonstration  — Step 1 of 3. A pencil sketch of an RC low-pass filter. Demonstration: this is the built-in sample, not a live photo reading.
+PASS  step 2: ink over sketch, the two uncertain readings marked  — halos=2
+PASS  step buttons expose aria-pressed
+PASS  hero canvas is inert (no tab stops, no pointer interaction)
+PASS  'How it works' scrolls to the section and moves focus there  — {"focused":true,"top":0}
+PASS  three-step workflow present
+PASS  Tab order: brand → nav → Launch Spectral → Try sample → hero steps  — A:Spectral | BUTTON:How it works | A:Launch workspaceOpen app | A:Launch Spectral | A:Try the sample circuit | BUTTON:1Sketch | BUTTON:2Schematic | BUTTON:3Probe | BUTTON
+PASS  no tab stop lands inside the hero drawing
+PASS  keyboard focus is visible  — A:solid
+PASS  Enter on Launch Spectral opens the workspace
+PASS  focus moves to the workspace heading  — H1:RC low-pass with load
+PASS  document title updates
+PASS  browser Back returns to the landing
+PASS  focus moves to the landing heading after Back  — H1:Bring your circuits to life.
+PASS  Forward returns to the workspace
+PASS  the workspace logo links home
+PASS  'Try the sample circuit' opens the RC sample workspace  — RC low-pass with load
+PASS  hero value agrees with the workspace's own simulation (3.92 V)  — Matches the preview simulation (3.92 V), within 2.0%.
+PASS  deep link #/workspace/sample/bridge opens that sample  — Wheatstone bridge
+PASS  unknown route falls back to the landing
+PASS  reduced motion: hero shows step 3 at once (no autoplay)
+PASS  reduced motion: no landing animations run  — absent,none,none,none
+PASS  reduced motion: step buttons still switch stages
+PASS  320px: no horizontal scroll  — scrollWidth=320
+PASS  320px: every landing control is ≥ 44 px tall  — []
+PASS  320px: masthead launch link is readable (Open app)  — Open app
+PASS  390px: no horizontal scroll  — scrollWidth=390
+PASS  390px: every landing control is ≥ 44 px tall  — []
+PASS  390px: masthead launch link is readable (Open app)  — Open app
+PASS  768px: no horizontal scroll  — scrollWidth=768
+PASS  768px: every landing control is ≥ 44 px tall  — []
+PASS  768px: masthead launch link is readable (Launch workspace)  — Launch workspace
+PASS  1440px: no horizontal scroll  — scrollWidth=1440
+PASS  1440px: every landing control is ≥ 44 px tall  — []
+PASS  1440px: masthead launch link is readable (Launch workspace)  — Launch workspace
+PASS  structure: lang, one h1, header/nav/main/footer landmarks, live caption  — {"lang":"en","h1":1,"header":true,"main":true,"footer":true,"nav":true,"unnamed":0,"live":true,"scopeAlt":"Scope: input steps from 0 to 5 V at 0.5 ms; output charges to 3
+PASS  every landing control has an accessible name
+PASS  scope has a text alternative with the computed value  — Scope: input steps from 0 to 5 V at 0.5 ms; output charges to 3.92 V at 3 ms.
+PASS  text contrast ≥ 4.5:1 (≥ 3:1 for large text) across the landing
+PASS  honest status: mock recognition, live untested, no accuracy figures
+PASS  no invented metrics or endorsements (no % claims, no 'trusted by', no testimonials)
+PASS  no Kiro usage claims on the page (only a pointer to the log)
+PASS  no external links or trackers on the landing
+PASS  landing (served, under CSP) makes no requests to the server beyond the page itself  — http://127.0.0.1:44413/
+PASS  landing renders under the server's CSP
+PASS  workspace (served) then checks the server as before
+PASS  no page errors
+
+57/57 passed
+PASS  iPhone 13: 'Upload a photo' is visible and ≥ 44 px
+PASS  iPhone 13: tapping the button opens the file picker
+PASS  iPhone 13: picker accepts images
+PASS  iPhone 13: progress is shown while it works
+PASS  iPhone 13: result says the photo was received but not read  — Photo received, but not read. This preview has no recognizer connected, so the mock provider returned the built-in RC sketch. The circuit below is that sample, not your d
+PASS  iPhone 13: the user's own photo is shown in the notice
+PASS  iPhone 13: subtitle labels the circuit as a mock result
+PASS  iPhone 13: the photo is not laid under a circuit it doesn't match
+PASS  iPhone 13: notice can be dismissed
+PASS  iPhone 13: uploading the same photo again works
+PASS  desktop: 'Upload a photo' is visible and ≥ 44 px
+PASS  desktop: tapping the button opens the file picker
+PASS  desktop: picker accepts images
+PASS  desktop: progress is shown while it works
+PASS  desktop: result says the photo was received but not read  — Photo received, but not read. This preview has no recognizer connected, so the mock provider returned the built-in RC sketch. The circuit below is that sample, not your d
+PASS  desktop: the user's own photo is shown in the notice
+PASS  desktop: subtitle labels the circuit as a mock result
+PASS  desktop: the photo is not laid under a circuit it doesn't match
+PASS  desktop: notice can be dismissed
+PASS  desktop: uploading the same photo again works
+PASS  no page errors
+
+21/21 passed
+PASS  playback starts by itself on the probe step
+PASS  signal pulses run along the wires while it plays
+PASS  every replayed reading equals the solver's value at the displayed time  — 12 frames, 12 instants; mismatches: [] e.g. [{"t":0.0005300000000000001,"vin":"in 5.00 V","vout":"out 147 mV"},{"t":0.00099,"vin":"in 5.00 V","vout":"out 1.84 V"},{"t":0.
+PASS  simulated time only moves forward during playback  — 0.0005300000000000001,0.00099,0.00139,0.00177,0.0020499999999999997,0.00231,0.0025,0.00265,0.00278,0.00287,0.0029300000000000003,0.00296
+PASS  playback comes to rest at t = 3 ms with out = 3.92 V
+PASS  signal pulses stop when the simulation rests
+PASS  hero probes use mint and violet (coral stays reserved for doubt)  — rgb(62, 230, 180) rgb(157, 140, 255)
+PASS  Replay restarts from the sketch
+PASS  ink is revealed by a scan over the sketch  — {"ink":"lp-reveal","scan":"lp-scan"}
+PASS  the uncertain readings are marked during the scan (C1, R2)
+PASS  reduced motion: no playback, no pulses, no scan, final reading shown  — {"playing":false,"signals":0,"ink":"none","scan":"none","read":"out 3.92 V"}
+PASS  reduced motion: Replay shows the result without animating
+PASS  landing: charcoal ground #09090B  — rgb(9, 9, 11) / rgb(9, 9, 11)
+PASS  landing: headings set in self-hosted Instrument Sans, soft white  — "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif rgb(244, 244, 245) loaded=true/true
+PASS  landing: no grid outside the circuit visualisation  — 0
+PASS  landing: grid drawn inside the hero canvas
+PASS  landing: demonstration label intact
+PASS  workspace: charcoal ground #09090B  — rgb(9, 9, 11) / rgba(0, 0, 0, 0)
+PASS  workspace: headings set in self-hosted Instrument Sans, soft white  — "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif rgb(237, 237, 239) loaded=true/true
+PASS  workspace: no grid outside the circuit visualisation  — 0
+PASS  workspace: the circuit canvas is the largest panel  — {"canvas":682146,"max":380753}
+PASS  workspace: grid drawn inside the circuit canvas
+PASS  workspace: sample/mock provenance still labelled
+PASS  no third-party requests (fonts are embedded; works offline and under CSP)
+PASS  fonts render under the server's CSP
+PASS  320px landing: no horizontal scroll  — scrollWidth=320
+PASS  320px #/workspace: no horizontal scroll  — scrollWidth=320
+PASS  390px landing: no horizontal scroll  — scrollWidth=390
+PASS  390px #/workspace: no horizontal scroll  — scrollWidth=390
+PASS  Home shows the landing while the workspace is kept, hidden
+PASS  keyboard focus never enters the hidden workspace
+PASS  returning to the workspace keeps the user's edit (R1 = 2.2 kΩ)  — 2.2k
+PASS  'Try the sample circuit' on the same sample keeps the edit too
+PASS  an uploaded photo survives Back/Forward (kept in memory)
+PASS  nothing is written to browser storage (no photo, no draft)  — 0 chars
+PASS  a link to a different sample opens that sample
+PASS  a reload starts clean (nothing persisted)  — 1k
+PASS  trust copy: verified grade needs agreement; offline grades are unverified
+PASS  recognition copy is qualified, no absolutes
+PASS  footer states Kiro hasn't been used yet
+PASS  closing call to action: two links, ≥ 44 px on a phone  — 52,52
+PASS  closing CTA works from the keyboard
+PASS  no page errors
+
+43/43 passed
+names: 0
+unreachable: 0
+noFocusRing: 0
+targetsUnder24: 0
+touchUnder44: 0
+targetsUnder44: 38 (mouse view, 24–43 px: AA-compliant, informational)
+contrast: 0
+reflow@320: 320 structure: {"desktop":{"h1":1,"main":true,"header":true,"lang":"en","liveRegions":1},"phone":{"h1":1,"main":true,"header":true,"lang":"en","liveRegions":1}}
+targetsUnder44 (24-43px): button:Sketch:72x40 | on:Overlay:79x40 | button:Schematic:96x40 | button:Zoom in:44x40 | button:Zoom out:44x40 | button:Fit to screen:44x40 | ghostbtn:Close inspector:70x40 | ghostbtn sm:Skip:48x34 | on:Resistor:83x40 | button:Capacitor:91x40 | button:Inductor:83x40 | chip:Remove probe in:61x34 | chip:Remove probe out:70x34 | select:Add a probe+ probegnd:97x34 | kbtn:Zoom in on time:40x36 | kbtn wide:Measure:75x36 | select:Ground node0 (ground)inout:114x40 | ghostbtn:Add part:94x40 | select:V1 type:142x40 | input:V1 value in V:113x40 | select:V1 first terminal (+):117x40 | select:V1 second terminal (−):117x40 | ghostbtn sm:Remove V1:71x34 | select:R1 type:142x40 | input:R1 value in Ω:113x40 | select:R1 first terminal:117x40 | select:R1 second terminal:117x40 | ghostbtn sm:Remove R1:71x34 | select:C1 type:142x40 | input:C1 value in F:113x40
+
+blocking findings: 0

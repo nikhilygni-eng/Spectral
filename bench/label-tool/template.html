@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Spectral answer-box labeller (v1.1.1)</title>
+<style>
+  :root { color-scheme: dark; --ink: #eef4f2; --muted: #a9bab6; --line: #2a3735; --mint: #89f0cd; --coral: #ff8a6b; --amber: #f2c14e; background: #0a0b0e; color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 52rem; margin: 0 auto; padding: 1rem clamp(0.75rem, 4vw, 2rem) 6rem; }
+  h1 { font-size: clamp(1.35rem, 5.5vw, 2rem); line-height: 1.15; margin: 0.25rem 0 0.4rem; }
+  p { color: var(--muted); margin: 0.4rem 0 0.9rem; }
+  .step { border-top: 1px solid var(--line); padding: 0.9rem 0; }
+  .step h2 { font-size: 1rem; margin: 0 0 0.5rem; }
+  label.file { display: inline-flex; align-items: center; min-height: 44px; padding: 0.5rem 1rem; border: 1px solid var(--mint); border-radius: 0.45rem; color: #071411; background: var(--mint); font-weight: 650; cursor: pointer; }
+  label.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  label.file:focus-within { outline: 2px solid var(--amber); outline-offset: 3px; }
+  button, select, input[type=number] { min-height: 44px; font: inherit; border-radius: 0.45rem; }
+  button { padding: 0.45rem 0.9rem; border: 1px solid #3c4d4a; color: var(--ink); background: #151b1c; font-weight: 600; cursor: pointer; }
+  button.primary { border-color: var(--mint); color: #071411; background: var(--mint); }
+  button[aria-pressed=true] { border-color: var(--mint); color: var(--mint); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+  select { width: 100%; padding: 0 0.5rem; color: var(--ink); background: #151b1c; border: 1px solid #3c4d4a; }
+  .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .notes { font-size: 0.92rem; color: var(--muted); }
+  .notes li.warn { color: var(--amber); }
+  .notes li.err { color: var(--coral); }
+  #current { font-size: 1.15rem; font-weight: 700; margin: 0.2rem 0; }
+  #current .q { color: var(--mint); }
+  #progress { font-variant-numeric: tabular-nums; }
+  #scroller { overflow: auto; max-height: 72vh; border: 1px solid var(--line); border-radius: 0.45rem; background: #050607; margin: 0.6rem 0; touch-action: pan-x pan-y; }
+  #stage { position: relative; width: 100%; margin: 0 auto; }
+  #photo { display: block; width: 100%; height: auto; image-orientation: from-image; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #overlay { position: absolute; inset: 0; touch-action: none; }
+  #scroller.pan #overlay { pointer-events: none; }
+  .box { position: absolute; border: 2px solid rgba(169, 186, 182, 0.75); pointer-events: none; }
+  .box.cur { border: 3px solid var(--mint); background: rgba(137, 240, 205, 0.12); pointer-events: auto; }
+  .handle { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; touch-action: none; }
+  .handle::after { content: ""; position: absolute; left: 13px; top: 13px; width: 18px; height: 18px; border-radius: 50%; background: var(--mint); border: 2px solid #071411; }
+  .coords { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; margin: 0.4rem 0; }
+  .coords label { font-size: 0.8rem; color: var(--muted); }
+  .coords input { width: 100%; padding: 0 0.4rem; color: var(--ink); background: #151b1c; border: 1px solid #3c4d4a; font-variant-numeric: tabular-nums; }
+  #missing { color: var(--amber); }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 0.6rem clamp(0.75rem, 4vw, 2rem); background: #0d1112; border-top: 1px solid var(--line); }
+  .bar .row { max-width: 52rem; margin: 0 auto; }
+  #status { min-height: 1.4em; font-size: 0.92rem; color: var(--mint); flex: 1 1 12rem; }
+  textarea { width: 100%; min-height: 8rem; color: var(--ink); background: #151b1c; border: 1px solid #3c4d4a; border-radius: 0.45rem; font: 0.8rem/1.4 ui-monospace, monospace; }
+  @media (prefers-reduced-motion: no-preference) { .box.cur { transition: border-color 120ms; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Answer-box labeller</h1>
+  <p>Frozen benchmark v1.1.1 · 20 test photos · <span id="required">54</span> answer lines. Everything stays on this device: the page makes no network requests.</p>
+
+  <section class="step" aria-labelledby="s1">
+    <h2 id="s1">1. Load the label list</h2>
+    <p>Use the JSON from <code>label-template</code>, or a file you exported here earlier to resume.</p>
+    <label class="file">Choose label JSON<input id="labels" type="file" accept="application/json,.json"></label>
+    <ul class="notes" id="labelNotes" aria-live="polite"></ul>
+  </section>
+
+  <section class="step" aria-labelledby="s2">
+    <h2 id="s2">2. Choose the test photos</h2>
+    <p>Pick the JPEGs named as in the manifest (T01_A.jpg … T10_B.jpg). You can add more later.</p>
+    <label class="file">Choose JPEGs<input id="photos" type="file" accept="image/jpeg,.jpg,.jpeg" multiple></label>
+    <ul class="notes" id="photoNotes" aria-live="polite"></ul>
+  </section>
+
+  <section class="step" id="work" aria-labelledby="s3" hidden>
+    <h2 id="s3">3. Draw each box</h2>
+    <label for="item" class="notes">Answer line</label>
+    <select id="item"></select>
+    <p id="current" aria-live="polite"></p>
+    <p class="notes">Drag on the photo to draw a box around the whole handwritten answer line. Drag inside the box to move it, or a corner to resize it. Use <b>Move photo</b> to scroll when zoomed in.</p>
+    <div class="row">
+      <button id="prev" type="button">Previous</button>
+      <button id="next" type="button">Next</button>
+      <button id="nextTodo" type="button" class="primary">Next unlabelled</button>
+      <button id="clear" type="button">Clear box</button>
+    </div>
+    <div class="row" style="margin-top:0.5rem">
+      <button type="button" class="zoom" data-zoom="1" aria-pressed="true">Fit</button>
+      <button type="button" class="zoom" data-zoom="2" aria-pressed="false">2×</button>
+      <button type="button" class="zoom" data-zoom="3" aria-pressed="false">3×</button>
+      <button type="button" id="pan" aria-pressed="false">Move photo</button>
+    </div>
+    <p id="missing" hidden></p>
+    <div id="scroller"><div id="stage"><img id="photo" alt=""><div id="overlay"></div></div></div>
+    <p class="notes" id="dims"></p>
+    <div class="coords" role="group" aria-label="Box coordinates as fractions">
+      <label>x0 left<input id="x0" type="number" min="0" max="1" step="0.001" inputmode="decimal"></label>
+      <label>y0 top<input id="y0" type="number" min="0" max="1" step="0.001" inputmode="decimal"></label>
+      <label>x1 right<input id="x1" type="number" min="0" max="1" step="0.001" inputmode="decimal"></label>
+      <label>y1 bottom<input id="y1" type="number" min="0" max="1" step="0.001" inputmode="decimal"></label>
+    </div>
+  </section>
+
+  <section class="step" id="exportSection" aria-labelledby="s4" hidden>
+    <h2 id="s4">4. Save</h2>
+    <p>Save at any time; unlabelled lines are saved as <code>null</code>. When all are done, put the file at <code>bench/frozen-photos/ground_truth/answer_boxes.json</code> and run the preflight check.</p>
+    <div class="row">
+      <button id="copy" type="button">Copy JSON</button>
+    </div>
+    <label for="out" class="notes">Exported JSON</label>
+    <textarea id="out" readonly></textarea>
+  </section>
+</main>
+<div class="bar"><div class="row">
+  <span id="progress">0 / 0 boxes</span>
+  <span id="status" role="status"></span>
+  <button id="save" type="button" class="primary" disabled>Save answer_boxes.json</button>
+</div></div>
+<script>
+/* PAGE_SCRIPT */
+</script>
+</body>
+</html>

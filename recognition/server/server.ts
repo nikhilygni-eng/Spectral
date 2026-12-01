@@ -7,7 +7,8 @@
 // Run:  SPECTRAL_VISION_API_KEY=... npx tsx recognition/server/server.ts
 // Env:  PORT (8787), SPECTRAL_VISION_API_KEY (or ANTHROPIC_API_KEY), SPECTRAL_VISION_MODEL (claude-opus-5-5),
 //       SPECTRAL_VISION_BASE_URL, SPECTRAL_VISION_READS (1|2), SPECTRAL_VISION_LONG_EDGE (2576),
-//       SPECTRAL_DAILY_CAP (300), SPECTRAL_ALLOWED_ORIGINS (comma list), SPECTRAL_TRUST_PROXY (1 behind a proxy),
+//       SPECTRAL_DAILY_CAP (300), SPECTRAL_DAILY_BUDGET_USD + SPECTRAL_PRICE_INPUT_PER_MTOK + SPECTRAL_PRICE_OUTPUT_PER_MTOK,
+//       SPECTRAL_MAX_OUTPUT_TOKENS, SPECTRAL_ALLOWED_ORIGINS (comma list), SPECTRAL_TRUST_PROXY (1 behind a proxy),
 //       SPECTRAL_STATIC_FILE (path to prototype/dist/index.html), HOST (127.0.0.1),
 //       SPECTRAL_ACCESS_PASSCODE (8+ chars; required when HOST is public and a key is set),
 //       SPECTRAL_SESSION_SECRET (HMAC key; random per start if unset), SPECTRAL_COOKIE_SECURE (1 behind HTTPS),
@@ -41,6 +42,11 @@ export interface ServerConfig {
   maxConcurrent?: number; // 3
   longEdge?: number; // 2576 (high-res tier); use 1568 for standard-tier models
   dailyCap?: number; // max vision requests per UTC day, all clients together (cost guard), default 300
+  /** V8: daily spending limit in USD. A worst-case estimate is reserved before each paid call and
+   *  settled to the provider-reported token usage afterwards. Prices are per million tokens. */
+  budget?: { dailyUsd: number; inputPerMTok: number; outputPerMTok: number };
+  /** cap on the vision model's output per call (also bounds the worst-case cost) */
+  maxOutputTokens?: number;
   rate?: { capacity: number; refillPerSec: number }; // per client, default 5 burst, 1 per 12 s
   allowedOrigins?: string[];
   staticFile?: string;
@@ -64,7 +70,7 @@ export function makeServer(cfg: ServerConfig): Server {
   const rate = cfg.rate ?? { capacity: 5, refillPerSec: 1 / 12 };
   const buckets = new Map<string, { tokens: number; at: number }>();
   let inFlight = 0;
-  const daily = { day: "", count: 0 };
+  const daily = { day: "", count: 0, usd: 0, reservedUsd: 0 };
   const staticHtml = cfg.staticFile ? readFileSync(cfg.staticFile) : null;
   const staticCsp = staticHtml ? contentSecurityPolicy(staticHtml.toString("utf8")) : "";
   const sessions = cfg.auth ? new Sessions(cfg.auth, now) : null;
@@ -159,7 +165,7 @@ export function makeServer(cfg: ServerConfig): Server {
     if (inFlight >= (cfg.maxConcurrent ?? 3)) { res.setHeader("retry-after", "5"); fail(res, 503, { code: "BUSY", message: "The recognizer is busy. Try again in a few seconds.", retryable: true, retryAfterS: 5 }); return done(503); }
 
     const today = new Date(now()).toISOString().slice(0, 10);
-    if (daily.day !== today) { daily.day = today; daily.count = 0; }
+    if (daily.day !== today) { daily.day = today; daily.count = 0; daily.usd = 0; daily.reservedUsd = 0; }
     const reads = cfg.reads ?? 1;
     if (daily.count + reads > (cfg.dailyCap ?? 300)) { fail(res, 503, { code: "DAILY_LIMIT", message: "Today's recognition limit has been reached. Use a sample or enter the circuit by hand.", retryable: false }); return done(503); }
     inFlight++;
@@ -196,14 +202,29 @@ export function makeServer(cfg: ServerConfig): Server {
       body = Buffer.alloc(0); // drop the original as soon as possible
 
       const timer = setTimeout(() => ac.abort(new Error("UPSTREAM_TIMEOUT")), cfg.upstreamTimeoutMs ?? 60_000);
-      const claude: ClaudeConfig = { apiKey: cfg.apiKey, baseUrl: cfg.baseUrl, model: cfg.model, fetchImpl: cfg.fetchImpl };
+      const claude: ClaudeConfig = { apiKey: cfg.apiKey, baseUrl: cfg.baseUrl, model: cfg.model, fetchImpl: cfg.fetchImpl, maxTokens: cfg.maxOutputTokens };
+      // V8 cost guard: reserve the worst case for this request before spending anything
+      let reserved = 0;
+      if (cfg.budget) {
+        reserved = reads * estimateCostUsd(cfg.budget, prep.width, prep.height, cfg.maxOutputTokens ?? 4096);
+        if (daily.usd + daily.reservedUsd + reserved > cfg.budget.dailyUsd) {
+          clearTimeout(timer);
+          fail(res, 503, { code: "DAILY_BUDGET", message: "Today's recognition budget has been reached. Use a sample or enter the circuit by hand.", retryable: false }); return done(503);
+        }
+        daily.reservedUsd += reserved;
+      }
       daily.count += reads; // counted when we actually call the provider
       let results: Array<{ result: RecognitionResult; notes: string[] }>;
       try {
         const calls = await Promise.all(Array.from({ length: reads }, () => callClaude(claude, prep, ac.signal)));
         logLine.upstreamRequestIds = calls.map((c) => c.requestId).filter(Boolean);
+        if (cfg.budget) { // settle the reservation to what the provider reported (estimate if it didn't)
+          const actual = calls.reduce((sum, c) => sum + (usageCostUsd(cfg.budget!, c.usage) ?? reserved / reads), 0);
+          daily.reservedUsd -= reserved; daily.usd += actual; reserved = 0; logLine.costUsd = Number(actual.toFixed(5));
+        }
         results = calls.map((c) => wireToSchema(c.wire, { width: prep.width, height: prep.height }));
       } catch (e) {
+        if (reserved) { daily.reservedUsd -= reserved; daily.usd += reserved; reserved = 0; } // unknown usage: assume the worst case was billed
         if (ac.signal.aborted) {
           if (clientGone) { logLine.code = "CLIENT_GONE"; return done(499); }
           fail(res, 504, { code: "TIMEOUT", message: "The vision service took too long. Try again.", retryable: true }); return done(504);
@@ -245,6 +266,67 @@ export function makeServer(cfg: ServerConfig): Server {
   });
 }
 
+/** Worst-case cost of one vision call: image tokens (≈ w·h/750) + prompt/tool schema allowance in,
+ *  the full output cap out. Deliberately pessimistic; settled to real usage afterwards. */
+export function estimateCostUsd(b: { inputPerMTok: number; outputPerMTok: number }, w: number, h: number, maxOut: number): number {
+  const inTok = Math.ceil((w * h) / 750) + 4000;
+  return (inTok * b.inputPerMTok + maxOut * b.outputPerMTok) / 1e6;
+}
+/** Cost from the provider's reported usage (cache writes billed as input, reads as input too: conservative). */
+export function usageCostUsd(b: { inputPerMTok: number; outputPerMTok: number }, usage: unknown): number | null {
+  const u = usage as { input_tokens?: number; output_tokens?: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number } | undefined;
+  if (!u || typeof u.input_tokens !== "number" || typeof u.output_tokens !== "number") return null;
+  const inTok = u.input_tokens + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0);
+  return (inTok * b.inputPerMTok + u.output_tokens * b.outputPerMTok) / 1e6;
+}
+
+/**
+ * V8: environment → server config, with the production rules enforced in one testable place.
+ * "Production" = NODE_ENV=production or bound beyond localhost. Errors refuse startup.
+ */
+export function configFromEnv(e: Record<string, string | undefined>): { cfg: ServerConfig; port: number; host: string; errors: string[]; warnings: string[] } {
+  const errors: string[] = [], warnings: string[] = [];
+  const num = (k: string) => (e[k] === undefined || e[k] === "" ? undefined : Number(e[k]));
+  const port = num("PORT") ?? 8787;
+  if (!Number.isInteger(port) || port < 0 || port > 65535) errors.push(`PORT must be 0–65535 (got ${e.PORT}; 0 = any free port).`);
+  const host = e.HOST ?? "127.0.0.1"; // localhost unless deliberately exposed
+  const local = host === "127.0.0.1" || host === "localhost" || host === "::1";
+  const production = e.NODE_ENV === "production" || !local;
+  const apiKey = e.SPECTRAL_VISION_API_KEY || e.ANTHROPIC_API_KEY || undefined;
+  const passcode = e.SPECTRAL_ACCESS_PASSCODE || undefined;
+  const secret = e.SPECTRAL_SESSION_SECRET || undefined;
+  if (apiKey && !passcode && !local)
+    errors.push("A vision key is set and HOST is not localhost, but SPECTRAL_ACCESS_PASSCODE is not set. Anyone reaching this server could spend your API credits. Set a passcode, or bind to 127.0.0.1.");
+  if (passcode && production) {
+    if (passcode.length < 12) errors.push("In production SPECTRAL_ACCESS_PASSCODE must be at least 12 characters.");
+    if (!secret || secret.length < 32) errors.push("In production SPECTRAL_SESSION_SECRET must be set (32+ random characters), or every restart or extra instance signs users out.");
+  }
+  const dailyCap = num("SPECTRAL_DAILY_CAP");
+  if (dailyCap !== undefined && (!Number.isInteger(dailyCap) || dailyCap < 1 || dailyCap > 10000)) errors.push("SPECTRAL_DAILY_CAP must be a whole number from 1 to 10000.");
+  const budgetUsd = num("SPECTRAL_DAILY_BUDGET_USD"), pin = num("SPECTRAL_PRICE_INPUT_PER_MTOK"), pout = num("SPECTRAL_PRICE_OUTPUT_PER_MTOK");
+  let budget: ServerConfig["budget"];
+  if (budgetUsd !== undefined) {
+    const validBudget = Number.isFinite(budgetUsd) && budgetUsd > 0;
+    if (!validBudget) errors.push("SPECTRAL_DAILY_BUDGET_USD must be a finite positive number.");
+    if (pin === undefined || pout === undefined || !Number.isFinite(pin) || !Number.isFinite(pout) || pin <= 0 || pout <= 0) errors.push("SPECTRAL_DAILY_BUDGET_USD needs SPECTRAL_PRICE_INPUT_PER_MTOK and SPECTRAL_PRICE_OUTPUT_PER_MTOK (USD per million tokens, from your provider's price list) to be enforced.");
+    else if (validBudget) budget = { dailyUsd: budgetUsd, inputPerMTok: pin, outputPerMTok: pout };
+  } else if (apiKey && production) warnings.push("No SPECTRAL_DAILY_BUDGET_USD: spending is bounded only by SPECTRAL_DAILY_CAP calls per day. Also set a spend limit in your provider console.");
+  const maxOut = num("SPECTRAL_MAX_OUTPUT_TOKENS");
+  if (maxOut !== undefined && (!Number.isInteger(maxOut) || maxOut < 1024 || maxOut > 16000)) errors.push("SPECTRAL_MAX_OUTPUT_TOKENS must be 1024–16000.");
+  if (production && e.SPECTRAL_TRUST_PROXY === "1" && e.SPECTRAL_COOKIE_SECURE !== "1") warnings.push("Behind an HTTPS proxy, set SPECTRAL_COOKIE_SECURE=1 so session cookies are never sent over plain HTTP.");
+  const cfg: ServerConfig = {
+    apiKey, baseUrl: e.SPECTRAL_VISION_BASE_URL || undefined, model: e.SPECTRAL_VISION_MODEL || undefined,
+    reads: e.SPECTRAL_VISION_READS === "2" ? 2 : 1,
+    longEdge: num("SPECTRAL_VISION_LONG_EDGE"), dailyCap, budget, maxOutputTokens: maxOut,
+    allowedOrigins: (e.SPECTRAL_ALLOWED_ORIGINS ?? "").split(",").map((x) => x.trim()).filter(Boolean),
+    staticFile: e.SPECTRAL_STATIC_FILE || undefined,
+    trustProxy: e.SPECTRAL_TRUST_PROXY === "1",
+    auth: passcode ? { passcode, secret, secureCookie: e.SPECTRAL_COOKIE_SECURE === "1" ? true : undefined } : undefined,
+    ngspiceBin: e.NGSPICE_BIN || undefined,
+  };
+  return { cfg, port, host, errors, warnings };
+}
+
 /** Shape and size checks for /api/simulate before anything reaches ngspice (the validator runs after). */
 export function checkSimRequest(b: { circuit?: Circuit; analysis?: Analysis } | null): string | null {
   if (!b || typeof b !== "object") return "Body must be an object.";
@@ -277,7 +359,7 @@ function readBody(req: IncomingMessage, max: number, timeoutMs: number): Promise
 /**
  * V6: CSP for the single-file app. Inline scripts are allowed by hash only (computed from the
  * file actually served), so injected script can't run; connections go to this server only.
- * Styles stay 'unsafe-inline' (React style attributes); fonts come from Google Fonts.
+ * Styles stay 'unsafe-inline' (React style attributes); fonts are embedded as data: URIs.
  */
 export function contentSecurityPolicy(html: string): string {
   const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)]
@@ -285,8 +367,8 @@ export function contentSecurityPolicy(html: string): string {
   return [
     "default-src 'none'",
     `script-src ${hashes.length ? hashes.join(" ") : "'none'"}`,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src data:", // V7: fonts are embedded in the page; no third-party font hosts
     "img-src 'self' data: blob:",
     "connect-src 'self'",
     "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'", "object-src 'none'",
@@ -320,26 +402,18 @@ function fail(res: ServerResponse, status: number, err: ErrBody) { json(res, sta
 
 // ---------------------------------------------------------------- CLI
 if (process.argv[1]?.endsWith("server.ts") || process.argv[1]?.endsWith("server.js")) {
-  const e = process.env;
-  const cfg: ServerConfig = {
-    apiKey: e.SPECTRAL_VISION_API_KEY || e.ANTHROPIC_API_KEY || undefined,
-    baseUrl: e.SPECTRAL_VISION_BASE_URL || undefined,
-    model: e.SPECTRAL_VISION_MODEL || undefined,
-    reads: e.SPECTRAL_VISION_READS === "2" ? 2 : 1,
-    longEdge: e.SPECTRAL_VISION_LONG_EDGE ? Number(e.SPECTRAL_VISION_LONG_EDGE) : undefined,
-    dailyCap: e.SPECTRAL_DAILY_CAP ? Number(e.SPECTRAL_DAILY_CAP) : undefined,
-    allowedOrigins: (e.SPECTRAL_ALLOWED_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
-    staticFile: e.SPECTRAL_STATIC_FILE || undefined,
-    trustProxy: e.SPECTRAL_TRUST_PROXY === "1",
-    auth: e.SPECTRAL_ACCESS_PASSCODE ? { passcode: e.SPECTRAL_ACCESS_PASSCODE, secret: e.SPECTRAL_SESSION_SECRET || undefined, secureCookie: e.SPECTRAL_COOKIE_SECURE === "1" ? true : undefined } : undefined,
-    ngspiceBin: e.NGSPICE_BIN || undefined,
+  const { cfg, port, host, errors, warnings } = configFromEnv(process.env);
+  for (const w of warnings) process.stderr.write(`warning: ${w}\n`);
+  if (errors.length) { process.stderr.write(`Refusing to start:\n${errors.map((x) => `  - ${x}`).join("\n")}\n`); process.exit(2); }
+  const server = makeServer(cfg).listen(port, host, () => process.stderr.write(`spectral server on ${host}:${port} (vision ${cfg.apiKey ? "configured" : "NOT configured"}, model ${cfg.model ?? "claude-opus-5-5"}, reads ${cfg.reads}, auth ${cfg.auth ? "passcode" : "none"}, daily cap ${cfg.dailyCap ?? 300} calls${cfg.budget ? `, budget $${cfg.budget.dailyUsd}/day` : ""}, ngspice ${process.env.NGSPICE_BIN ?? "PATH"})\n`));
+  // V8: cloud platforms stop containers with SIGTERM; finish in-flight requests, then exit cleanly
+  let stopping = false;
+  const stop = (sig: string) => {
+    if (stopping) return; stopping = true;
+    process.stderr.write(`${sig}: closing (in-flight requests may finish for up to 10 s)\n`);
+    server.close(() => process.exit(0));
+    server.closeIdleConnections();
+    setTimeout(() => { server.closeAllConnections(); process.exit(0); }, 10_000).unref();
   };
-  const port = Number(e.PORT ?? 8787);
-  const host = e.HOST ?? "127.0.0.1"; // localhost unless deliberately exposed
-  const local = host === "127.0.0.1" || host === "localhost" || host === "::1";
-  if (cfg.apiKey && !cfg.auth && !local && e.SPECTRAL_ALLOW_UNAUTHENTICATED !== "1") {
-    process.stderr.write("Refusing to start: a vision key is set and HOST is not localhost, but SPECTRAL_ACCESS_PASSCODE is not set.\nAnyone reaching this server could spend your API credits. Set a passcode (8+ chars), or bind to 127.0.0.1.\n");
-    process.exit(2);
-  }
-  makeServer(cfg).listen(port, host, () => process.stderr.write(`spectral server on ${host}:${port} (vision ${cfg.apiKey ? "configured" : "NOT configured"}, model ${cfg.model ?? "claude-opus-5-5"}, reads ${cfg.reads}, auth ${cfg.auth ? "passcode" : "none"}, ngspice ${e.NGSPICE_BIN ?? "PATH"})\n`));
+  process.on("SIGTERM", () => stop("SIGTERM")); process.on("SIGINT", () => stop("SIGINT"));
 }

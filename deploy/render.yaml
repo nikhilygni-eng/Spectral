@@ -1,0 +1,27 @@
+# Render Blueprint for Spectral (authored by Claude, V8). NOT deployed: the owner must approve,
+# connect the private repo in Render, and enter the secret values in Render's dashboard.
+# Check Render's current plans before creating anything; nothing here buys a paid plan.
+services:
+  - type: web
+    name: spectral
+    runtime: docker
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    plan: free            # change only with the owner's approval
+    numInstances: 1       # daily call cap and USD budget are counted in memory: keep ONE instance
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: HOST, value: 0.0.0.0 }
+      - { key: SPECTRAL_TRUST_PROXY, value: "0" }      # use the peer address until proxy headers are verified
+      - { key: SPECTRAL_COOKIE_SECURE, value: "1" }
+      - { key: SPECTRAL_DAILY_CAP, value: "100" }
+      - { key: SPECTRAL_DAILY_BUDGET_USD, value: "2" }
+      - { key: SPECTRAL_MAX_OUTPUT_TOKENS, value: "4096" }
+      # secrets and prices: entered in the dashboard (sync: false keeps them out of git)
+      - { key: SPECTRAL_VISION_API_KEY, sync: false }
+      - { key: SPECTRAL_ACCESS_PASSCODE, sync: false }       # 12+ characters
+      - { key: SPECTRAL_SESSION_SECRET, sync: false }        # 32+ random characters: openssl rand -hex 32
+      - { key: SPECTRAL_PRICE_INPUT_PER_MTOK, sync: false }  # USD per million input tokens, from the provider's price list
+      - { key: SPECTRAL_PRICE_OUTPUT_PER_MTOK, sync: false } # USD per million output tokens

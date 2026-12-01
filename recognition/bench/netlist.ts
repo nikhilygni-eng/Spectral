@@ -19,7 +19,11 @@ export function parseNetlist(text: string): { circuit: Circuit; unsupported: str
     else lines.push(s);
   }
   const components: Component[] = [], unsupported: string[] = [];
+  let inControl = false;
   for (const l of lines) {
+    if (/^\.control\b/i.test(l)) { inControl = true; continue; }
+    if (/^\.endc\b/i.test(l)) { inControl = false; continue; }
+    if (inControl) continue;
     if (/^\.end\b/i.test(l)) break;
     if (l.startsWith(".")) continue; // analysis/control lines are not part of the circuit
     const tok = l.replace(/\(/g, " ( ").replace(/\)/g, " ) ").split(/\s+/).filter(Boolean);

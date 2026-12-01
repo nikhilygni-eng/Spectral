@@ -21,6 +21,8 @@ coverage/
 
 # --- benchmark run outputs (commit reports deliberately, not by accident) ---
 bench/results/tmp/
+bench/frozen/
+bench/frozen-photos/
 
 # --- temporary / editor / OS ---
 *.log
@@ -35,3 +37,18 @@ prototype/shots/
 .tools/
 prototype/shots-v5/
 prototype/shots-v6/
+prototype/shots-landing/
+prototype/shots-upload/
+prototype/shots-v7/
+prototype/shots-stepper/
+
+# --- demo recordings: private CI artifacts only, never in Git ---
+prototype/demo-video/
+*.mp4
+*.webm
+
+# --- judge release bundle: built locally/CI, never committed ---
+dist-release/
+
+# Kiro setup checks (no session); real session evidence is reviewed, then committed
+kiro-session/*-check/

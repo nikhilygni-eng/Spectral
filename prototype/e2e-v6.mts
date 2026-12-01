@@ -39,7 +39,7 @@ async function open(url: string, w = 1366, h = 900, reduced = false): Promise<Pa
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errs.push(e.message));
   p.on("console", (m) => { if (m.type() === "error" && !/fonts\.g|ERR_TUNNEL|net::ERR|status of (4|5)\d\d/.test(m.text())) errs.push(m.text()); });
-  await p.goto(url); await p.waitForFunction(() => /ngspice|server|engine/i.test(document.querySelector(".engine")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
+  await p.goto(url + "#/workspace"); /* V6: bare URL is now the landing page */ await p.waitForFunction(() => /ngspice|server|engine/i.test(document.querySelector(".engine")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
   await p.waitForTimeout(300); return p;
 }
 const txt = async (p: Page, sel: string) => ((await p.locator(sel).first().textContent({ timeout: 3000 }).catch(() => "")) ?? "").replace(/\s+/g, " ").trim();
@@ -60,7 +60,7 @@ async function grade(p: Page, ans: string) {
   await resolveRC(p);
   await grade(p, "3.9");
   const v = await txt(p, ".verdict");
-  check("agree: Check runs ngspice first, then grades correct", /Matches the preview simulation \(3\.92 V\).*Cross-checked: ngspice \d+ agrees/.test(v), v);
+  check("agree: Check runs ngspice first, then grades correct", /Matches the preview simulation \(3\.92 V\).*Cross-checked: ngspice \d+(?:\.\d+)* agrees/.test(v), v);
   check("agree: no disagreement banner", (await p.locator(".enginealert").count()) === 0);
   check("agree: probe pills marked ✓ (cross-checked)", (await p.locator(".ghost.verified").count()) > 0 && /✓/.test(await txt(p, ".ghost.verified .ghosttext")), await txt(p, ".ghost .ghosttext"));
   // verdict is bound to its inputs: an edit hides it at once
@@ -70,7 +70,7 @@ async function grade(p: Page, ans: string) {
   check("edit after grading: old verdict disappears (bound to the old circuit)", (await p.locator(".verdict").count()) === 0, await txt(p, ".check"));
   check("edit after grading: old cross-check no longer shown", (await p.locator(".stamp").count()) === 0 && !/ngspice ✓/.test(await txt(p, ".titleblk")));
   await grade(p, "3.9");
-  check("re-grade after edit cross-checks the NEW circuit", /Cross-checked: ngspice \d+ agrees/.test(await txt(p, ".verdict")) || /Doesn't match|Close/.test(await txt(p, ".verdict")), await txt(p, ".verdict"));
+  check("re-grade after edit cross-checks the NEW circuit", /Cross-checked: ngspice \d+(?:\.\d+)* agrees/.test(await txt(p, ".verdict")) || /Doesn't match|Close/.test(await txt(p, ".verdict")), await txt(p, ".verdict"));
   await p.close();
 }
 // B. disagreement (real ngspice, output skewed ×1.1)
@@ -140,6 +140,7 @@ async function grade(p: Page, ans: string) {
   const unprobed = p.locator(sel).first();
   const label = (await unprobed.getAttribute("aria-label")) ?? "";
   check("probe targets announce the node voltage", /node \w+, (-?[\d.]+ ?[mµnkM]?V|no value)/.test(label), label);
+  await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(100); // V7: taller layout; bring the canvas back into view before hovering
   const mid = await unprobed.evaluate((e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   await p.mouse.move(mid.x, mid.y, { steps: 3 }); await p.waitForTimeout(250);
   check("hover previews a ghost probe ('tap to pin')", (await p.locator(".ghost.peek").count()) === 1 && /tap to pin/.test(await txt(p, ".ghost.peek")), await txt(p, ".ghost.peek"));

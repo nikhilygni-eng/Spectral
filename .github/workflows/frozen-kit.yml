@@ -1,0 +1,38 @@
+name: frozen-kit
+on:
+  push:
+    paths:
+      - "bench/incoming/Spectral_benchmark_kit_v1.1.1.zip"
+      - "bench-integration/**"
+      - "recognition/bench/netlist.ts"
+      - "core/src/**"
+      - "sim/src/**"
+      - ".github/workflows/frozen-kit.yml"
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  intake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env: { NGSPICE_BIN: /usr/bin/ngspice }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update && sudo apt-get install -y ngspice
+      - run: npm install --no-audit --no-fund
+      - name: Verify the archived kit and score both app engines
+        run: npm run bench:intake -- bench/incoming/Spectral_benchmark_kit_v1.1.1.zip --out "$RUNNER_TEMP/spectral-kit" --results bench/results/tmp
+      - name: Run the archive's original validator
+        if: ${{ always() }}
+        run: |
+          test -x "$NGSPICE_BIN" && test -f "$RUNNER_TEMP/spectral-kit/tools/validate_ngspice.py"
+          python3 -I -B "$RUNNER_TEMP/spectral-kit/tools/validate_ngspice.py" --ngspice "$NGSPICE_BIN" --kit "$RUNNER_TEMP/spectral-kit"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: frozen-kit-results
+          path: |
+            bench/results/tmp
+            ${{ runner.temp }}/spectral-kit/runs/ngspice_validation.md
+          if-no-files-found: warn

@@ -15,13 +15,20 @@ import { httpProvider } from "../../recognition/src/http-provider.ts";
 import { PartsEditor } from "./PartsEditor.tsx";
 import { Schematic, valueText, type Probe, type SchematicHandle } from "./Schematic.tsx";
 import { WaveformPlot } from "./Waveform.tsx";
+import { computeProgress } from "./progress.ts";
 
-const PROBE_COLORS = ["#ffd84a", "#ff7a63", "#7fe3c4", "#c8b2ff"];
+const PROBE_COLORS = ["#3EE6B4", "#9D8CFF", "#F2C14E", "#7CC4FF"]; // V7: mint, violet, amber, sky (coral stays reserved for doubt)
 const KIND_NAME: Record<Component["kind"], string> = { R: "Resistor", C: "Capacitor", L: "Inductor", V: "Voltage source", I: "Current source" };
 const DEFAULT_VALUE: Record<"R" | "C" | "L", number> = { R: 1e3, C: 1e-6, L: 1e-3 };
 const DEFAULT_PROBES: Record<string, string[]> = { rc: ["in", "out"], bridge: ["a", "b"] };
 
 type Tab = "wave" | "values" | "parts" | "netlist";
+/** Build-time: where the standalone copy of this page lives (set in build.mjs); "" = none. */
+declare const __STANDALONE_URL__: string;
+const STANDALONE_URL = typeof __STANDALONE_URL__ === "string" ? __STANDALONE_URL__ : "";
+/** claude.ai artifact links may reopen the same app or ask the viewer to sign in; a real deployment URL won't. */
+const STANDALONE_NOTE = /^https:\/\/claude\.ai\//.test(STANDALONE_URL) ? " (you may need to sign in to Claude there)" : "";
+const EMBEDDED = (() => { try { return window.self !== window.top; } catch { return true; } })();
 
 /** Test providers. None of these is recognition: they return fixed data or fail on purpose. */
 const PROVIDERS: Record<string, { label: string; make: () => RecognitionProvider; timeoutMs: number; live?: boolean }> = {
@@ -73,12 +80,22 @@ function doubtsOf(sample: Sample, comps: PlacedComponent[]): Doubt[] {
   }).sort((a, b) => b.impact - a.impact);
 }
 
-export function App() {
+export function App({ initialSample, sampleRequest = 0 }: { initialSample?: string; sampleRequest?: number } = {}) {
   const [sampleKey, setSampleKey] = useState(SAMPLES[0].key);
   const sample = SAMPLES.find((s) => s.key === sampleKey)!;
   const [comps, setComps] = useState<PlacedComponent[]>(() => clone(SAMPLES[0]));
   const [history, setHistory] = useState<PlacedComponent[][]>([]);
   const [selected, setSelected] = useState<string | null>("R2");
+  // Keyboard users: when the inspector swaps its content (a reading is resolved, the queue moves on,
+  // or it closes), the button they pressed disappears and focus would fall to <body>. Keep them here.
+  const inspectorRef = useRef<HTMLElement>(null);
+  const firstSelect = useRef(true);
+  useEffect(() => {
+    if (firstSelect.current) { firstSelect.current = false; return; }
+    const a = document.activeElement;
+    if (a && a !== document.body && a.isConnected) return;
+    inspectorRef.current?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+  }, [selected]);
   const [probes, setProbes] = useState<Probe[]>(DEFAULT_PROBES.rc.map((n, i) => ({ node: n, color: PROBE_COLORS[i] })));
   const [layer, setLayer] = useState<"sketch" | "schematic" | "both">("both");
   const [taps, setTaps] = useState(0);
@@ -92,6 +109,32 @@ export function App() {
   const setVerdict = (v: null) => { if (v === null) setGraded(null); };
   const [grading, setGrading] = useState(false);
   const [providerKey, setProviderKey] = useState("fixture");
+  const userChoseProvider = useRef(false);
+  // Upload: one hidden input, opened by an explicit button inside the user's tap
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [pickerIssue, setPickerIssue] = useState(false);
+  const pickerWatch = useRef<() => void>(() => {});
+  const openPicker = () => {
+    const input = fileRef.current;
+    if (!input || rec.phase === "running") return;
+    pickerWatch.current();
+    setPickerIssue(false);
+    // Some in-app browsers (notably Android WebViews whose host app doesn't support file choosers)
+    // silently ignore file inputs. A real picker makes the page lose focus or visibility, or ends
+    // in change/cancel; if none of that happens in 2 s, say so and offer a way out.
+    let reacted = false;
+    const react = () => { reacted = true; cleanup(); };
+    const onVis = () => { if (document.visibilityState === "hidden") react(); };
+    const timer = window.setTimeout(() => { if (!reacted) setPickerIssue(true); cleanup(); }, 2000);
+    const cleanup = () => { clearTimeout(timer); removeEventListener("blur", react); document.removeEventListener("visibilitychange", onVis); input.removeEventListener("cancel", react); input.removeEventListener("change", react); };
+    pickerWatch.current = cleanup;
+    addEventListener("blur", react); document.addEventListener("visibilitychange", onVis);
+    input.addEventListener("cancel", react); input.addEventListener("change", react);
+    try { input.value = ""; input.click(); } catch { cleanup(); setPickerIssue(true); }
+  };
+  const photoSeq = useRef(0);
+  /** Remove the photo and invalidate any decode still in flight for it. */
+  const clearPhoto = () => { photoSeq.current++; setPhoto(null); };
   const [rec, setRec] = useState<RecRun>({ phase: "idle" });
   const [elapsed, setElapsed] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -121,6 +164,11 @@ export function App() {
   }, [healthTick]);
   const liveStatus: "checking" | "ready" | "locked" | "not-configured" | "no-server" =
     health === "checking" ? "checking" : !health ? "no-server" : !health.configured ? "not-configured" : health.authRequired && !health.authenticated ? "locked" : "ready";
+  // Server mode: when a recognition server is configured here, use it (locked → its unlock form shows).
+  // Never overrides a provider the user picked; a static preview keeps the labelled mock.
+  useEffect(() => {
+    if (!userChoseProvider.current && health && health !== "checking" && health.configured && providerKey !== "live") setProviderKey("live");
+  }, [health]); // eslint-disable-line react-hooks/exhaustive-deps
   const ngspiceVersion = health && health !== "checking" ? health.ngspice ?? null : null;
   // V6: the passcode protects every server endpoint, whether or not a vision key is configured
   const serverLocked = !!health && health !== "checking" && !!health.authRequired && !health.authenticated;
@@ -135,13 +183,17 @@ export function App() {
 
   const loadSample = (key: string) => {
     const s = SAMPLES.find((x) => x.key === key)!;
-    setSampleKey(key); setComps(clone(s)); setHistory([]); setTaps(0); setVerdict(null); setPhoto(null);
+    setSampleKey(key); setComps(clone(s)); setHistory([]); setTaps(0); setVerdict(null); clearPhoto();
     setAmbiguous([]); setUnsupported([]); setAckKey(""); setSource("sample"); setRec({ phase: "idle" });
     setDetections(null); setRecDoubts([]); setQualityWarnings([]); setDoubtsAck(false); abortRef.current?.abort();
     setSelected(doubtsOf(s, clone(s))[0]?.id ?? null);
     setProbes(DEFAULT_PROBES[key].map((n, i) => ({ node: n, color: PROBE_COLORS[i] })));
     setAnswer(""); setBornKey((k) => k + 1); setCursor(0);
   };
+  // V6 landing: #/workspace/sample/<key> opens that sample (RC is already the default)
+  // A sample link opens that sample; asking for the sample already open keeps the user's edits.
+  useEffect(() => { if (initialSample && initialSample !== sampleKey && SAMPLES.some((x) => x.key === initialSample)) loadSample(initialSample); }, [initialSample, sampleRequest]); // eslint-disable-line react-hooks/exhaustive-deps
+
 
   const edit = useCallback((id: string, patch: Partial<PlacedComponent>, countsAsTap = true) => {
     setHistory((h) => [...h.slice(-30), comps]);
@@ -297,7 +349,14 @@ export function App() {
     const prov = PROVIDERS[providerKey];
     const started = performance.now();
     setRec({ phase: "running", stage: "checking-image", started, provider: prov.label });
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    try {
+    let bytes: Uint8Array;
+    try { bytes = new Uint8Array(await file.arrayBuffer()); }
+    catch {
+      if (abortRef.current !== ctl) return;
+      setRec({ phase: "error", outcome: { ok: false, provider: prov.label, durationMs: performance.now() - started, error: { code: "INPUT_INVALID", message: "Couldn't read that file from your device. Try another photo, or save it to your gallery first.", retryable: true } } as unknown as Extract<RecognitionOutcome, { ok: false }> });
+      return;
+    }
     const out = await recognizeCircuit(prov.make(), { bytes, mime: file.type || "application/octet-stream" }, {
       timeoutMs: prov.timeoutMs, signal: ctl.signal,
       onStage: (stage) => setRec((r) => (r.phase === "running" ? { ...r, stage } : r)),
@@ -341,6 +400,11 @@ export function App() {
     setAmbiguous(out.candidate.ambiguousJunctions); setUnsupported(out.candidate.unsupported); setAckKey("");
     setSource("mock"); setRec({ phase: "idle" }); setBornKey((k) => k + 1); setLayer("both");
     setSelected(doubtsOf(s, placed)[0]?.id ?? null);
+    } catch {
+      // unexpected failure: say so, but only if this is still the current request
+      if (abortRef.current !== ctl) return;
+      setRec({ phase: "error", outcome: { ok: false, provider: prov.label, durationMs: performance.now() - started, error: { code: "PROVIDER_ERROR", message: "Something went wrong while reading the photo. Nothing was changed; try again, use a sample, or enter parts by hand.", retryable: true } } as unknown as Extract<RecognitionOutcome, { ok: false }> });
+    }
   };
 
   useEffect(() => {
@@ -351,41 +415,88 @@ export function App() {
 
   const onFile = (f: File | undefined) => {
     if (!f) return;
-    if (f.type.startsWith("image/")) {
+    setPickerIssue(false);
+    const seq = ++photoSeq.current; // a slower decode of an older photo must never replace a newer one
+    const show = (url: string | null) => { if (photoSeq.current === seq) setPhoto(url); };
+    if (f.type.startsWith("image/") || !f.type) {
+      const viaReader = () => { try { const r = new FileReader(); r.onload = () => show(String(r.result)); r.onerror = () => show(null); r.readAsDataURL(f); } catch { show(null); } };
       // decode with EXIF orientation applied (as the server does), so overlay boxes line up
-      createImageBitmap(f, { imageOrientation: "from-image" }).then((bmp) => {
-        const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-        const cv = document.createElement("canvas");
-        cv.width = Math.round(bmp.width * scale); cv.height = Math.round(bmp.height * scale);
-        cv.getContext("2d")!.drawImage(bmp, 0, 0, cv.width, cv.height);
-        setPhoto(cv.toDataURL("image/jpeg", 0.85));
-      }).catch(() => {
-        const r = new FileReader();
-        r.onload = () => setPhoto(String(r.result));
-        r.readAsDataURL(f);
-      });
+      if (typeof createImageBitmap !== "function") viaReader();
+      else {
+        let p: Promise<ImageBitmap>;
+        try { p = createImageBitmap(f, { imageOrientation: "from-image" }); } catch { p = Promise.reject(new Error("createImageBitmap threw")); }
+        p.then((bmp) => {
+          const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+          const cv = document.createElement("canvas");
+          cv.width = Math.round(bmp.width * scale); cv.height = Math.round(bmp.height * scale);
+          const ctx = cv.getContext("2d");
+          if (!ctx) throw new Error("no 2d context");
+          try { ctx.drawImage(bmp, 0, 0, cv.width, cv.height); } finally { bmp.close?.(); } // release decoded pixels
+          show(cv.toDataURL("image/jpeg", 0.85));
+        }).catch(viaReader);
+      }
     }
-    void runRecognition(f);
+    void runRecognition(f); // never rejects: failures become a visible error for the current request
   };
 
   const layoutStale = comps.some((c) => { const o = sample.components.find((x) => x.id === c.id); return !o || o.nodes[0] !== c.nodes[0] || o.nodes[1] !== c.nodes[1]; });
   const allNodes = [...new Set(comps.flatMap((c) => c.nodes))].sort((a, b) => (a === GROUND ? -1 : b === GROUND ? 1 : a.localeCompare(b, "en", { numeric: true })));
-  const stage = rec.phase === "running" ? 2 : hasErrors(issues) || flagged.length || ambiguous.length ? 3 : verdict?.kind === "correct" ? 5 : 4;
-  const steps = ["Upload", "Recognize", "Correct", "Simulate", "Check"];
+  const steps = computeProgress({
+    source,
+    recognizing: rec.phase === "running",
+    needsCorrection: !!(hasErrors(issues) || flagged.length || ambiguous.length),
+    verdict,
+  });
 
   return (
     <div className="app">
       <header className="top">
-        <div className="brand">
+        <a className="brand" href="#/" aria-label="Spectral home">
           <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M6 26V13a10 10 0 0 1 20 0v13l-3.3-2.4-3.4 2.4-3.3-2.4-3.3 2.4-3.4-2.4Z" className="logo" /><circle cx="12.5" cy="13" r="1.8" className="logoeye" /><circle cx="19.5" cy="13" r="1.8" className="logoeye" /></svg>
           <span className="word">Spectral</span>
-        </div>
+        </a>
         <ol className="steps" aria-label="Progress">
-          {steps.map((s, i) => (
-            <li key={s} className={i + 1 < stage ? "done" : i + 1 === stage ? "now" : ""} aria-current={i + 1 === stage ? "step" : undefined}>
-              <span className="n">{i + 1 < stage ? "✓" : i + 1}</span>{s}
-            </li>
-          ))}
+          {steps.map((step, i) => {
+            const { label, status, mark } = step;
+            const isCurrent = status === "current";
+            const cls = status === "done" ? "done"
+              : status === "skipped" ? "skip"
+              : isCurrent ? "now"
+              : status === "checked" ? "checked"
+              : "";
+            // Badge: skipped → "–", done → "✓", checked → verdict mark, current/future → number
+            let badge: React.ReactNode;
+            if (status === "skipped") {
+              badge = "–";
+             
+            } else if (status === "done") {
+              badge = "✓";
+             
+            } else if (status === "checked") {
+              if (mark === "correct") { badge = "✓"; }
+              else if (mark === "incorrect") { badge = "✗"; }
+              else { badge = "!"; }
+            } else {
+              badge = i + 1;
+             
+            }
+            // Accessible label for the full <li>: describes step, status, and reason for skipped steps.
+            let liLabel: string | undefined;
+            if (status === "skipped") {
+              liLabel = `${label}: skipped, built-in sample`;
+            } else if (status === "done") {
+              liLabel = `${label}: done`; // the ✓ badge is aria-hidden, so the status must be in the name (Claude review fix)
+            } else if (status === "checked") {
+              if (mark === "correct") liLabel = `Check: correct`;
+              else if (mark === "incorrect") liLabel = `Check: incorrect`;
+              else liLabel = `Check: verdict withheld`;
+            }
+            return (
+              <li key={label} className={cls} aria-current={isCurrent || status === "checked" ? "step" : undefined} data-mark={status === "checked" ? mark : undefined} aria-label={liLabel}>
+                <span className="n" aria-hidden="true">{badge}</span>{label}
+              </li>
+            );
+          })}
         </ol>
         <label className="samplepick">
           <span className="sr">Sample circuit</span>
@@ -398,13 +509,25 @@ export function App() {
       <p className="notice">{source === "live"
         ? <>Prototype. This circuit was read from your photo by the <b>live vision provider</b>. It can be wrong: check every part and wire before trusting a result. Simulation, checks and netlist are computed here.</>
         : <>Prototype. Test providers are <b>mocks</b> that return fixed data; <b>Live</b> needs the Spectral server. Simulation, checks and netlist are computed live.</>}</p>
+      <p className="modeline" data-mode={liveStatus === "checking" ? "checking" : liveStatus === "no-server" ? "static" : liveStatus === "locked" ? "locked" : ngspiceVersion ? "server-ngspice" : "server-browser"}>
+        {liveStatus === "checking" ? <>Looking for the Spectral server…</>
+          : liveStatus === "no-server" ? <><b>Preview mode</b> (no Spectral server): circuits simulate in your browser. No ngspice cross-check and no photo reading here.</>
+          : liveStatus === "locked" ? <><b>Server mode, locked</b>: browser simulation works now; unlock with the passcode to use {ngspiceVersion ?? "ngspice"} and photo reading.</>
+          : <><b>Server mode</b>: browser simulation{ngspiceVersion ? <>, cross-checked by native <b>{ngspiceVersion}</b> before grading</> : <>; ngspice is not installed on this server, so there is no cross-check</>}. Photo reading is {liveStatus === "ready" ? <b>on (live vision calls)</b> : <>off (no vision key)</>}.</>}
+      </p>
 
       <main className="grid">
         <section className="canvas" aria-label="Circuit canvas">
           <div className="canvasbar">
             <div className="titleblock">
-              <h1>{source === "live" ? "Your circuit" : sample.title}</h1>
-              <p className="muted">{source === "live" ? "Live reading of your photo" : sample.course} · {comps.length} parts · {flagged.length ? `${flagged.length} to confirm` : "all confirmed"}</p>
+              <h1 tabIndex={-1}>{source === "live" ? "Your circuit" : sample.title}</h1>
+              <p className="muted">{source === "live" ? "Live reading of your photo" : source === "mock" && photo ? "Mock result: the built-in sample, not your photo" : sample.course} · {comps.length} parts · {flagged.length ? `${flagged.length} to confirm` : "all confirmed"}</p>
+              {source !== "live" && !photo && sample.tryThis && (
+                <details className="trythis" open>
+                  <summary>Try this</summary>
+                  <ol>{sample.tryThis.map((t) => <li key={t}>{t}</li>)}</ol>
+                </details>
+              )}
             </div>
             <div className="seg" role="radiogroup" aria-label="Layer">
               {(["sketch", "both", "schematic"] as const).map((l) => (
@@ -414,13 +537,25 @@ export function App() {
               ))}
             </div>
           </div>
+          {photo && source !== "live" && rec.phase !== "running" && (
+            <div className="photonote" role="status">
+              <img src={photo} alt="Your uploaded photo" />
+              <div>
+                <p><b>Photo received, but not read.</b> {source === "mock"
+                  ? "This preview has no recognizer connected, so the mock provider returned the built-in RC sketch. The circuit below is that sample, not your drawing."
+                  : "It wasn't turned into a circuit (see the message below); the circuit shown is still the sample."}</p>
+                <p className="small muted">To read your own drawing, run Spectral with its server and pick <b>Live</b> as the provider.</p>
+                <button type="button" className="ghostbtn sm" onClick={clearPhoto}>Dismiss</button>
+              </div>
+            </div>
+          )}
           <div className="board"
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files[0]); }}>
             <Schematic ref={schem} sample={sample} comps={comps} layer={layer} selected={selected}
               problemIds={problemIds} problemNodes={problemNodes} probes={probes}
               probeValue={vAt} currentOf={iAt} onSelect={setSelected} onProbe={toggleProbe}
-              photo={photo} bornKey={bornKey} trust={verifyNow.state === "done" && verifyNow.agrees ? "verified" : disputed ? "disputed" : null}
+              photo={source === "live" ? photo : null} bornKey={bornKey} trust={verifyNow.state === "done" && verifyNow.agrees ? "verified" : disputed ? "disputed" : null}
               detections={source === "live" && detections ? { ...detections, flagged: new Set(flagged.map((f) => f.id)) } : null} />
             <div className="zoomctl" role="group" aria-label="Zoom">
               <button onClick={() => schem.current?.zoomBy(1.5)} aria-label="Zoom in">+</button>
@@ -454,7 +589,7 @@ export function App() {
                 {rec.outcome.error.issues && <details><summary>{rec.outcome.error.issues.length} schema problem{rec.outcome.error.issues.length > 1 ? "s" : ""}</summary><ul className="mono small">{rec.outcome.error.issues.slice(0, 8).map((i, k) => <li key={k}>{i.path}: {i.message}</li>)}</ul></details>}
                 <p className="muted small">Nothing was changed. Code {rec.outcome.error.code} · {rec.outcome.provider} · {(rec.outcome.durationMs / 1000).toFixed(1)} s</p>
                 <div className="recactions">
-                  {rec.outcome.error.retryable && <label className="upload"><input type="file" accept="image/*" onChange={(e) => onFile(e.target.files?.[0])} /><span>Try another photo</span></label>}
+                  {rec.outcome.error.retryable && <button type="button" className="upload" onClick={openPicker}><span>Try another photo</span></button>}
                   <button className="ghostbtn" onClick={() => { setRec({ phase: "idle" }); setTab("parts"); }}>Enter parts by hand</button>
                   <button className="ghostbtn" onClick={() => setRec({ phase: "idle" })}>Keep current circuit</button>
                 </div>
@@ -467,13 +602,30 @@ export function App() {
             </div>
           </div>
           <div className="canvasfoot">
-            <label className="upload">
-              <input type="file" accept="image/*" id="photo" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} disabled={rec.phase === "running"} />
+            <input ref={fileRef} type="file" accept="image/*" id="photo" className="fileinput" tabIndex={-1} aria-hidden="true" aria-label="Choose a circuit photo"
+              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; onFile(f); }} />
+            <button type="button" className="upload" onClick={openPicker} disabled={rec.phase === "running"} aria-describedby="uploadhint">
               <span>Upload a photo</span>
-            </label>
+            </button>
+            <p id="uploadhint" className="uploadhint small">{PROVIDERS[providerKey].live
+              ? "Your photo is read by the Spectral server."
+              : "No recognizer here: your photo is shown, not read. Use a sample or enter parts by hand."}
+              {EMBEDDED && STANDALONE_URL && <> <a href={STANDALONE_URL} target="_blank" rel="noopener noreferrer">Upload not opening? Open in your browser</a>{STANDALONE_NOTE}</>}</p>
+            {pickerIssue && (
+              <div className="pickerissue" role="alert">
+                <p><b>No file picker opened.</b> {EMBEDDED ? "The app showing this page may not allow choosing files here." : "Your browser didn't open a file picker."} You can still continue:</p>
+                {STANDALONE_URL && <p className="small muted">“Open in your browser” opens this page in a separate browser such as Chrome, where photo pickers normally work{STANDALONE_NOTE}. If it opens the same app again, copy the link into Chrome.</p>}
+                <div className="recactions">
+                  {STANDALONE_URL && <a className="ghostbtn" href={STANDALONE_URL} target="_blank" rel="noopener noreferrer">Open in your browser</a>}
+                  <button type="button" className="ghostbtn" onClick={() => { setPickerIssue(false); loadSample("rc"); }}>Use the sample circuit</button>
+                  <button type="button" className="ghostbtn" onClick={() => { setPickerIssue(false); setTab("parts"); }}>Enter parts by hand</button>
+                  <button type="button" className="ghostbtn" onClick={() => setPickerIssue(false)}>Dismiss</button>
+                </div>
+              </div>
+            )}
             <label className="provpick">
               <span className="small muted">Test provider</span>
-              <select id="provider" value={providerKey} onChange={(e) => setProviderKey(e.target.value)}>
+              <select id="provider" value={providerKey} onChange={(e) => { userChoseProvider.current = true; setProviderKey(e.target.value); }}>
                 {Object.entries(PROVIDERS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
               </select>
             </label>
@@ -483,7 +635,7 @@ export function App() {
             )}
             {PROVIDERS[providerKey].live && liveStatus === "locked" && <Unlock onDone={refreshHealth} />}
             {photo
-              ? <span className="muted small">{source === "live" ? "Boxes show where each part was read. Tap one to check it." : "Your photo is shown for reference only; mock providers don't read it."} {source !== "live" && <button className="link" onClick={() => setPhoto(null)}>Remove photo</button>}</span>
+              ? <span className="muted small">{source === "live" ? "Boxes show where each part was read. Tap one to check it." : "Your photo is shown for reference only; mock providers don't read it."} {source !== "live" && <button className="link" onClick={clearPhoto}>Remove photo</button>}</span>
               : <span className="muted small">Tap a part to inspect it, tap a wire to probe it. Pinch or Ctrl+scroll to zoom, drag to pan.</span>}
             <span className="status" data-ok={result.ok}>
               {result.ok ? `Simulated in ${ms.toFixed(1)} ms` : `Not simulated: ${result.error.code.replace("_", " ").toLowerCase()}`}
@@ -515,13 +667,13 @@ export function App() {
             </section>
           )}
 
-          <section className="card inspector" aria-label="Inspector">
+          <section className="card inspector" aria-label="Inspector" ref={inspectorRef}>
             {sel ? <Inspector c={sel} flagged={flagged.includes(sel)} doubt={doubts.find((d) => d.id === sel.id)}
               queue={doubts.map((d) => d.id)} onGo={setSelected} unit={task.question.unit} v={(vAt(sel.nodes[0]) ?? NaN) - (vAt(sel.nodes[1]) ?? NaN)} i={iAt(sel.id)}
               onPatch={(p, tap) => edit(sel.id, p, tap)} onRemove={() => remove(sel.id)} onClose={() => setSelected(null)} />
               : (
                 <div>
-                  <h2>{flagged.length ? `${flagged.length} reading${flagged.length > 1 ? "s" : ""} to confirm` : "Circuit confirmed"}</h2>
+                  <h2 tabIndex={-1}>{flagged.length ? `${flagged.length} reading${flagged.length > 1 ? "s" : ""} to confirm` : "Circuit confirmed"}</h2>
                   {flagged.length ? (
                     <ol className="flaglist">
                       {doubts.map((d) => {
@@ -752,7 +904,7 @@ function Inspector({ c, flagged, doubt, queue, onGo, unit, v, i, onPatch, onRemo
   return (
     <div>
       <div className="insphead">
-        <h2>{c.label} <span className="kind">{KIND_NAME[c.kind]}</span></h2>
+        <h2 tabIndex={-1}>{c.label} <span className="kind">{KIND_NAME[c.kind]}</span></h2>
         <button className="ghostbtn" onClick={onClose} aria-label="Close inspector">Done</button>
       </div>
       <div className="conf-row">

@@ -6,12 +6,16 @@
 // without being able to modify it. Every tool is read-only with respect to the
 // benchmark directory. ngspice runs in a temp directory.
 //
-// Config (env):
+// Config (env), archive mode (the real frozen kit v1.1.1, which ships no internal checksum file):
+//   SPECTRAL_BENCH_ARCHIVE         path of the frozen kit ZIP
+//   SPECTRAL_BENCH_ARCHIVE_SHA256  its pinned SHA-256 (the checksum source). Every tool call re-hashes the
+//                                  ZIP and refuses to answer on a mismatch. Files are read from the archive.
+//   SPECTRAL_BENCH_ROOT            optional extracted copy; bench_verify checks every file against the archive
+// Manifest mode (synthetic kits that carry their own checksum file):
 //   SPECTRAL_BENCH_ROOT      absolute path of the benchmark kit (required)
 //   SPECTRAL_BENCH_MANIFEST  checksum manifest relative to root (default: SHA256SUMS)
 //                            Formats accepted: sha256sum lines "<hex>  <path>" or
 //                            JSON {"files":[{"path":..., "sha256":...}]}.
-//                            UNVERIFIED: the real v1.1.1 manifest format has not been seen.
 //   NGSPICE_BIN              ngspice executable (default: ngspice)
 //   NGSPICE_TIMEOUT_MS       default 20000
 
@@ -19,12 +23,14 @@ import { createHash } from "node:crypto";
 import { readFileSync, existsSync, mkdtempSync, writeFileSync, rmSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, relative, isAbsolute, sep } from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createInterface } from "node:readline";
 
 const PROTOCOL = "2025-06-18";
 const ROOT = process.env.SPECTRAL_BENCH_ROOT ? resolve(process.env.SPECTRAL_BENCH_ROOT) : null;
 const MANIFEST = process.env.SPECTRAL_BENCH_MANIFEST || "SHA256SUMS";
+const ARCHIVE = process.env.SPECTRAL_BENCH_ARCHIVE ? resolve(process.env.SPECTRAL_BENCH_ARCHIVE) : null;
+const ARCHIVE_SHA = (process.env.SPECTRAL_BENCH_ARCHIVE_SHA256 || "").toLowerCase();
 const NGSPICE = process.env.NGSPICE_BIN || "ngspice";
 const NGSPICE_TIMEOUT = Number(process.env.NGSPICE_TIMEOUT_MS || 20000);
 const MAX_READ = 256 * 1024;
@@ -43,6 +49,50 @@ export function parseManifest(text) {
     out.push({ path: m[2].trim(), sha256: m[1].toLowerCase() });
   }
   return out;
+}
+
+const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
+const PY_LIST = `import base64,hashlib,json,sys,zipfile
+z=zipfile.ZipFile(sys.argv[1]); want=sys.argv[2] if len(sys.argv)>2 else None
+if want is None:
+    print(json.dumps([{"path":i.filename,"sha256":hashlib.sha256(z.read(i)).hexdigest(),"size":i.file_size} for i in z.infolist() if not i.is_dir()]))
+else:
+    print(base64.b64encode(z.read(want)).decode())`;
+
+/** Archive mode: verify the ZIP against its pin before anything is read from it. */
+function verifiedArchive() {
+  if (!/^[0-9a-f]{64}$/.test(ARCHIVE_SHA)) throw new Error("SPECTRAL_BENCH_ARCHIVE_SHA256 must be the pinned 64-hex SHA-256 of the archive.");
+  if (!existsSync(ARCHIVE)) throw new Error(`Benchmark archive not found: ${ARCHIVE}`);
+  const got = sha256(readFileSync(ARCHIVE));
+  if (got !== ARCHIVE_SHA) throw new Error(`Benchmark archive SHA-256 mismatch: got ${got}, pinned ${ARCHIVE_SHA}. Refusing to read it.`);
+  return got;
+}
+function archiveEntries() {
+  verifiedArchive();
+  const r = spawnSync("python3", ["-I", "-c", PY_LIST, ARCHIVE], { encoding: "utf8", maxBuffer: 16 << 20 });
+  if (r.status !== 0) throw new Error(`Could not read the archive: ${r.stderr.trim().slice(0, 200)}`);
+  return JSON.parse(r.stdout);
+}
+function archiveRead(rel) {
+  if (isAbsolute(rel) || rel.split(/[\\/]/).includes("..")) throw new Error(`Path not allowed: ${rel}`);
+  if (!archiveEntries().some((e) => e.path === rel)) throw new Error(`Not in the archive: ${rel}`);
+  const r = spawnSync("python3", ["-I", "-c", PY_LIST, ARCHIVE, rel], { encoding: "utf8", maxBuffer: 16 << 20 });
+  if (r.status !== 0) throw new Error(`Could not read ${rel}: ${r.stderr.trim().slice(0, 200)}`);
+  return Buffer.from(r.stdout.trim(), "base64");
+}
+function verifyArchiveMode() {
+  const got = verifiedArchive();
+  const entries = archiveEntries();
+  const extracted = ROOT && existsSync(ROOT) ? ROOT : null;
+  const results = entries.map((e) => {
+    if (!extracted) return { path: e.path, status: "ok", source: "archive" };
+    const abs = join(extracted, e.path);
+    if (!existsSync(abs)) return { path: e.path, status: "missing" };
+    const actual = sha256(readFileSync(abs));
+    return { path: e.path, status: actual === e.sha256 ? "ok" : "mismatch", expected: e.sha256, actual };
+  });
+  const ok = results.filter((r) => r.status === "ok").length;
+  return { source: "archive", archive: ARCHIVE, archiveSha256: got, pinned: ARCHIVE_SHA, extracted, total: results.length, ok, failed: results.length - ok, results };
 }
 
 function requireRoot() {
@@ -119,17 +169,16 @@ const TOOLS = [
 
 async function callTool(name, args = {}) {
   switch (name) {
-    case "bench_list": return { files: loadManifest().map((f) => f.path) };
-    case "bench_verify": return verify();
+    case "bench_list": return { files: ARCHIVE ? archiveEntries().map((e) => e.path) : loadManifest().map((f) => f.path) };
+    case "bench_verify": return ARCHIVE ? verifyArchiveMode() : verify();
     case "bench_read": {
-      const abs = safePath(String(args.path));
-      const buf = readFileSync(abs);
+      const buf = ARCHIVE ? archiveRead(String(args.path)) : readFileSync(safePath(String(args.path)));
       if (buf.length > MAX_READ) throw new Error(`File too large (${buf.length} bytes).`);
       return { path: args.path, text: buf.toString("utf8") };
     }
     case "bench_run_ngspice": {
       if (!!args.path === !!args.netlist) throw new Error("Give exactly one of path or netlist.");
-      const text = args.path ? readFileSync(safePath(String(args.path)), "utf8") : String(args.netlist);
+      const text = args.path ? (ARCHIVE ? archiveRead(String(args.path)).toString("utf8") : readFileSync(safePath(String(args.path)), "utf8")) : String(args.netlist);
       return runNgspice(text);
     }
     default: throw new Error(`Unknown tool: ${name}`);
@@ -139,7 +188,7 @@ async function callTool(name, args = {}) {
 async function handle(msg) {
   const { id, method, params } = msg;
   if (method === "initialize")
-    return { protocolVersion: params?.protocolVersion || PROTOCOL, capabilities: { tools: {} }, serverInfo: { name: "spectral-bench", version: "0.1.0" } };
+    return { protocolVersion: params?.protocolVersion || PROTOCOL, capabilities: { tools: {} }, serverInfo: { name: "spectral-bench", version: "0.2.0" } };
   if (method === "ping") return {};
   if (method === "tools/list") return { tools: TOOLS };
   if (method === "tools/call") {

@@ -111,3 +111,74 @@ test("missing SPECTRAL_BENCH_ROOT gives a clear tool error, not a crash", async 
     s.close();
   }
 });
+
+// ---------- Archive mode against the REAL frozen v1.1.1 kit, configured exactly as .kiro/settings/mcp.json.
+import { readFileSync, copyFileSync, rmSync, existsSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const OFFICIAL = join(REPO, "bench/incoming/Spectral_benchmark_kit_v1.1.1.zip");
+const PIN = "97f5e87757895acb3c4ed79bb43402cc163c6d6a8214fed6b23c1d09fc57328a";
+function kiroEnv(overrides = {}) {
+  const cfg = JSON.parse(readFileSync(join(REPO, ".kiro/settings/mcp.json"), "utf8")).mcpServers["spectral-bench"];
+  assert.deepEqual([cfg.command, ...cfg.args], ["node", "tools/spectral-bench-mcp/server.mjs"]);
+  const env = Object.fromEntries(Object.entries(cfg.env).map(([k, v]) => [k, v.replaceAll("${workspaceFolder}", REPO)]));
+  return { ...env, ...overrides };
+}
+const zipHashes = (zip) => JSON.parse(spawnSync("python3", ["-I", "-c", `import hashlib,json,sys,zipfile
+z=zipfile.ZipFile(sys.argv[1]); print(json.dumps({i.filename: hashlib.sha256(z.read(i)).hexdigest() for i in z.infolist() if not i.is_dir()}))`, zip], { encoding: "utf8" }).stdout);
+const ngspiceAvailable = spawnSync(process.env.NGSPICE_BIN || "ngspice", ["--version"], { stdio: "ignore" }).status === 0;
+
+test("archive mode (as configured in .kiro/settings/mcp.json): the official kit verifies, lists and reads", async () => {
+  assert.equal(sha(readFileSync(OFFICIAL)), PIN, "official archive unchanged");
+  const env = kiroEnv({ SPECTRAL_BENCH_ROOT: join(tmpdir(), "no-extracted-copy-here"), NGSPICE_BIN: process.env.NGSPICE_BIN || "ngspice" });
+  assert.equal(env.SPECTRAL_BENCH_ARCHIVE, OFFICIAL);
+  assert.equal(env.SPECTRAL_BENCH_ARCHIVE_SHA256, PIN);
+  const s = session(env);
+  try {
+    assert.equal((await s.rpc("initialize", {})).result.serverInfo.version, "0.2.0");
+    const v = JSON.parse((await s.call("bench_verify")).text);
+    assert.deepEqual([v.source, v.archiveSha256, v.pinned, v.total, v.failed, v.extracted], ["archive", PIN, PIN, 37, 0, null]);
+    const files = JSON.parse((await s.call("bench_list")).text).files;
+    assert.equal(files.length, 37);
+    for (const f of ["manifest.json", "kiro/recognition_prompt_v2.md", "ground_truth/netlists/T05.cir", "print/Spectral_worksheets_15_circuits.pdf"]) assert.ok(files.includes(f), f);
+    const prompt = JSON.parse((await s.call("bench_read", { path: "kiro/recognition_prompt_v2.md" })).text);
+    assert.equal(sha(prompt.text), zipHashes(OFFICIAL)["kiro/recognition_prompt_v2.md"], "read straight from the verified archive");
+    for (const p of ["../README.md", "/etc/passwd", "ground_truth/../../x", "not/in/archive.txt"]) assert.equal((await s.call("bench_read", { path: p })).isError, true, p);
+    const ng = await s.call("bench_run_ngspice", { path: "ground_truth/netlists/D01.cir" });
+    if (ngspiceAvailable) { assert.equal(ng.isError, false, ng.text); assert.equal(JSON.parse(ng.text).exitCode, 0); }
+    else assert.match(ng.text, /ngspice not found/);
+  } finally { s.close(); }
+});
+
+test("archive mode: an extracted copy is checked file by file; a modified archive copy is refused", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "bench-v111-"));
+  try {
+    const extracted = join(dir, "v1.1.1");
+    assert.equal(spawnSync("python3", ["-I", "-c", "import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])", OFFICIAL, extracted]).status, 0);
+    let s = session(kiroEnv({ SPECTRAL_BENCH_ROOT: extracted }));
+    try {
+      let v = JSON.parse((await s.call("bench_verify")).text);
+      assert.deepEqual([v.extracted, v.ok, v.failed], [extracted, 37, 0]);
+      writeFileSync(join(extracted, "ground_truth/netlists/T05.cir"), "* edited\n.end\n");
+      rmSync(join(extracted, "manifest.json"));
+      v = JSON.parse((await s.call("bench_verify")).text);
+      assert.equal(v.failed, 2);
+      assert.equal(v.results.find((r) => r.path === "ground_truth/netlists/T05.cir").status, "mismatch");
+      assert.equal(v.results.find((r) => r.path === "manifest.json").status, "missing");
+    } finally { s.close(); }
+
+    const copy = join(dir, "modified.zip");
+    copyFileSync(OFFICIAL, copy);
+    const bytes = readFileSync(copy); bytes[bytes.length >> 1] ^= 0xff; writeFileSync(copy, bytes);
+    s = session(kiroEnv({ SPECTRAL_BENCH_ARCHIVE: copy, SPECTRAL_BENCH_ROOT: join(dir, "none") }));
+    try {
+      for (const [tool, args] of [["bench_verify", {}], ["bench_list", {}], ["bench_read", { path: "manifest.json" }]]) {
+        const r = await s.call(tool, args);
+        assert.equal(r.isError, true, tool); assert.match(r.text, /SHA-256 mismatch.*Refusing to read it/, tool);
+      }
+    } finally { s.close(); }
+    s = session(kiroEnv({ SPECTRAL_BENCH_ARCHIVE_SHA256: "" }));
+    try { assert.match((await s.call("bench_verify")).text, /must be the pinned 64-hex SHA-256/); } finally { s.close(); }
+    assert.equal(sha(readFileSync(OFFICIAL)), PIN, "official archive unchanged");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
