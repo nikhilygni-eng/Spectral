@@ -1,11 +1,11 @@
 # KIROWEEN_STATUS.md: Spectral
 
-**Updated 2026-11-27 23:15 IST: live at <https://spectral-judge.onrender.com> (free Render service, hosted judge check 13/13); MIT license approved.** The handoff repository is private. The demo is public on YouTube. App deployment and Devpost submission are pending.
+**Updated 2026-12-01 15:45 IST: released.** Public repo <https://github.com/nikhilygni-eng/spectral-kiroween> (MIT), live app <https://spectral-judge.onrender.com> redeployed from `49ac771` (hosted checks 13/13, release checks 18/18), demo video <https://youtu.be/d84BVUamKy4>. Devpost submission pending (owner). Final status: [FINAL_COMPLETION_REPORT.md](FINAL_COMPLETION_REPORT.md). Entries below are the 27 Nov history.
 **Deadline:** 2026-12-04 14:00 PT (2026-12-05 03:30 IST).
 
 ## Links
 - **Latest passing CI** [Run 45997888488](https://github.com/nikhilygni-eng/Spectral/actions/runs/45997888488) on `90cae25` passed all eight jobs, including the **required** frozen kit check (42/42) in the Docker release image. The docs-only follow-up has its own run, listed in its commit's checks.
-- **Public judge demo** [Spectral on YouTube](https://www.youtube.com/watch?v=l5lT3MkGdDk) (102 seconds, Vexo is Live).
+- **Public demo video** [Spectral Kiroween Demo](https://youtu.be/d84BVUamKy4) (final, Vexo is Live). Earlier 102-second judge demo: [https://www.youtube.com/watch?v=l5lT3MkGdDk](https://www.youtube.com/watch?v=l5lT3MkGdDk).
 - **Judge demo recording (private, sign-in required, expires 2026-12-26):** [Spectral_Judge_Demo](https://github.com/nikhilygni-eng/Spectral/actions/runs/45821219890/artifacts/15117952799). It downloads as a zip holding `Spectral_Judge_Demo.mp4` (102.2 s, H.264 1280×720), the `.srt` captions, the caption log and `verify.json`. It was recorded and verified by [demo-video run 45821219890](https://github.com/nikhilygni-eng/Spectral/actions/runs/45821219890) on `32e706b`. [All runs on this branch](https://github.com/nikhilygni-eng/Spectral/actions?query=branch%3Achatgpt-cloud-handoff).
 - **Clean-tested judge source bundle** [Spectral_Judge_Release](https://github.com/nikhilygni-eng/Spectral/actions/runs/45997888488/artifacts/15196313922) (private, 103 files from `90cae25`, expires 2026-12-27).
 - **Docker distribution notices (private, for review)** [Spectral_Docker_Notices](https://github.com/nikhilygni-eng/Spectral/actions/runs/45997888488/artifacts/15195944363): 121 verbatim license texts from the Debian 13 release image. Summary and flags: [docs/DOCKER_NOTICES.md](docs/DOCKER_NOTICES.md).

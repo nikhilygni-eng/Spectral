@@ -1,6 +1,6 @@
 # Devpost submission draft: Spectral (Kiroween 2026)
 
-**DRAFT.** The submission is in preparation on `chatgpt-cloud-handoff`. The [demo is public on YouTube](https://www.youtube.com/watch?v=l5lT3MkGdDk). The development repository and CI artifacts are private.
+**SUPERSEDED (2026-12-01):** the final copy-ready text is [DEVPOST_FINAL.md](DEVPOST_FINAL.md). Final video: <https://youtu.be/d84BVUamKy4>. This file keeps the 26–27 Nov rules analysis and is not updated.
 
 **Rules used (read on 2026-11-26; re-checked 2026-11-27):**
 - the official rules: <https://kiroween.devpost.com/rules>;

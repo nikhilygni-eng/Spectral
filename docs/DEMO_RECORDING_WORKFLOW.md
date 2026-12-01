@@ -34,7 +34,7 @@ live URL) if you want the Kiro session or the hosted URL in it. Either way, keep
 wording, because it is true of that recording.
 
 ## Option A: keep the current video (no work needed)
-[The public 102-second demo](https://www.youtube.com/watch?v=l5lT3MkGdDk) was recorded from the real app (desktop
+[The final demo video](https://youtu.be/d84BVUamKy4) supersedes [the earlier public 102-second demo](https://www.youtube.com/watch?v=l5lT3MkGdDk), which was recorded from the real app (desktop
 browser, Spectral server, native ngspice 42), on the built-in Wheatstone sample. It already meets the rules for a
 **desktop-browser** entry.
 

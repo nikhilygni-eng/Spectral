@@ -27,8 +27,8 @@ other `.kiro/` specs, steering and hooks. That stays true until a session is log
 | 2026-11-26 | v6-dev (merged to main) | V6: engine-agreement grading gate, stale-result protection, simulate auth, validator injection fix, CSP, hardened-compose CI, UI banner and probe peek, `.kiro` spec updates, presentation docs |
 | 2026-11-26 | chatgpt-cloud-handoff | Claude (not Kiro) fixed the `frozen-kit-guard` hook and `mcp.json` to target the real v1.1.1 archive and its pinned SHA-256, and checked both outside Kiro. See docs/KIRO_EVIDENCE.md. No Kiro was available in that cloud session, so no Kiro session was run. |
 
-## Pending Kiro task: editing a resistor clears the previous grade (blocked 2026-11-26)
-**Not run. No Kiro session took place.** Task, verbatim:
+## Kiro task: editing a resistor clears the previous grade (blocked 2026-11-26; done 2026-11-29)
+**Done in Kiro IDE on 2026-11-29 (session `sess_62c06102`), accepted by the owner on 2026-12-01; see [docs/kiro-evidence/2026-11-29/](docs/kiro-evidence/2026-11-29/README.md).** The original task, verbatim:
 
 > Use the existing .kiro specs and Wheatstone demo to verify that editing a resistor clears the previous grade. Add a regression test if coverage is missing, fix any issue the test exposes, and rerun the relevant browser and ngspice checks.
 

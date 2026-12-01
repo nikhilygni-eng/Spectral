@@ -68,7 +68,7 @@ No Kiro was available at zero cost:
 - no Kiro configuration or environment variable;
 - no Kiro tool or connector in the session.
 
-**On the app's own `.kiro/` drafts, no Kiro session is claimed yet.** The genuine Kiro session (2026-11-16) is on the benchmark harness; see above.
+**Update 2026-12-01:** Kiro has since worked on the app itself: 29 Nov (bridge regression tests) and 1 Dec (progress stepper, with hooks running). See [kiro-evidence/2026-11-29](kiro-evidence/2026-11-29/README.md) and [kiro-evidence/2026-12-01](kiro-evidence/2026-12-01/README.md).
 
 ## Still open
 - **The hook format is unverified.** Have Kiro create one hook itself and compare it with these files.

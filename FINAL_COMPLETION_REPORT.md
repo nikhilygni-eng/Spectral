@@ -104,3 +104,16 @@ harness) and Claude (Anthropic) …".
   works.
 - The live app is `4ea6e34` until step C; until then its footer contradicts the Kiro write-up.
 - Kiro task B (branch-current answers) was not attempted (code freeze); listed under "What's next".
+
+## 8. Published (1 Dec 2026, owner-approved)
+- **Public repository:** <https://github.com/nikhilygni-eng/spectral-kiroween> (public, MIT detected, `/.kiro` at the root
+  with 9 specs, Kiro evidence for 16 Nov, 29 Nov and 1 Dec, 0 workflows). Checked without signing in.
+- **Live app:** <https://spectral-judge.onrender.com>, redeployed from `49ac771` (Render deploy `dep-dc79evm8bjmc73fghn8g`).
+  Hosted checks **13/13** (ngspice 44.2 agrees); release checks **18/18** on desktop and an emulated Pixel 7: corrected Kiro
+  footer, stepper skipped/done/correct/incorrect states, verdict cleared on edit, one current step, no errors.
+- **Demo video:** <https://youtu.be/d84BVUamKy4> ("Spectral Kiroween Demo", public: YouTube oEmbed answers 200 without sign-in).
+- **Private branches:** `claude/submission-readiness` (PR #3, draft, not merged) and `chatgpt-cloud-handoff` at `49ac771`.
+  **No GitHub Actions run was triggered** (newest run still 27 Nov). Spend: 0.
+- **Docs update (this commit):** final video link everywhere; stale "no Kiro session" statements corrected in current-status
+  docs and in the public README and `.kiro/README.md`. Dated historical reports (`HANDOFF_REPORT_V2–V5`, `KIRO_PLAN_V4`)
+  are left as written. Devpost: not submitted yet (owner).

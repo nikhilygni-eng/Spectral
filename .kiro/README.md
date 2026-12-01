@@ -1,7 +1,7 @@
-<!-- CLAUDE-AUTHORED DRAFT (Anthropic Claude, 2026-11-25). Not generated or executed by Kiro. Record any Kiro edits in KIRO_LOG.md. -->
+<!-- Written by Claude (2026-11-25, updated 2026-12-01). Kiro's own work is listed below and in KIRO_LOG.md. -->
 # .kiro in this repository
 
-Everything here was **written by Claude as drafts**, so the project is Kiro-ready. **The app's drafts here have not yet been run through Kiro.** Genuine Kiro output: `specs/benchmark-harness/design.md` and `tasks.md` (2026-11-16) (see `/KIRO_LOG.md`).
+Most steering files and specs here were written by Claude. Kiro wrote the `benchmark-harness` spec and its Task 0 code (spec mode, 16 Nov), the bridge regression tests (29 Nov) and the `progress-stepper` logic, tests and spec (1 Dec, with the repo's `secret-scan` and `evidence-log-on-stop` hooks running); records in `docs/kiro-evidence/`. The other steering files and specs are Claude-authored.
 
 How to make it genuine Kiro work (do this in Kiro, on the laptop):
 1. Open the repo in Kiro; confirm steering files load (Kiro shows active steering).

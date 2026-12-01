@@ -1,6 +1,6 @@
 # Devpost: final copy-ready text (1 Dec 2026)
 
-Prepared by Claude from verified results only. **[Square brackets] are the only parts left to fill or delete.**
+Prepared by Claude from verified results only. **All three links are filled in. [Square brackets] mark the only owner decisions left.**
 Deadline: 4 Dec 2026, 2:00 pm PT (5 Dec, 03:30 IST); internal target 3 Dec, 03:30 IST.
 
 **Project name:** Spectral
@@ -11,7 +11,7 @@ guesses, simulates it with two engines, and grades only when nothing is in doubt
 **Category:** Frankenstein: a hand-drawn sketch, a vision pipeline, a browser solver and the Berkeley SPICE lineage
 (native ngspice) stitched into one checker. [Add Best Student Project only if eligible.]
 
-**Links:** App https://spectral-judge.onrender.com · Repo [public repo URL] · Video [YouTube URL]
+**Links:** App https://spectral-judge.onrender.com · Repo https://github.com/nikhilygni-eng/spectral-kiroween · Video https://youtu.be/d84BVUamKy4
 
 ## Inspiration
 Electronics students sketch circuits on paper, but checking an answer means redrawing the circuit in a simulator.

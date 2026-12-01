@@ -4,7 +4,7 @@ Hand-drawn circuit photo → recognised, user-corrected, SPICE-simulated circuit
 
 > **Status (2026-11-26):** see **[KIROWEEN_STATUS.md](KIROWEEN_STATUS.md)** for the latest passing CI, the mobile intake ZIP and the judge demo ([docs/JUDGE_DEMO.md](docs/JUDGE_DEMO.md)). Frozen kit v1.1.1 passed for all 15 circuits and all 42 reference values with the original ngspice validator, the app's native runner and the browser preview solver ([benchmark results](bench/results/README.md)). **Pending:** real-photo recognition (no live vision call has been made) and physical-phone results.
 >
-> **Authorship:** Claude built the existing app and Kiro drafts. Codex added frozen-archive integration and cloud hosting hardening. No Kiro run is recorded in [KIRO_LOG.md](KIRO_LOG.md).
+> **Authorship:** Claude built the existing app and Kiro drafts. Codex added frozen-archive integration and cloud hosting hardening. Kiro sessions on 16 Nov, 29 Nov and 1 Dec are recorded in [KIRO_LOG.md](KIRO_LOG.md) and `docs/kiro-evidence/`.
 
 ## Quick start
 ```bash
@@ -36,7 +36,7 @@ sim/                     native ngspice runner + engine comparison + 18 tests
 bench-integration/       frozen kit intake and dual-engine reference evaluation
 deploy/                  Dockerfile, docker-compose (localhost, hardened), Caddyfile example
 .github/workflows/       CI: tests + native SPICE, browser e2e + a11y, audit + gitleaks, docker smoke
-.kiro/                   8 steering files, 7 specs, 6 hooks, MCP config (app drafts by Claude; genuine Kiro session on the benchmark harness: docs/kiro-evidence/)
+.kiro/                   8 steering files, 9 specs, 6 hooks, MCP config (Kiro-written: benchmark-harness and progress-stepper specs; records: docs/kiro-evidence/)
 tools/spectral-bench-mcp read-only MCP server for the frozen benchmark (archive mode for the real v1.1.1 kit) + 5 tests
 prototype/               React/TS UI prototype v3 (src/, build.mjs, dist/index.html, e2e-v2.mjs, e2e-v3.mjs, audit-a11y.mjs)
 kiro-drafts/.kiro/       older V1 drafts (superseded by .kiro/)

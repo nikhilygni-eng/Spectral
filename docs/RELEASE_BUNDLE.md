@@ -92,7 +92,7 @@ The Docker image also passed the hosted check, 13/13, with Debian's ngspice 39.
 | Server smoke, with dummy vision keys in the shell | Recognition off (`NOT_CONFIGURED`); `/api/simulate` agrees with ngspice; no key in the log |
 | License inventory | 23 packages, 12 production. Flagged: libvips (LGPL-3.0-or-later, via sharp) |
 
-These checks run the configured commands with Node and npm. **They are not a Kiro session, and no Kiro session has run.** The report is the private `Spectral_Judge_Release_Kiro_Config_Check` artifact.
+These checks run the configured commands with Node and npm. **They are not a Kiro session.** (Kiro's recorded sessions are in `docs/kiro-evidence/`.) The report is the private `Spectral_Judge_Release_Kiro_Config_Check` artifact.
 
 ## Needs the owner's approval
 1. ~~**Project license.**~~ **Approved 2026-11-27: MIT.** `LICENSE` is in the repo and the bundle, and the audit requires it.
