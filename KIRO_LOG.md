@@ -77,7 +77,14 @@ After the script finishes:
 - **Result:** `pytest tools/benchmark/tests/test_isolation.py` gave 6 passed (owner's log, 2026-11-16).
 - **Evidence:** [docs/kiro-evidence/2026-11-16/](docs/kiro-evidence/2026-11-16/README.md).
 
-### 2026-11-30 — Progress stepper fix (Kiro IDE, session sess_93d6dcb9)
+### 2026-12-01 — Progress stepper fix (Kiro IDE, session sess_93d6dcb9)
+
+> **Corrected by Claude, 2026-12-01.** Kiro's evidence-log hook dated this entry 2026-11-30; the session records show
+> 2026-12-01 08:55–09:23 UTC (14:25–14:53 IST). The session ran in **vibe mode**; the code and tests were written
+> first (14:27–14:48 IST) and the `.kiro/specs/progress-stepper/` documents during a follow-up pass at the end of the
+> session (14:46–14:47 IST). No "Review changes" prompt occurred; the owner declared the task complete at 14:55 IST.
+> Claude's review then removed an unused variable, a duplicated CSS block, and gave done steps an accessible
+> status (separate commit). Evidence: [docs/kiro-evidence/2026-12-01/](docs/kiro-evidence/2026-12-01/README.md).
 
 - **Kiro generated:**
   - `prototype/src/progress.ts` — pure `computeProgress(input: ProgressInput): StepInfo[]`; no React, no DOM imports; exports `StepStatus`, `CheckMark`, `StepInfo`, `ProgressInput`

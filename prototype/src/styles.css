@@ -32,13 +32,6 @@ button{cursor:pointer}
 .steps .done .n{background:var(--ok);color:#09090B;border-color:var(--ok)}
 .steps .now{background:rgba(255,255,255,.07);color:var(--ink)}
 .steps .now .n{border-color:var(--mint);color:var(--mint)}
-.steps .skip .n,.steps .done.skip .n{background:none;color:var(--faint);border-color:var(--edge);font-size:14px}
-.steps .skip{color:var(--faint)}
-.steps .checked{color:var(--ink)}
-.steps .checked .n{font-size:14px}
-.steps .checked[data-mark=correct] .n{background:var(--ok);color:#09090B;border-color:var(--ok)}
-.steps .checked[data-mark=incorrect] .n{background:var(--doubt);color:#09090B;border-color:var(--doubt)}
-.steps .checked[data-mark=withheld] .n{background:var(--warn);color:#09090B;border-color:var(--warn)}
 .samplepick select{min-height:44px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:0 12px}
 .notice{margin:10px 0 14px;font-size:13px;color:var(--soft)}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-areas:"canvas side" "results side";gap:16px;align-items:start}

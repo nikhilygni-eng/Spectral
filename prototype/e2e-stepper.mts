@@ -267,9 +267,9 @@ for (const W of [360, 390, 412]) {
   // AT names for checked step and done steps
   const namesAfterGrade = await liAccessibleNames(p);
   check("[aria] step 5 (correct): AT name is 'Check: correct'", namesAfterGrade[4] === "Check: correct", `name: ${namesAfterGrade[4]}`);
-  // Steps 3+4 are done — their text content is the name (no aria-label override)
-  check("[aria] step 3 (done): visible text includes 'Correct'", /Correct/.test(namesAfterGrade[2]), `name: ${namesAfterGrade[2]}`);
-  check("[aria] step 4 (done): visible text includes 'Simulate'", /Simulate/.test(namesAfterGrade[3]), `name: ${namesAfterGrade[3]}`);
+  // Steps 3+4 are done; their ✓ badge is aria-hidden, so the status is in the name (Claude review fix, 2026-12-01)
+  check("[aria] step 3 (done): AT name is 'Correct: done'", namesAfterGrade[2] === "Correct: done", `name: ${namesAfterGrade[2]}`);
+  check("[aria] step 4 (done): AT name is 'Simulate: done'", namesAfterGrade[3] === "Simulate: done", `name: ${namesAfterGrade[3]}`);
 
   await ctx.close();
 }

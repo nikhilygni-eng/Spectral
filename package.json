@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Spectral (Kiroween 2026): hand-drawn circuit photo -> recognised, corrected, SPICE-simulated circuit with honest answer checking.",
   "scripts": {
-    "test": "npm run test:core && npm run test:recognition && npm run test:mcp && npm run test:sim && npm run test:kit",
+    "test": "npm run test:core && npm run test:recognition && npm run test:mcp && npm run test:sim && npm run test:kit && npm run test:progress",
     "test:core": "cd core && tsx --test test/*.test.ts",
     "test:recognition": "cd recognition && tsx --test --test-concurrency=1 test/*.test.ts",
     "test:mcp": "node --test tools/spectral-bench-mcp/server.test.mjs",

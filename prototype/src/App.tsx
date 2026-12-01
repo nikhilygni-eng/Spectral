@@ -466,25 +466,26 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
               : "";
             // Badge: skipped → "–", done → "✓", checked → verdict mark, current/future → number
             let badge: React.ReactNode;
-            let badgeLabel: string;
             if (status === "skipped") {
               badge = "–";
-              badgeLabel = `Step ${i + 1}, skipped`;
+             
             } else if (status === "done") {
               badge = "✓";
-              badgeLabel = `Step ${i + 1}, done`;
+             
             } else if (status === "checked") {
-              if (mark === "correct") { badge = "✓"; badgeLabel = "Step 5, correct"; }
-              else if (mark === "incorrect") { badge = "✗"; badgeLabel = "Step 5, incorrect"; }
-              else { badge = "!"; badgeLabel = "Step 5, verdict withheld"; }
+              if (mark === "correct") { badge = "✓"; }
+              else if (mark === "incorrect") { badge = "✗"; }
+              else { badge = "!"; }
             } else {
               badge = i + 1;
-              badgeLabel = `Step ${i + 1}`;
+             
             }
             // Accessible label for the full <li>: describes step, status, and reason for skipped steps.
             let liLabel: string | undefined;
             if (status === "skipped") {
               liLabel = `${label}: skipped, built-in sample`;
+            } else if (status === "done") {
+              liLabel = `${label}: done`; // the ✓ badge is aria-hidden, so the status must be in the name (Claude review fix)
             } else if (status === "checked") {
               if (mark === "correct") liLabel = `Check: correct`;
               else if (mark === "incorrect") liLabel = `Check: incorrect`;
