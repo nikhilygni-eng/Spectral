@@ -77,13 +77,38 @@ After the script finishes:
 - **Result:** `pytest tools/benchmark/tests/test_isolation.py` gave 6 passed (owner's log, 2026-11-16).
 - **Evidence:** [docs/kiro-evidence/2026-11-16/](docs/kiro-evidence/2026-11-16/README.md).
 
-_Next entry: the resistor-edit regrade task, run in Kiro IDE on 2026-11-29 (pending)._ Use this template for each entry:
+### 2026-11-30 — Progress stepper fix (Kiro IDE, session sess_93d6dcb9)
+
+- **Kiro generated:**
+  - `prototype/src/progress.ts` — pure `computeProgress(input: ProgressInput): StepInfo[]`; no React, no DOM imports; exports `StepStatus`, `CheckMark`, `StepInfo`, `ProgressInput`
+  - `prototype/src/progress.test.ts` — 32 table-driven unit tests exercising every step state and mark combination
+  - `prototype/e2e-stepper.mts` — 60 Playwright e2e tests covering desktop 1366 px and three mobile widths (360/390/412 px): Wheatstone bridge full workflow, aria-current, badge marks (✓/✗/!), AT-visible accessible names on `<li>` elements, horizontal overflow after every verdict kind
+  - `.kiro/specs/progress-stepper/requirements.md`, `design.md`, `tasks.md`
+- **Kiro modified:**
+  - `prototype/src/App.tsx` — replaced old `stage` integer + `steps` string array with `computeProgress({source, recognizing, needsCorrection, verdict})`; updated stepper render to badge glyphs, `aria-current="step"` on both `current` and `checked` status, `data-mark` on step 5, `aria-label` on `<li>` for skipped and checked steps (all badges `aria-hidden`)
+  - `prototype/src/styles.css` — added `.steps .skip`, `.steps .checked`, `[data-mark=correct/incorrect/withheld]` colour rules; fixed mobile selector from `.steps li:not(.now)` to `.steps li:not(.now):not(.checked)` so "Check" label stays visible after every verdict
+  - `package.json` — added `test:progress` script; added `tsx e2e-stepper.mts` to `test:e2e`
+- **Imported from Claude draft:** none — all files generated fresh in this session
+- **Commands run and results (copied from terminal output):**
+  - `npm run typecheck` → exit 0
+  - `npm test` → 316 pass (117 core, 158 recognition, 5 mcp, 19 sim, 17 kit), 0 fail, 0 skip
+  - `npm run test:progress` → 32 pass, 0 fail, 0 skip
+  - `npm run build:ui` → dist/index.html 571.1 KB, exit 0
+  - `npx tsx e2e-stepper.mts` (from `prototype/`) → 60/60 passed
+  - `npx tsx e2e-v6.mts` → 31/31 passed
+  - `npx tsx e2e-demo.mts` → 33/33 passed
+  - `npx tsx e2e-judge.mts` → 31/31 passed
+  - `npx tsx e2e-bridge-regrade.mts` → 19/19 passed
+  - `node audit-a11y.mjs` → 0 blocking findings
+- **Unverified:** e2e-v5, e2e-landing, e2e-upload, e2e-hosted not re-run (none cover the stepper). No live recognition provider exercised. Physical devices not tested; mobile overflow and label visibility verified via Playwright at exact 360/390/412 px viewport widths.
+
+_Use this template for each subsequent entry:_
 
 ```
-### YYYY-MM-DD HH:MM — <what Kiro was asked to do>
-- Kiro generated: <files / spec sections>
-- User edited: <...>
-- Imported from Claude draft: <...>
-- Commands run and results (copied from output): <npm run test:core → 102 pass, 0 fail ...>
-- Unverified / follow-ups: <...>
+### YYYY-MM-DD — <task description> (Kiro IDE, session <sess_id>)
+- Kiro generated: <files>
+- Kiro modified: <files>
+- Imported from Claude draft: <files, or "none">
+- Commands run and results: <exact counts from terminal>
+- Unverified: <...>
 ```

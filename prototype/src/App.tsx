@@ -15,6 +15,7 @@ import { httpProvider } from "../../recognition/src/http-provider.ts";
 import { PartsEditor } from "./PartsEditor.tsx";
 import { Schematic, valueText, type Probe, type SchematicHandle } from "./Schematic.tsx";
 import { WaveformPlot } from "./Waveform.tsx";
+import { computeProgress } from "./progress.ts";
 
 const PROBE_COLORS = ["#3EE6B4", "#9D8CFF", "#F2C14E", "#7CC4FF"]; // V7: mint, violet, amber, sky (coral stays reserved for doubt)
 const KIND_NAME: Record<Component["kind"], string> = { R: "Resistor", C: "Capacitor", L: "Inductor", V: "Voltage source", I: "Current source" };
@@ -440,8 +441,12 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
 
   const layoutStale = comps.some((c) => { const o = sample.components.find((x) => x.id === c.id); return !o || o.nodes[0] !== c.nodes[0] || o.nodes[1] !== c.nodes[1]; });
   const allNodes = [...new Set(comps.flatMap((c) => c.nodes))].sort((a, b) => (a === GROUND ? -1 : b === GROUND ? 1 : a.localeCompare(b, "en", { numeric: true })));
-  const stage = rec.phase === "running" ? 2 : hasErrors(issues) || flagged.length || ambiguous.length ? 3 : verdict?.kind === "correct" ? 5 : 4;
-  const steps = ["Upload", "Recognize", "Correct", "Simulate", "Check"];
+  const steps = computeProgress({
+    source,
+    recognizing: rec.phase === "running",
+    needsCorrection: !!(hasErrors(issues) || flagged.length || ambiguous.length),
+    verdict,
+  });
 
   return (
     <div className="app">
@@ -451,11 +456,46 @@ export function App({ initialSample, sampleRequest = 0 }: { initialSample?: stri
           <span className="word">Spectral</span>
         </a>
         <ol className="steps" aria-label="Progress">
-          {steps.map((s, i) => (
-            <li key={s} className={i + 1 < stage ? "done" : i + 1 === stage ? "now" : ""} aria-current={i + 1 === stage ? "step" : undefined}>
-              <span className="n">{i + 1 < stage ? "✓" : i + 1}</span>{s}
-            </li>
-          ))}
+          {steps.map((step, i) => {
+            const { label, status, mark } = step;
+            const isCurrent = status === "current";
+            const cls = status === "done" ? "done"
+              : status === "skipped" ? "skip"
+              : isCurrent ? "now"
+              : status === "checked" ? "checked"
+              : "";
+            // Badge: skipped → "–", done → "✓", checked → verdict mark, current/future → number
+            let badge: React.ReactNode;
+            let badgeLabel: string;
+            if (status === "skipped") {
+              badge = "–";
+              badgeLabel = `Step ${i + 1}, skipped`;
+            } else if (status === "done") {
+              badge = "✓";
+              badgeLabel = `Step ${i + 1}, done`;
+            } else if (status === "checked") {
+              if (mark === "correct") { badge = "✓"; badgeLabel = "Step 5, correct"; }
+              else if (mark === "incorrect") { badge = "✗"; badgeLabel = "Step 5, incorrect"; }
+              else { badge = "!"; badgeLabel = "Step 5, verdict withheld"; }
+            } else {
+              badge = i + 1;
+              badgeLabel = `Step ${i + 1}`;
+            }
+            // Accessible label for the full <li>: describes step, status, and reason for skipped steps.
+            let liLabel: string | undefined;
+            if (status === "skipped") {
+              liLabel = `${label}: skipped, built-in sample`;
+            } else if (status === "checked") {
+              if (mark === "correct") liLabel = `Check: correct`;
+              else if (mark === "incorrect") liLabel = `Check: incorrect`;
+              else liLabel = `Check: verdict withheld`;
+            }
+            return (
+              <li key={label} className={cls} aria-current={isCurrent || status === "checked" ? "step" : undefined} data-mark={status === "checked" ? mark : undefined} aria-label={liLabel}>
+                <span className="n" aria-hidden="true">{badge}</span>{label}
+              </li>
+            );
+          })}
         </ol>
         <label className="samplepick">
           <span className="sr">Sample circuit</span>
